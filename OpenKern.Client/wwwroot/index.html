@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta content="width=device-width, initial-scale=1" name="viewport">
+    <base href="/">
+    <title>OpenKern</title>
+    <link id="webassembly" rel="preload">
+    <link href="_content/BlazorBlueprint.Components/blazorblueprint.css" rel="stylesheet">
+    <link href="_content/BlazorBlueprint.Components/css/themes.css" rel="stylesheet">
+    <link href="app.css" rel="stylesheet">
+    <link href="interactions.css" rel="stylesheet">
+    <script src="js/theme-colors.js"></script>
+    <script src="js/studio.js"></script>
+    <script defer src="js/view-controls.js"></script>
+    <script type="importmap"></script>
+</head>
+<body>
+<div id="app">
+    <main class="entry-page">
+        <h1 class="entry-brand"><i aria-hidden="true" class="brand-mark"></i>OpenKern</h1>
+        <p role="status">Loading application…</p>
+        <div aria-hidden="true" class="boot-progress"></div>
+    </main>
+</div>
+<div id="blazor-error-ui" role="alert">OpenKern could not continue. <a href="./">Reload</a></div>
+<script src="_content/Microsoft.AspNetCore.Components.WebAssembly.Authentication/AuthenticationService.js"></script>
+<script src="_framework/blazor.webassembly#[.{fingerprint}].js" autostart="false"></script>
+<script src="js/language.js"></script>
+</body>
+</html>

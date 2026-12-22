@@ -1,0 +1,92 @@
+@using OpenKern.Client.Components.WorkflowAndDelivery.TransitionAttempts.Components
+@using OpenKern.Components.AccessAndAdministrativeHistory.Authorization.Contracts
+@if (_selected is { } id && Actions.TryGetValue(id, out var action))
+{
+    <TransitionForm @key="(Document.Revision, id)" WorkspaceId="WorkspaceId" Document="Document" Action="action"
+                    TransitionId="@id"
+                    OnBack="Back" BackLabel="Back" OnSubmitted="OnSubmitted" OnRejected="OnRejected"/>
+}
+else if (_destination is { } lane)
+{
+    <section class="available-actions">
+        <h3 tabindex="-1" @ref="_heading">@UiText.Get("Move to") @lane.Label</h3>
+        <p>@UiText.Get("Choose a transition.")</p>
+        @foreach (var (transition, choice) in Actions.Where(a => a.Value.TargetState == lane.StateId))
+        {
+            <BbButton Variant="ButtonVariant.Outline" OnClick="() => Select(transition)">@choice.Label</BbButton>
+        }
+        <BbButton Variant="ButtonVariant.Ghost" OnClick="Back">@UiText.Get("Back")</BbButton>
+    </section>
+}
+else
+{
+    <section class="available-actions">
+        <h3 tabindex="-1" @ref="_heading">@UiText.Get("Move to")</h3>
+        @if (_unavailable)
+        {
+            <p role="status">@UiText.Get("That move is no longer available.")</p>
+        }
+        @foreach (var target in Destinations)
+        {
+            <BbButton Variant="ButtonVariant.Outline" OnClick="() => Choose(target)">@target.Label</BbButton>
+        }
+        @if (!Destinations.Any())
+        {
+            <p>@UiText.Get("No moves are currently available.")</p>
+        }
+    </section>
+}
+
+@code {
+    [Parameter][EditorRequired] public Guid WorkspaceId { get; set; }
+    [Parameter][EditorRequired] public DocumentView Document { get; set; } = null!;
+    [Parameter][EditorRequired] public ViewPresentation Presentation { get; set; } = null!;
+    [Parameter] public string? InitialDestination { get; set; }
+    [Parameter] public EventCallback<DocumentWriteResult> OnSubmitted { get; set; }
+    [Parameter] public EventCallback<string> OnRejected { get; set; }
+
+    private BoardLane? _destination;
+    private string? _selected;
+    private bool _unavailable;
+    private bool _focusPicker = true;
+    private ElementReference _heading;
+    private IReadOnlyDictionary<string, TransitionCapability> Actions => Document.Capabilities!.Transitions;
+    private IEnumerable<BoardLane> Destinations => Presentation.Lanes.Where(l => BoardDisplay.CanMoveTo(Document, l.StateId));
+
+    protected override void OnInitialized()
+    {
+        if (string.IsNullOrEmpty(InitialDestination)) return;
+        if (Destinations.FirstOrDefault(l => l.StateId == InitialDestination) is { } lane) Choose(lane);
+        else _unavailable = true;
+    }
+
+    private void Choose(BoardLane lane)
+    {
+        _destination = lane;
+        _focusPicker = true;
+        _unavailable = false;
+        var choices = Actions.Where(a => a.Value.TargetState == lane.StateId).ToArray();
+        _selected = choices.Length == 1 ? choices[0].Key : null;
+    }
+
+    private void Select(string transition)
+    {
+        _selected = transition;
+    }
+
+    private void Back()
+    {
+        _focusPicker = true;
+        if (_selected is null || Actions.Values.Count(a => a.TargetState == _destination?.StateId) == 1)
+            _destination = null;
+        _selected = null;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!_focusPicker || _selected is not null) return;
+        _focusPicker = false;
+        await _heading.FocusAsync(true);
+    }
+
+}

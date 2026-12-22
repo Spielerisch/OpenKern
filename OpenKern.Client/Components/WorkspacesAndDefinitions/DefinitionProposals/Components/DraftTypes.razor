@@ -1,0 +1,136 @@
+<section class="setup-panel">
+    <div class="panel-heading"><h2>Document types</h2>
+        @if (Edits.CanEdit)
+        {
+            <button type="button" @onclick="() => Choose(null)">Add type</button>
+        }
+    </div>
+    <div class="studio-list">@foreach (var (id, type) in Types)
+        {
+            <button type="button" aria-pressed="@(_selected == id ? "true" : "false")" @onclick="() => Choose(id)">
+                <strong>@(type!["label"])</strong><small>@id · @SetupJson.Map(type, "fields").Count fields</small>
+            </button>
+        }
+    </div>
+</section>
+<section class="setup-panel">
+    <h2>@(_selected is null ? "New document type" : SetupJson.Text(Types[_selected], "label"))</h2>
+    <fieldset disabled="@(!Edits.CanEdit)">
+        <form class="setup-form" @key="_look" @oninput="Edits.Mark" @onsubmit="SaveType" @onsubmit:preventDefault>
+            <ElementIdentity Collection="Types" @bind-Label="_label" @bind-Id="_id" Creating="@(_selected is null)">
+                <AppearancePicker Value="_look" Name="@(_label.Length == 0 ? "Document type" : _label)"
+                                  DefaultIcon="box" Edited="Edits.Mark"/>
+            </ElementIdentity>
+            <label>Number prefix<input @bind="_prefix"/></label>
+            <label>Display field<select @bind="_display">
+                    <option value="">Use default</option>
+                    @foreach (var (id, label) in TextFields)
+                    {
+                        <option value="@id">@label</option>
+                    }</select></label>
+            <details class="disclosure">
+                <summary>Search and delivery</summary>
+                <NameChoices Caption="Searchable text fields" Choices="TextFields" @bind-Values="_search"/>
+                <label>Notify on creation<input @bind="_notify"
+                                                placeholder="Destination names, comma-separated"/></label></details>
+            @if (_selected is null)
+            {
+                <label class="setup-check"><input type="checkbox" @bind="_board"/>Start a board with a To do
+                    lane</label>
+            }
+            @if (States.Count > 0)
+            {
+                <details class="disclosure">
+                    <summary>Action availability by state</summary>
+                    <fieldset disabled="@(!ManageRoles)">@foreach (var action in Actions)
+                        {
+                            <NameChoices Caption="@action" Choices="SetupJson.Options(States)"
+                                         Values='SetupJson.Names(_limits[action])'
+                                         ValuesChanged="v => SetupJson.Strings(_limits,action,v)"/>
+                        }
+                    </fieldset>
+                </details>
+            }
+            <div class="inspector-actions">
+                <button type="button" @onclick="() => Select(_selected)">Revert edits</button>
+                <button class="studio-primary" type="submit"
+                        disabled="@(!Valid)">@(_selected is null ? "Add document type to draft" : "Save changes")</button>
+            </div>
+        </form>
+    </fieldset>
+</section>
+
+@code {
+    [Parameter][EditorRequired] public JsonObject Definition { get; set; } = null!;
+    [Parameter][EditorRequired] public JsonObject Types { get; set; } = null!;
+    [Parameter] public string? SelectedType { get; set; }
+    [Parameter] public bool ManageRoles { get; set; }
+    [Parameter] public EventCallback<string?> SelectedTypeChanged { get; set; }
+    [Parameter] public EventCallback Changed { get; set; }
+    [CascadingParameter] private StudioEditSession Edits { get; set; } = new();
+    private static readonly string[] Actions = ["read", "edit", "export", "archive", "restore", "readHistory", "cancelTransition", "redactArchived", "deleteArchived"];
+    private string? _selected, _lastType;
+    private string _label = "", _id = "", _prefix = "", _display = "", _notify = "";
+    private string[] _search = [];
+    private bool _board;
+    private JsonObject _limits = new();
+    private StudioAppearance _look = new();
+    private JsonNode? Current => _selected is null ? null : Types[_selected];
+    private JsonObject States => SetupJson.Map(Current?["workflow"], "states");
+    private IEnumerable<(string, string)> TextFields => SetupJson.Options(SetupJson.Map(Current, "fields").Where(f => SetupJson.Text(f.Value, "type") == "text"));
+    private bool Valid => _look.Valid && _label.Trim().Length > 0 && _id.Trim().Length > 0 && (_selected != null || !Types.ContainsKey(_id.Trim()));
+
+    protected override void OnParametersSet()
+    {
+        if (_lastType == SelectedType) return;
+        _lastType = SelectedType;
+        Select(SelectedType);
+    }
+
+    private async Task Choose(string? id)
+    {
+        if (!await Edits.LeaveAsync()) return;
+        Select(id);
+        if (id != null) await SelectedTypeChanged.InvokeAsync(id);
+    }
+
+    private void Select(string? id)
+    {
+        Edits.Clear();
+        _selected = id;
+        _id = id ?? "";
+        _label = SetupJson.Text(Current, "label");
+        _prefix = SetupJson.Text(Current, "numberPrefix");
+        _display = SetupJson.Text(Current, "displayField");
+        _search = SetupJson.Names(Current?["searchFields"]);
+        _notify = string.Join(", ", SetupJson.Names(Current?["creationNotifications"]));
+        _limits = SetupJson.Map(Current, "actionStates").DeepClone().AsObject();
+        _look = StudioAppearance.Read(Definition, "documentTypes", _id);
+        _board = false;
+    }
+
+    private async Task SaveType()
+    {
+        if (!Valid || !Edits.CanEdit) return;
+        var id = _selected ?? _id.Trim();
+        var type = SetupJson.Ensure(Types, id);
+        SetupJson.Ensure(type, "fields");
+        type["label"] = _label.Trim();
+        SetupJson.Optional(type, "numberPrefix", _prefix);
+        SetupJson.Reference(type, "displayField", _display);
+        SetupJson.Strings(type, "searchFields", _search);
+        SetupJson.Destinations(type, "creationNotifications", _notify);
+        if (ManageRoles && !JsonNode.DeepEquals(_limits, SetupJson.Map(type, "actionStates")))
+        {
+            if (_limits.Count > 0) type["actionStates"] = _limits;
+            else type.Remove("actionStates");
+        }
+
+        if (_board && _selected is null) type["workflow"] = new JsonObject { ["initialState"] = "todo", ["states"] = new JsonObject { ["todo"] = "To do" }, ["transitions"] = new JsonObject() };
+        _look.Write(Definition, "documentTypes", id);
+        Select(id);
+        await Changed.InvokeAsync();
+        await SelectedTypeChanged.InvokeAsync(id);
+    }
+
+}

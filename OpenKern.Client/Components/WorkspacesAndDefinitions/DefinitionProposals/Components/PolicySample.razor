@@ -1,0 +1,201 @@
+@using System.Globalization
+@using OpenKern.Components.DocumentsAndRelationships.DocumentValidation.Contracts
+@using OpenKern.Components.AccessAndAdministrativeHistory.Authorization.Contracts
+@using OpenKern.Components.WorkspacesAndDefinitions.DefinitionExchange.Contracts
+@{
+    var fields = JsonSerializer.SerializeToElement(_sample, DraftJson.Default.JsonObject);
+    var action = Actions.GetValueOrDefault(_action);
+    var state = _done && action?.Checks.Count == 0 ? action.To : PreviewState ?? action?.From ?? Model.Workflow?.InitialState;
+    var readable = CanReadRecord(fields, state);
+}
+<section class="setup-panel role-preview">
+    <h2>@UiText.Get("Preview as role")</h2>
+    <p class="preview-context">@Role · @UiText.Format("Sample {0}", Model.Label)</p>
+    <div aria-live="polite">
+        @if (readable)
+        {
+            <article class="issue-card">
+                @if (Model.NumberPrefix is { } prefix)
+                {
+                    <span class="card-id">@(prefix + "1")</span>
+                }
+                <h3>@(Model.DisplayField is { } title && Model.Fields.TryGetValue(title, out var field) && CanReadField(field, state)
+                        ? _sample[title]?.ToString() ?? Model.Label
+                        : Model.Label)</h3>
+                @if (state is not null)
+                {
+                    <p>@Model.Workflow?.States.GetValueOrDefault(state, state)</p>
+                }
+                <h4>@UiText.Get("Readable fields")</h4>
+                <dl class="preview-fields">
+                    @foreach (var (id, f) in Model.Fields.Where(p => CanReadField(p.Value, state)))
+                    {
+                        <dt>@f.Label</dt>
+                        <dd>@(_sample[id]?.ToString() ?? UiText.Get("Not set"))</dd>
+                    }
+                </dl>
+            </article>
+        }
+        else
+        {
+            <p>@UiText.Get("Record unavailable for this role.")</p>
+        }
+        @if (action is not null)
+        {
+            var result = Evaluate(fields, action, readable && state == action.From);
+            <p>@result.Message</p>
+            @if (_done)
+            {
+                <button type="button" class="setup-text" @onclick="Reset">@UiText.Get("Reset sample")</button>
+            }
+            else
+            {
+                <button type="button" class="setup-link" disabled="@(!result.CanRun)"
+                        @onclick="() => _done = true">@UiText.Format("{0} sample record", action.Label)</button>
+            }
+        }
+    </div>
+    <details class="disclosure">
+        <summary>@UiText.Get("Sample inputs")</summary>
+        <div class="setup-form">
+            @if (Actions.Count > 0)
+            {
+                <label>@UiText.Get("Action")<select @bind="_action"
+                                                    @bind:after="Reset">@foreach (var (id, t) in Actions)
+                        {
+                            <option value="@id">@t.Label</option>
+                        }</select></label>
+            }
+            <label>@UiText.Get("Caller subject")<input @bind="_subject" @bind:after="Reset"/></label>
+            <label class="setup-check"><input type="checkbox" @bind="_direct"
+                                              @bind:after="Reset"/>@UiText.Get("Direct document read grant")</label>
+            <label class="setup-check"><input type="checkbox" @bind="_creator"
+                                              @bind:after="Reset"/>@UiText.Get("Created by caller")</label>
+            @foreach (var (id, f) in Model.Fields.Where(p => p.Value.Type is "text" or "boolean" or "quantity" or "date"))
+            {
+                <label>@f.Label
+                    @if (f.Type == "boolean")
+                    {
+                        <select value="@_sample[id]?.ToJsonString()" @onchange="e => Set(id, f.Type, e)">
+                            <option value="">@UiText.Get("Not set")</option>
+                            <option value="true">@UiText.Get("True")</option>
+                            <option value="false">@UiText.Get("False")</option>
+                        </select>
+                    }
+                    else
+                    {
+                        <input value="@_sample[id]?.ToString()" @onchange="e => Set(id, f.Type, e)"/>
+                    }
+                </label>
+            }
+        </div>
+    </details>
+</section>
+
+@code {
+    [Parameter][EditorRequired] public JsonObject Definition { get; set; } = null!;
+    [Parameter][EditorRequired] public string TypeId { get; set; } = "";
+    [Parameter][EditorRequired] public string Role { get; set; } = "";
+    [Parameter][EditorRequired] public string Subject { get; set; } = "";
+    [Parameter] public string? PreviewState { get; set; }
+    private WorkspaceDefinition _definition = null!;
+    private DocumentTypeDefinition Model => _definition.DocumentTypes[TypeId];
+    private IReadOnlyDictionary<string, TransitionDefinition> Actions => Model.Workflow?.Transitions ?? NoActions;
+    private static readonly Dictionary<string, TransitionDefinition> NoActions = [];
+    private DocumentGrantDefinition Grant => _definition.Roles[Role].Documents.GetValueOrDefault(TypeId) ?? new DocumentGrantDefinition();
+    private bool AdministersData => _definition.Roles[Role].WorkspaceActions.Contains(DataAdministration.WorkspaceAction);
+    private string _subject = "", _action = "";
+    private readonly JsonObject _sample = new();
+    private bool _initialized, _direct, _creator, _done;
+
+    protected override void OnParametersSet()
+    {
+        _definition = Definition.Deserialize(DraftJson.Default.WorkspaceDefinition)!;
+        if (!Actions.ContainsKey(_action))
+            _action = Actions.ContainsKey("close") ? "close" : Actions.Keys.FirstOrDefault() ?? "";
+        if (!_initialized)
+        {
+            _initialized = true;
+            _subject = Subject;
+            if (Model.DisplayField is { } title && Model.Fields.GetValueOrDefault(title)?.Type == "text")
+                _sample[title] = TypeId == "issue" ? UiText.Get("Review invoice totals") : UiText.Format("Sample {0}", Model.Label);
+            foreach (var condition in Model.Conditions.Values.Where(c => c.Actor == "subject" && c.Operator == "equals"))
+                _sample[condition.Field] = Subject;
+        }
+
+        Reset();
+    }
+
+    private void Reset()
+    {
+        _done = false;
+    }
+
+    private void Set(string id, string kind, ChangeEventArgs e)
+    {
+        var value = e.Value?.ToString();
+        if (string.IsNullOrEmpty(value))
+            _sample.Remove(id);
+        else if (kind == "boolean")
+            _sample[id] = value == "true";
+        else if (kind == "quantity" && decimal.TryParse(value, CultureInfo.CurrentCulture, out var n))
+            _sample[id] = n;
+        else
+            _sample[id] = value;
+        Reset();
+    }
+
+    private bool Matches(string? id, JsonElement fields)
+    {
+        return id is null || Model.Conditions.TryGetValue(id, out var c) && c.Matches(fields, _subject);
+    }
+
+    private static bool Allows(IReadOnlyList<string> list, string? value)
+    {
+        return list.Count == 0 || value is not null && list.Contains(value);
+    }
+
+    private bool StateAllows(string action, string? state)
+    {
+        return !Model.ActionStates.TryGetValue(action, out var states) || state is not null && states.Contains(state);
+    }
+
+    private bool CanReadField(FieldDefinition field, string? state)
+    {
+        return AdministersData || Allows(field.ReadRoles, Role) && Allows(field.ReadStates, state);
+    }
+
+    private bool CanReadRecord(JsonElement fields, string? state)
+    {
+        return AdministersData || StateAllows("read", state) &&
+               (_direct || Grant.Actions.Contains("read") || Grant.ReadWhen.Any(r =>
+                   r.Condition is { } c ? Matches(c, fields) :
+                   r.Creator ? _creator :
+                   r.AssigneeField is { } f ? _sample[f]?.ToString() == _subject : state is not null && r.States?.Contains(state) == true));
+    }
+
+    private (bool CanRun, string Message) Evaluate(JsonElement fields, TransitionDefinition action, bool readable)
+    {
+        if (_done)
+            return (false, action.Checks.Count > 0 ? UiText.Format("Waiting for {0}.", string.Join(", ", action.Checks)) : UiText.Format("Moved to {0}.", Model.Workflow!.States.GetValueOrDefault(action.To, action.To)));
+        if (!readable || !Matches(action.RunWhen, fields) || !(Grant.Transitions.Contains(_action) ||
+                                                               (Grant.ConditionalTransitions.TryGetValue(_action, out var when) && Matches(when, fields))))
+            return (false, UiText.Format("{0} is unavailable.", action.Label));
+        var required = action.RequiredFields.Concat(action.RequiredFieldsWhen.Where(p => Matches(p.Value, fields)).Select(p => p.Key)).Distinct();
+        foreach (var id in required)
+        {
+            if (!Model.Fields.TryGetValue(id, out var f))
+                return (false, UiText.Format("{0} needs an unavailable input.", action.Label));
+            if (fields.TryGetProperty(id, out var value) && FieldValues.HasRequiredValue(f, value))
+                continue;
+            if (!CanReadField(f, action.From))
+                return (false, UiText.Format("{0} needs an unavailable input.", action.Label));
+            var edit = AdministersData || Grant.Actions.Contains("edit") && StateAllows("edit", action.From) &&
+                       Allows(f.EditRoles, Role) && Allows(f.EditStates, action.From) && Matches(f.EditWhen, fields);
+            return (false, UiText.Format(edit ? "Enter {0} to run {1}." : "{0} is read only. An editor must fill it before {1} can run.", f.Label, action.Label));
+        }
+
+        return (true, UiText.Format("Ready to run {0}.", action.Label));
+    }
+
+}

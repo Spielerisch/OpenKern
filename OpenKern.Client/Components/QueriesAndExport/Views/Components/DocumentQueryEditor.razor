@@ -1,0 +1,240 @@
+@using System.Globalization
+@using System.Text.Json.Nodes
+@using Microsoft.JSInterop
+@using OpenKern.Client.Components.QueriesAndExport.Views.Contracts
+@using OpenKern.Client.Components.QueriesAndExport.Views.DataAccess
+@using OpenKern.Client.Components.WorkspacesAndDefinitions.DefinitionProposals.Components
+@using OpenKern.Client.Components.WorkspacesAndDefinitions.DefinitionProposals.DataAccess
+@using OpenKern.Components.AccessAndAdministrativeHistory.Authorization.Contracts
+@inject ISavedViewPages Pages
+@inject PrivateViewStore Store
+@inject InitialProposalClient Proposals
+@inject NavigationManager Navigation
+@implements IDisposable
+
+<BbDialog Open="true" OpenChanged="open => open || _busy ? Task.CompletedTask : OnDismiss.InvokeAsync()">
+    <BbDialogContent Class="issue-detail query-dialog">
+        <BbDialogHeader>
+            <BbDialogTitle>@UiText.Get(Section)</BbDialogTitle>
+            <BbDialogDescription>@Type.Label</BbDialogDescription>
+        </BbDialogHeader>
+        @if (_error is not null)
+        {
+            <p role="alert">@_error</p>
+        }
+        @if (_schema is null)
+        {
+            @if (_error is null) { <LoadingStatus/> }
+            else { <BbButton OnClick="LoadAsync">@UiText.Get("Try again")</BbButton> }
+        }
+        else
+        {
+            <fieldset disabled="@_busy" class="setup-form">
+                @if (FullEditor || Saving || Sharing)
+                {
+                    <label>@UiText.Get("Name")<input @bind="_name" @bind:event="oninput" maxlength="100"/></label>
+                }
+                @if (FullEditor || Section == "Filters")
+                {
+                    <details class="disclosure" open>
+                        <summary>@UiText.Get("Filters")</summary>
+                        <ViewFilterEditor @key="_builder" @bind-Filter="_builder.Filter" Fields="_builder.Fields"/>
+                    </details>
+                }
+                @if (FullEditor || Section == "Table columns")
+                {
+                    <details class="disclosure" open="@(Section == "Table columns")">
+                        <summary><span class="disclosure-caption">@UiText.Get("Table columns") <small>@_columns.Length</small></span></summary>
+                        <NameChoices Caption='@UiText.Get("Visible columns")' Choices="SetupJson.Options(_fields)" @bind-Values="_columns"/>
+                    </details>
+                }
+                @if (FullEditor || Section == "Sort by")
+                {
+                    <label>@UiText.Get("Sort by")<select @bind="_sort">
+                        <option value="">@UiText.Get("Document ID")</option>
+                        @foreach (var field in _schema.Columns.Where(f => !f.Multiple))
+                        {
+                            <option value="@field.FieldId">@field.Label</option>
+                        }
+                    </select></label>
+                    @if (_sort.Length > 0)
+                    {
+                        <label>@UiText.Get("Direction")<select @bind="_direction">
+                            <option value="asc">@UiText.Get("Ascending")</option>
+                            <option value="desc">@UiText.Get("Descending")</option>
+                        </select></label>
+                    }
+                }
+                @if ((FullEditor || Saving) && _schema.Lanes.Count > 0)
+                {
+                    <label>@UiText.Get("Private view layout")<select @bind="_layout">
+                        <option value="table">@UiText.Get("Table")</option>
+                        <option value="board">@UiText.Get("Board")</option>
+                    </select></label>
+                }
+                <div class="transition-buttons">
+                    @if (FullEditor && Existing is not null)
+                    {
+                        <BbButton Variant="ButtonVariant.Destructive" OnClick="DeleteAsync">@UiText.Get("Delete private view")</BbButton>
+                    }
+                    <BbButton Variant="ButtonVariant.Ghost" OnClick="() => OnDismiss.InvokeAsync()">@UiText.Get("Cancel")</BbButton>
+                    @if (!Saving && !Sharing)
+                    {
+                        <BbButton Variant="ButtonVariant.Outline" OnClick="ApplyAsync">@UiText.Get("Apply")</BbButton>
+                    }
+                    @if ((FullEditor || Saving) && Actor is not null && StorageAvailable)
+                    {
+                        <BbButton Disabled="@string.IsNullOrWhiteSpace(_name)" OnClick="SaveAsync">@UiText.Get("Save private view")</BbButton>
+                    }
+                    @if ((FullEditor || Sharing) && CanShare)
+                    {
+                        <BbButton Variant="ButtonVariant.Outline" Disabled="@string.IsNullOrWhiteSpace(_name)" OnClick="ShareAsync">@UiText.Get("Share with team")</BbButton>
+                    }
+                </div>
+            </fieldset>
+        }
+    </BbDialogContent>
+</BbDialog>
+
+@code {
+    [Parameter] public string Section { get; set; } = "Customize view";
+    [Parameter] public string CurrentLayout { get; set; } = "table";
+    private bool FullEditor => Section is "Customize view" or "Edit private view";
+    private bool Saving => Section == "Save private view";
+    private bool Sharing => Section == "Share with team";
+
+    [Parameter] public Guid WorkspaceId { get; set; }
+    [Parameter, EditorRequired] public DocumentTypeEntry Type { get; set; } = null!;
+    [Parameter, EditorRequired] public ViewPresentation Current { get; set; } = null!;
+    [Parameter] public DocumentTableQuery? Query { get; set; }
+    [Parameter] public bool AllDocuments { get; set; }
+    [Parameter] public ActorIdentity? Actor { get; set; }
+    [Parameter] public PrivateView? Existing { get; set; }
+    [Parameter] public bool StorageAvailable { get; set; }
+    [Parameter] public bool CanShare { get; set; }
+    [Parameter] public EventCallback<DocumentTableQuery> OnApplied { get; set; }
+    [Parameter] public EventCallback<Guid> OnSaved { get; set; }
+    [Parameter] public EventCallback OnDeleted { get; set; }
+    [Parameter] public EventCallback OnDismiss { get; set; }
+
+    private ViewPresentation? _schema;
+    private readonly CancellationTokenSource _lifetime = new();
+    private readonly JsonObject _fields = new(), _states = new();
+    private ViewFilterBuilderModel _builder = null!;
+    private string[] _columns = [];
+    private string _name = "", _sort = "", _direction = "asc";
+    private string? _error;
+    private string _layout = "table";
+    private bool _busy;
+    protected override Task OnInitializedAsync() => LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        await PerformAsync(async ct =>
+        {
+            _schema = AllDocuments ? Current :
+                (await Pages.QueryAsync(WorkspaceId, new(Type.TypeId), 0, 1, CultureInfo.CurrentUICulture.Name, ct)).Presentation
+                ?? throw new JsonException();
+            ct.ThrowIfCancellationRequested();
+            _name = Existing?.Name ?? (AllDocuments ? "" : Current.Label);
+            _layout = Existing?.Layout ?? CurrentLayout;
+            _sort = Current.Sort.Field;
+            _direction = Current.Sort.Direction;
+            _columns = (Query?.Columns ?? Current.Columns.Select(f => f.FieldId).ToArray())
+                .Intersect(_schema.Columns.Select(f => f.FieldId)).ToArray();
+            foreach (var f in _schema.Columns)
+                _fields[f.FieldId] = new JsonObject { ["label"] = f.Label, ["type"] = f.Type, ["multiple"] = f.Multiple };
+            foreach (var lane in _schema.Lanes) _states[lane.StateId] = lane.Label;
+            var filter = new ViewFilterGroup(Current.FilterMatch ?? "all", Current.Filters, Current.FilterGroups);
+            _builder = new ViewFilterBuilderModel(_fields, _states, filter.ToFilter());
+        });
+    }
+
+    private DocumentTableQuery? Build()
+    {
+        if (!_builder.TryBuild(out var filter, out _error)) return null;
+        return new(Type.TypeId)
+        {
+            Columns = _columns, Sort = _sort.Length == 0 ? null : new ViewSort(_sort, _direction),
+            Card = Current.Card.ToDictionary(slot => slot.Key, slot => slot.Value.FieldId),
+            Filter = filter
+        };
+    }
+
+    private Task ApplyAsync() => SubmitAsync(query => OnApplied.InvokeAsync(query));
+
+    private Task SaveAsync() => SubmitAsync(async query =>
+    {
+        if (Actor is null || string.IsNullOrWhiteSpace(_name)) return;
+        var preset = new PrivateView(Existing?.Id ?? Guid.NewGuid(), _name.Trim(), "", _layout, null) { Query = query };
+        await Store.SaveAsync(Actor, WorkspaceId, preset);
+        if (!_lifetime.IsCancellationRequested) await OnSaved.InvokeAsync(preset.Id);
+    });
+
+    private Task DeleteAsync() => PerformAsync(async ct =>
+    {
+        if (Existing is null || Actor is null) return;
+        await Store.DeleteAsync(Actor, WorkspaceId, Existing.Id);
+        if (!ct.IsCancellationRequested) await OnDeleted.InvokeAsync();
+    });
+
+    private Task ShareAsync() => SubmitAsync(async query =>
+    {
+        if (!CanShare || string.IsNullOrWhiteSpace(_name)) return;
+        if (query.Sort is null)
+        {
+            _error = UiText.Get("Choose a sort field for the team view.");
+            return;
+        }
+        var ct = _lifetime.Token;
+        var active = await Proposals.ActiveAsync(WorkspaceId, ct);
+        var draft = JsonNode.Parse(active.Definition.GetRawText())!.AsObject();
+        var views = SetupJson.Ensure(draft, "views");
+        var id = ElementIdentity.Suggest(_name);
+        if (id.Length == 0) id = "view";
+        var unique = id;
+        for (var n = 2; views.ContainsKey(unique); n++) unique = id + n;
+        var view = new JsonObject { ["label"] = _name.Trim(), ["typeId"] = query.TypeId,
+            ["sort"] = new JsonObject { ["field"] = query.Sort.Field, ["direction"] = query.Sort.Direction } };
+        SetupJson.Strings(view, "columns", _columns);
+        if (query.Card is { Count: > 0 } slots)
+        {
+            var card = new JsonObject();
+            foreach (var (slot, field) in slots) card[slot] = field;
+            view["card"] = card;
+        }
+        if (query.Filter is not null)
+            view["filter"] = JsonSerializer.SerializeToNode(query.Filter, DirectoryJson.Default.ViewFilter);
+        views[unique] = view;
+        var receipt = await Proposals.StageChangeAsync(WorkspaceId, active.Version, draft, ct);
+        ct.ThrowIfCancellationRequested();
+        Navigation.NavigateTo($"workspaces/{WorkspaceId:D}/views/manage?proposal={receipt.ProposalId:D}");
+    });
+
+    private Task SubmitAsync(Func<DocumentTableQuery, Task> submit) => PerformAsync(async ct =>
+    {
+        if (Build() is not { } query) return;
+        // Check the query with current permissions before committing it to either store.
+        await Pages.QueryAsync(WorkspaceId, query, 0, 1, CultureInfo.CurrentUICulture.Name, ct);
+        ct.ThrowIfCancellationRequested();
+        await submit(query);
+    });
+
+    private async Task PerformAsync(Func<CancellationToken, Task> run)
+    {
+        if (_busy) return;
+        _busy = true;
+        _error = null;
+        try { await run(_lifetime.Token); }
+        catch (OperationCanceledException) when (_lifetime.IsCancellationRequested) { }
+        catch (DraftValidationException ex) { _error = string.Join(" ", ex.Issues.Select(i => i.Message)); }
+        catch (JSException) { _error = UiText.Get("Couldn’t save this view. Check this browser’s storage settings."); }
+        catch (Exception ex) when (ex is HttpRequestException or JsonException or OperationCanceledException)
+        {
+            _error = UiText.Get("Couldn’t run this query. Check the selected fields and your workspace access.");
+        }
+        finally { _busy = false; }
+    }
+
+    public void Dispose() => _lifetime.Cancel();
+}

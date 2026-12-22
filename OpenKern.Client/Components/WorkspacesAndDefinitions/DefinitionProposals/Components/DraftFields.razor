@@ -1,0 +1,162 @@
+<div class="studio-layout field-editor-layout">
+    <section class="setup-panel">
+        <div class="panel-heading"><h2>@UiText.Get("Fields")</h2>
+            @if (Edits.CanEdit)
+            {
+                <button @onclick="() => Select(null)">@UiText.Get("Add field")</button>
+            }
+        </div>
+        <div class="studio-list">@foreach (var (id, field) in Fields)
+            {
+                <button aria-pressed="@(_selected == id ? "true" : "false")" @onclick="() => Select(id)">
+                    <strong>@(field!["label"])</strong><small>@UiText.Get(SetupJson.Text(field, "type")) · @UiText.Get((bool?)field["required"] == true ? "Required" : "Optional")</small>
+                </button>
+            }
+        </div>
+    </section>
+    <section class="setup-panel">
+        <h2>@(_selected is null ? UiText.Get("New field") : SetupJson.Text(Fields[_selected], "label"))</h2>
+        <fieldset disabled="@(!Edits.CanEdit)">
+            <form @key="_working" class="setup-form" @onsubmit="AddField" @onsubmit:preventDefault
+                  @oninput="Edits.Mark">
+                <ElementIdentity LabelCaption="Field label" Collection="Fields" @bind-Label="_fieldLabel"
+                                 @bind-Id="_fieldId" Creating="@(_selected is null)"/>
+                <label>@UiText.Get("Field type")<select disabled="@(_selected != null)" @bind="_kind">@foreach (var kind in Kinds)
+                        {
+                            <option value="@kind">@UiText.Get(kind)</option>
+                        }</select></label>
+                <label class="setup-check"><input type="checkbox" @bind="_required"/>@UiText.Get("Require a value on save")</label>
+                @if (_kind == "reference")
+                {
+                    <label>@UiText.Get("Target type")<select @bind="_target"
+                                              @bind:after="() => _eligible = []">@foreach (var (id, t) in Types)
+                            {
+                                <option value="@id">@(t!["label"])</option>
+                            }</select></label>
+                    <NameChoices Caption='@UiText.Get("Eligible target states")'
+                                 Choices='SetupJson.Options(SetupJson.Map(Types[_target]?["workflow"],"states"))'
+                                 @bind-Values="_eligible"/>
+                    <label class="setup-check"><input type="checkbox" @bind="_multiple"/>@UiText.Get("Allow multiple links")</label>
+                    <label class="setup-check"><input type="checkbox" disabled="@(!ManageRoles)" @bind="_restricted"/>@UiText.Get("Show restricted target IDs")</label>
+                    <label>@UiText.Get("When target is deleted")<select @bind="_onDelete">
+                            <option value="block">@UiText.Get("Require unlinking first")</option>
+                            <option value="preserve">@UiText.Get("Preserve a deleted link")</option>
+                        </select></label>
+                }
+                <details class="disclosure">
+                    <summary>@UiText.Get("Read and edit restrictions")</summary>
+                    <fieldset disabled="@(!ManageRoles)">
+                        @foreach (var (key, caption) in Policies)
+                        {
+                            var choices = key.EndsWith("Roles") ? Definition["roles"]!.AsObject().Select(p => (p.Key, p.Key)) : SetupJson.Options(SetupJson.Map(Type["workflow"], "states"));
+                            <NameChoices Caption="@UiText.Get(caption)" Choices="choices" Values="SetupJson.Names(_working[key])"
+                                         ValuesChanged="v => SetupJson.Strings(_working,key,v)"/>
+                        }
+                        <label>@UiText.Get("Edit only when")<select @bind="_when">
+                                <option value="">@UiText.Get("Always")</option>
+                                @foreach (var (id, label) in SetupJson.Options(SetupJson.Map(Type, "conditions")))
+                                {
+                                    <option value="@id">@label</option>
+                                }</select></label>
+                    </fieldset>
+                </details>
+                <div class="inspector-actions">
+                    @if (_selected is not null)
+                    {
+                        <button type="button" class="setup-text" @onclick="RemoveField">@UiText.Get("Remove field from draft")</button>
+                    }
+                    <button type="button" @onclick="() => Read(_selected)">@UiText.Get("Cancel")</button>
+                    <button type="submit" class="studio-primary"
+                            disabled="@(!Valid)">@UiText.Get("Save to draft")</button>
+                </div>
+            </form>
+        </fieldset>
+        @if (_selected is not null)
+        {
+            <button class="setup-text" @onclick="() => OpenRules.InvokeAsync(_selected)">@UiText.Get("Field rules") →</button>
+        }
+    </section>
+</div>
+
+@code {
+    [Parameter][EditorRequired] public JsonObject Definition { get; set; } = null!;
+    [Parameter][EditorRequired] public string TypeId { get; set; } = "";
+    [Parameter] public bool ManageRoles { get; set; }
+    [Parameter] public EventCallback Changed { get; set; }
+    [Parameter] public EventCallback<string> OpenRules { get; set; }
+    [CascadingParameter] private StudioEditSession Edits { get; set; } = new();
+    private static readonly string[] Kinds = ["text", "boolean", "quantity", "date", "reference"];
+    private static readonly (string, string)[] Policies = [("readRoles", "Readable roles"), ("editRoles", "Editable roles"), ("readStates", "Readable states"), ("editStates", "Editable states")];
+    private JsonObject Types => SetupJson.Map(Definition, "documentTypes");
+    private JsonNode Type => Types[TypeId]!;
+    private JsonObject Fields => Type["fields"]!.AsObject();
+    private JsonObject _working = new();
+    private string? _selected;
+    private string _fieldLabel = "", _fieldId = "", _kind = "", _target = "", _onDelete = "", _when = "";
+    private bool _required, _multiple, _restricted;
+    private string[] _eligible = [];
+    private bool Valid => !string.IsNullOrWhiteSpace(_fieldLabel) && !string.IsNullOrWhiteSpace(_fieldId) && (_selected != null || !Fields.ContainsKey(_fieldId.Trim()));
+    protected override void OnInitialized()
+    {
+        Read(Fields.FirstOrDefault().Key);
+    }
+
+    private async Task Select(string? id)
+    {
+        if (await Edits.LeaveAsync()) Read(id);
+    }
+
+    private void Read(string? id)
+    {
+        Edits.Clear();
+        _selected = id;
+        _fieldId = id ?? "";
+        _working = id == null ? new JsonObject() : Fields[id]!.DeepClone().AsObject();
+        _fieldLabel = SetupJson.Text(_working, "label");
+        _kind = (string?)_working["type"] ?? "text";
+        _target = (string?)_working["targetType"] ?? TypeId;
+        _onDelete = (string?)_working["onTargetDelete"] ?? "block";
+        _when = SetupJson.Text(_working, "editWhen");
+        _eligible = SetupJson.Names(_working["eligibleStates"]);
+        _required = (bool?)_working["required"] == true;
+        _multiple = (bool?)_working["multiple"] == true;
+        _restricted = (bool?)_working["showRestrictedIds"] == true;
+    }
+
+    private async Task RemoveField()
+    {
+        if (_selected is null || !Edits.CanEdit || !await Edits.LeaveAsync()) return;
+        Fields.Remove(_selected);
+        Read(Fields.FirstOrDefault().Key);
+        await Changed.InvokeAsync();
+    }
+
+    private async Task AddField()
+    {
+        if (!Valid || !Edits.CanEdit) return;
+        var id = _selected ?? _fieldId.Trim();
+        _working["label"] = _fieldLabel.Trim();
+        _working["type"] = _kind;
+
+        void Flag(string key, bool enabled)
+        {
+            if (enabled || _working.ContainsKey(key)) _working[key] = enabled;
+        }
+
+        Flag("required", _required);
+        if (ManageRoles) SetupJson.Reference(_working, "editWhen", _when);
+        if (_kind == "reference")
+        {
+            _working["targetType"] = _target;
+            if (_onDelete != "block" || _working.ContainsKey("onTargetDelete")) _working["onTargetDelete"] = _onDelete;
+            Flag("multiple", _multiple);
+            if (ManageRoles) Flag("showRestrictedIds", _restricted);
+            SetupJson.Strings(_working, "eligibleStates", _eligible);
+        }
+
+        Fields[id] = _working;
+        Read(id);
+        await Changed.InvokeAsync();
+    }
+
+}

@@ -1,0 +1,35 @@
+@using Microsoft.AspNetCore.Components.WebAssembly.Authentication
+@inject ClientAuthentication Authentication
+@inject NavigationManager Navigation
+
+<PageTitle>@(Checking ? "OpenKern" : UiText.Get("Sign in · OpenKern"))</PageTitle>
+
+<main class="entry-page">
+    <h1>@UiText.Get("Workspaces")</h1>
+    @if (Checking)
+    {
+        <LoadingStatus Message="Checking sign-in…"/>
+    }
+    else if (Authentication.Enabled)
+    {
+        <p>@(Renew ? UiText.Get("Sign in again to continue.") : UiText.Get("Sign in to open your workspaces."))</p>
+        <BbButton OnClick="SignIn">@UiText.Get("Sign in")</BbButton>
+    }
+    else
+    {
+        <p>@UiText.Get("Sign-in is unavailable. Ask your administrator to configure OpenKern’s identity provider.")</p>
+    }
+</main>
+
+@code {
+    [Parameter] public bool Checking { get; set; }
+    [Parameter] public bool Renew { get; set; }
+
+    private void SignIn()
+    {
+        var options = new InteractiveRequestOptions { Interaction = InteractionType.SignIn, ReturnUrl = Navigation.Uri };
+        if (Renew) options.TryAddAdditionalParameter("prompt", "login");
+        Navigation.NavigateToLogin("authentication/login", options);
+    }
+
+}

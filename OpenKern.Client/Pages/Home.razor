@@ -1,0 +1,55 @@
+@page "/"
+@page "/workspaces/{WorkspaceId:guid}"
+@using OpenKern.Client.Components.QueriesAndExport.Views.Pages
+@using OpenKern.Client.Components.QueriesAndExport.Search.Pages
+@layout WorkspaceLayout
+
+@if (WorkspaceId is { } workspace && Section == "search")
+{
+    <WorkspaceSearch @key="workspace" WorkspaceId="workspace" Query="@Query" TypeId="@TypeId"
+                     Scope="@Scope" PageNumber="@PageNumber" Selection="@Selection"/>
+}
+else
+{
+    <WorkspaceBrowser @key="(WorkspaceId, Working)" WorkingId="Working" SearchText="@Query" ArchiveScope='@(Scope == "archive")' WorkspaceId="WorkspaceId" TypeId="@TypeId" ViewId="@View"
+                      PrivateId="@PrivateId" LayoutMode="@Mode" PageNumber="@PageNumber" IssueId="IssueId"
+                      AttemptId="AttemptId" Move="@Move"/>
+}
+
+@code {
+    [SupplyParameterFromQuery] public string? Section { get; set; }
+    [SupplyParameterFromQuery(Name = "q")] public string? Query { get; set; }
+    [SupplyParameterFromQuery(Name = "selected")] public string? Selection { get; set; }
+    [SupplyParameterFromQuery] public Guid? Working { get; set; }
+    [Parameter] public Guid? WorkspaceId { get; set; }
+
+    [SupplyParameterFromQuery(Name = "issue")]
+    public string? Issue { get; set; }
+
+    private Guid? IssueId => Issue is null ? null : Guid.TryParse(Issue, out var id) ? id : Guid.Empty;
+
+    [SupplyParameterFromQuery(Name = "attempt")]
+    public string? Attempt { get; set; }
+
+    private Guid? AttemptId => Guid.TryParse(Attempt, out var id) ? id : null;
+    [SupplyParameterFromQuery] public string? Scope { get; set; }
+
+    [SupplyParameterFromQuery(Name = "type")]
+    public string? TypeId { get; set; }
+
+    [SupplyParameterFromQuery(Name = "view")]
+    public string? View { get; set; }
+
+    [SupplyParameterFromQuery(Name = "private")]
+    public string? PrivateId { get; set; }
+
+    [SupplyParameterFromQuery(Name = "move")]
+    public string? Move { get; set; }
+
+    [SupplyParameterFromQuery(Name = "layout")]
+    public string? Mode { get; set; }
+
+    [SupplyParameterFromQuery(Name = "page")]
+    public string? PageNumber { get; set; }
+
+}

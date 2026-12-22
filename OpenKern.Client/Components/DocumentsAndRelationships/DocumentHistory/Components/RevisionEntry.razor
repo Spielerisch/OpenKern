@@ -1,0 +1,109 @@
+@using System.Globalization
+@using System.Text.Json
+@using OpenKern.Components.DocumentsAndRelationships.DocumentHistory.Contracts
+@using OpenKern.Components.DocumentsAndRelationships.Documents.Contracts
+<article class="setup-panel revision-entry">
+    <div class="revision-heading">
+        <h2>@UiText.Format("Revision {0}", Entry.Revision) · @ActionLabel</h2>
+        @if (!Exact)
+        {
+            <a href="@SnapshotUrl" class="record-link">@UiText.Get("View snapshot")</a>
+        }
+    </div>
+    <p class="revision-meta"><strong title="@Entry.ActorIssuer">@Entry.ActorSubject</strong> ·
+        <time
+            datetime="@Entry.At.ToString("O", CultureInfo.InvariantCulture)">@Entry.At.UtcDateTime.ToString("G", CultureInfo.CurrentCulture) UTC
+        </time>
+    </p>
+    @if (StateChanged || Entry.Changes.Count > 0)
+    {
+        <table class="revision-changes">
+            <caption class="sr-only">@UiText.Format("Changes in revision {0}", Entry.Revision)</caption>
+            <thead>
+            <tr>
+                <th scope="col">@UiText.Get("Field")</th>
+                <th scope="col">@UiText.Get("From")</th>
+                <th scope="col">@UiText.Get("To")</th>
+            </tr>
+            </thead>
+            <tbody>
+            @if (StateChanged)
+            {
+                <tr>
+                    <th scope="row">@UiText.Get("State")</th>
+                    <td>@StateLabel(Entry.FromState)</td>
+                    <td>@EndState</td>
+                </tr>
+            }
+            @foreach (var (field, change) in Entry.Changes)
+            {
+                <tr>
+                    <th scope="row">@FieldLabel(field)</th>
+                    <td>
+                        <RevisionValue WorkspaceId="WorkspaceId" Page="Page" Field="@field" Value="change.OldValue"
+                                       Restricted="change.OldRestrictedIds" Deleted="change.OldDeletedIds"/>
+                    </td>
+                    <td>
+                        <RevisionValue WorkspaceId="WorkspaceId" Page="Page" Field="@field" Value="change.NewValue"
+                                       Restricted="change.NewRestrictedIds" Deleted="change.NewDeletedIds"/>
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    }
+    @if (Exact)
+    {
+        <h3>@UiText.Format("Snapshot at revision {0}", Entry.Revision)</h3>
+        <dl class="issue-facts record-facts">
+            @if (Entry.ToState is not null)
+            {
+                <dt>@UiText.Get("State")</dt>
+                <dd>@EndState</dd>
+            }
+            @foreach (var field in Entry.Fields.EnumerateObject())
+            {
+                <dt>@FieldLabel(field.Name)</dt>
+                <dd>
+                    <RevisionValue WorkspaceId="WorkspaceId" Page="Page" Field="@field.Name" Value="field.Value"
+                                   Restricted="Entry.RestrictedReferences?.GetValueOrDefault(field.Name)"
+                                   Deleted="Entry.DeletedReferenceIds?.GetValueOrDefault(field.Name)"/>
+                </dd>
+            }
+        </dl>
+        <p class="revision-meta">@UiText.Get("Actor issuer") · @Entry.ActorIssuer</p>
+    }
+</article>
+
+@code {
+    [Parameter] public Guid WorkspaceId { get; set; }
+    [Parameter][EditorRequired] public DocumentHistoryPage Page { get; set; } = null!;
+    [Parameter][EditorRequired] public DocumentRevision Entry { get; set; } = null!;
+    [Parameter] public bool Exact { get; set; }
+    [Parameter] public string? SnapshotUrl { get; set; }
+
+    private bool StateChanged => Entry.FromState != Entry.ToState;
+    private string FieldLabel(string key)
+    {
+        return Entry.FieldLabels?.GetValueOrDefault(key) ?? Page.FieldLabels.GetValueOrDefault(key) ?? key;
+    }
+
+    private string StateLabel(string? state)
+    {
+        return state is null ? UiText.Get("Not set") : Page.StateLabels.GetValueOrDefault(state) ?? state;
+    }
+
+    private string EndState => Entry.StateLabel ?? StateLabel(Entry.ToState);
+
+    private string ActionLabel => Entry.Action switch
+    {
+        "create" => UiText.Get("Created"), "edit" => UiText.Get(IsMove ? "Moved" : "Edited"),
+        "transition" when Entry.TransactionId is { } id => Page.TransitionLabels.GetValueOrDefault(id) ?? id,
+        "archive" => UiText.Get("Archived"), "restore" => UiText.Get("Restored"),
+        "migration" => UiText.Get("Migrated"), "redact" => UiText.Get("Redacted"), _ => Entry.Action
+    };
+
+    private bool IsMove => Entry.Changes.Count == 1 && Entry.Changes.Any(c => Page.ReferenceFields.Contains(c.Key) &&
+                                                                              c.Value.OldValue is { ValueKind: JsonValueKind.String } && c.Value.NewValue is { ValueKind: JsonValueKind.String });
+
+}

@@ -1,0 +1,189 @@
+@using OpenKern.Client.Components.QueriesAndExport.Views.Components
+@using OpenKern.Client.Components.QueriesAndExport.Views.DataAccess
+<div class="studio-layout">
+    <section class="setup-panel">
+        <div class="panel-heading"><h2>@UiText.Get("Views")</h2>
+            @if (Edits.CanEdit && Types.Count > 0)
+            {
+                <button @onclick="() => Choose(null)">@UiText.Get("Add view")</button>
+            }
+        </div>
+        <div class="studio-list">@foreach (var (id, v) in Views)
+            {
+                <button aria-pressed="@(_selected == id ? "true" : "false")" @onclick="() => Choose(id)">
+                    <strong>@(v!["label"])</strong><small>@SetupJson.Label(Types, SetupJson.Text(v, "typeId"))</small>
+                </button>
+            }
+        </div>
+    </section>
+    <section class="setup-panel">
+        <h2>@(_selected is null ? UiText.Get("New team view") : SetupJson.Text(Views[_selected], "label"))</h2>
+        @if (Types.Count == 0)
+        {
+            <p>@UiText.Get("Add a document type first.")</p>
+        }
+        else
+        {
+            <fieldset disabled="@(!Edits.CanEdit)">
+                <form @key="_look" class="setup-form" @onsubmit="AddView" @onsubmit:preventDefault
+                      @oninput="Edits.Mark">
+                    <ElementIdentity LabelCaption="View label" Collection="Views" @bind-Label="_name" @bind-Id="_id"
+                                     Creating="@(_selected is null)">
+                        <AppearancePicker Value="_look" Name="@(_name.Length == 0 ? "View" : _name)"
+                                          DefaultIcon="panels-top-left" Edited="Edits.Mark"/>
+                    </ElementIdentity>
+                    <label>@UiText.Get("Document type")<select @bind="_type" @bind:after="ResetFields">@foreach (var (id, t) in Types)
+                            {
+                                <option value="@id">@(t!["label"])</option>
+                            }</select></label>
+                    <details class="disclosure" open>
+                        <summary>@UiText.Get("Filters")</summary>
+                        <ViewFilterEditor @key="_builder" @bind-Filter="_builder.Filter" @bind-Filter:after="Edits.Mark"
+                                         Fields="_builder.Fields"/>
+                    </details>
+                    <div class="editor-pair"><label>@UiText.Get("Sort by")<select required @bind="_sort">@foreach (var (id, f) in ScalarFields)
+                            {
+                                <option value="@id">@(f!["label"])</option>
+                            }</select></label>
+                    <label>@UiText.Get("Direction")<select @bind="_direction">
+                            <option value="asc">@UiText.Get("Ascending")</option>
+                            <option value="desc">@UiText.Get("Descending")</option>
+                        </select></label></div>
+                    <details class="disclosure">
+                        <summary>@UiText.Get("Table columns")</summary>
+                        <NameChoices Caption='@UiText.Get("Visible columns")' Choices="SetupJson.Options(Fields)"
+                                     @bind-Values="_columns"/>
+                        @for (var i = 0; i < _columns.Length; i++)
+                        {
+                            var index = i;
+                            var label = SetupJson.Label(Fields, _columns[i]);
+                            <div class="order-row"><span>@label</span>
+                                <button type="button" disabled="@(i == 0)" aria-label="@($"Move {label} up")"
+                                        @onclick="() => Move(index,-1)">↑
+                                </button>
+                                <button type="button" disabled="@(i + 1 == _columns.Length)"
+                                        aria-label="@($"Move {label} down")" @onclick="() => Move(index,1)">↓
+                                </button>
+                            </div>
+                        }
+                    </details>
+                    <details class="disclosure">
+                        <summary>@UiText.Get("Card fields")</summary>
+                        @foreach (var (slot, kind) in CardKinds)
+                        {
+                            <label>@UiText.Get(slot)<select value="@_card.GetValueOrDefault(slot)"
+                                                @onchange="e => _card[slot] = e.Value?.ToString() ?? string.Empty">
+                                    <option value="">@UiText.Get("Use default")</option>
+                                    @foreach (var (id, f) in ScalarFields.Where(p => SetupJson.Text(p.Value, "type") == kind))
+                                    {
+                                        <option value="@id">@(f!["label"])</option>
+                                    }</select></label>
+                        }
+                    </details>
+                    @if (_error != null)
+                    {
+                        <p role="alert">@_error</p>
+                    }
+                    <div class="inspector-actions">
+                        <button type="button" @onclick="() => Read(_selected)">@UiText.Get("Cancel")</button>
+                        <button type="submit" class="studio-primary"
+                                disabled="@(!Valid)">@UiText.Get("Save to draft")</button>
+                    </div>
+                    @if (_selected is not null)
+                    {
+                        <button class="setup-text" type="button" @onclick="() => Remove(_selected)">@UiText.Get("Remove view")</button>
+                    }
+                </form>
+            </fieldset>
+        }
+    </section>
+</div>
+
+@code {
+    [Parameter][EditorRequired] public JsonObject Definition { get; set; } = null!;
+    [Parameter] public EventCallback Changed { get; set; }
+    [CascadingParameter] private StudioEditSession Edits { get; set; } = new();
+    private static readonly (string, string)[] CardKinds = [("title", "text"), ("assignee", "text"), ("group", "reference"), ("flagged", "boolean")];
+    private JsonObject Types => Definition["documentTypes"]!.AsObject();
+    private JsonObject Views => SetupJson.Map(Definition, "views");
+    private JsonObject Fields => SetupJson.Map(Types[_type], "fields");
+    private JsonObject States => SetupJson.Map(Types[_type]?["workflow"], "states");
+    private IEnumerable<KeyValuePair<string, JsonNode?>> ScalarFields => Fields.Where(p => (bool?)p.Value?["multiple"] != true);
+    private string? _selected, _error;
+    private string _type = "", _id = "", _name = "", _sort = "", _direction = "asc";
+    private string[] _columns = [];
+    private StudioAppearance _look = new();
+    private readonly Dictionary<string, string> _card = [];
+    private ViewFilterBuilderModel _builder = null!;
+    private bool Valid => !string.IsNullOrWhiteSpace(_name) && !string.IsNullOrWhiteSpace(_id) && (_selected != null || !Views.ContainsKey(_id.Trim())) && _look.Valid && ScalarFields.Any(p => p.Key == _sort);
+    protected override void OnInitialized()
+    {
+        Read(Views.FirstOrDefault().Key);
+    }
+
+    private void ResetFields()
+    {
+        _builder = new ViewFilterBuilderModel(Fields, States, null);
+        _card.Clear();
+        _columns = Fields.Select(field => field.Key).ToArray();
+        _sort = ScalarFields.FirstOrDefault().Key ?? "";
+        _direction = "asc";
+    }
+
+    private async Task Choose(string? id)
+    {
+        if (await Edits.LeaveAsync()) Read(id);
+    }
+
+    private void Read(string? id)
+    {
+        Edits.Clear();
+        _selected = id;
+        _error = null;
+        var view = id == null ? null : Views[id];
+        _id = id ?? "";
+        _name = SetupJson.Text(view, "label");
+        _type = (string?)view?["typeId"] ?? Types.FirstOrDefault().Key ?? "";
+        ResetFields();
+        _look = StudioAppearance.Read(Definition, "navigation", _id);
+        if (view == null) return;
+        _columns = SetupJson.Names(view["columns"]);
+        _sort = SetupJson.Text(view["sort"], "field");
+        _direction = SetupJson.Text(view["sort"], "direction");
+        foreach (var (slot, v) in SetupJson.Map(view, "card")) _card[slot] = v!.ToString();
+        _builder = new ViewFilterBuilderModel(Fields, States, view["filter"]?.Deserialize(DirectoryJson.Default.ViewFilter));
+    }
+
+    private void Move(int i, int delta)
+    {
+        (_columns[i], _columns[i + delta]) = (_columns[i + delta], _columns[i]);
+        Edits.Mark();
+    }
+
+    private async Task AddView()
+    {
+        if (!Valid || !Edits.CanEdit) return;
+        if (!_builder.TryBuild(out var filter, out _error)) return;
+
+        var id = _selected ?? _id.Trim();
+        var view = new JsonObject { ["label"] = _name.Trim(), ["typeId"] = _type, ["sort"] = new JsonObject { ["field"] = _sort, ["direction"] = _direction } };
+        if (filter is not null) view["filter"] = JsonSerializer.SerializeToNode(filter, DirectoryJson.Default.ViewFilter);
+        SetupJson.Strings(view, "columns", _columns);
+        foreach (var (k, v) in _card.Where(p => p.Value.Length > 0)) SetupJson.Ensure(view, "card")[k] = v;
+        SetupJson.Ensure(Definition, "views")[id] = view;
+        _look.Write(Definition, "navigation", id);
+        Read(id);
+        await Changed.InvokeAsync();
+    }
+
+    private async Task Remove(string id)
+    {
+        if (!await Edits.LeaveAsync()) return;
+        Views.Remove(id);
+        new StudioAppearance().Write(Definition, "navigation", id);
+        foreach (var (_, catalog) in SetupJson.Map(Definition, "translations")) (catalog?["views"] as JsonObject)?.Remove(id);
+        Read(Views.FirstOrDefault().Key);
+        await Changed.InvokeAsync();
+    }
+
+}

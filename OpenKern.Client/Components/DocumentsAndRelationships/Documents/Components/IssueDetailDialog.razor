@@ -1,0 +1,320 @@
+@inject TransitionRequests Transitions
+@inject NavigationManager Navigation
+@using System.Net
+@using System.Text.Json
+@using OpenKern.Client.Components.DocumentsAndRelationships.Documents.DataAccess
+@using OpenKern.Client.Components.QueriesAndExport.Views.Components
+@using OpenKern.Client.Components.WorkflowAndDelivery.TransitionAttempts.Components
+@using OpenKern.Client.Components.WorkflowAndDelivery.TransitionAttempts.DataAccess
+@using OpenKern.Components.DocumentsAndRelationships.Documents.Contracts
+@using OpenKern.Components.QueriesAndExport.Views.Contracts
+@using OpenKern.Components.WorkflowAndDelivery.TransitionAttempts.Contracts
+@using OpenKern.Components.WorkspacesAndDefinitions.DefinitionExchange.Contracts
+@implements IDisposable
+@inject IssueDetailReader Reader
+
+<BbDialog Open="true" OpenChanged="OnOpenChanged">
+    <BbDialogContent Class="issue-detail record-preview" ShowClose="true">
+        <BbDialogHeader Class="record-preview-heading">
+            @if (_detail is { } snapshot)
+            {
+                <RecordHeading Record="snapshot.Document" Title="@Heading" Appearance="Appearance" ShowPending="false">
+                    <BbDialogTitle>@Heading</BbDialogTitle>
+                </RecordHeading>
+            }
+            else
+            {
+                <BbDialogTitle>@Heading</BbDialogTitle>
+            }
+            <BbDialogDescription
+                Class="sr-only">@UiText.Get("Press Escape to return to the view.")</BbDialogDescription>
+        </BbDialogHeader>
+        @if (_error is not null)
+        {
+            <p role="alert">@UiText.Get(_error)</p>
+            <BbButton Class="preview-retry" Variant="ButtonVariant.Outline" OnClick="LoadAsync">@UiText.Get("Try again")</BbButton>
+        }
+        else if (_detail is { } detail)
+        {
+            @if (Presentation is not null && Move is not null && _boardMove && detail.Document.Capabilities is { Pending: false })
+            {
+                <BoardMoveForm @key="detail.Document.Revision" WorkspaceId="WorkspaceId" Document="detail.Document"
+                               Presentation="Presentation"
+                               InitialDestination="@Move" OnSubmitted="SubmittedAsync" OnRejected="RejectedAsync"/>
+            }
+            else if (_selected is { } id && detail.Document.Capabilities?.Transitions.TryGetValue(id, out var action) == true)
+            {
+                <TransitionForm @key="(id, detail.Document.Revision)" WorkspaceId="WorkspaceId"
+                                Document="detail.Document" TransitionId="@id" Action="action"
+                                OnBack="BackToIssue" OnSubmitted="SubmittedAsync" OnRejected="RejectedAsync"/>
+            }
+            else
+            {
+                @if (_notice is not null)
+                {
+                    <StatusNotice Confirmed='@(_notice == "Transition completed.")'>@UiText.Get(_notice)</StatusNotice>
+                }
+
+                @if (detail.Document.Capabilities?.Pending != true && _outcome is { Status: not "pending" } outcome)
+                {
+                    <section class="transition-outcome" role="status">
+                        @switch (outcome.Status)
+                        {
+                            case "accepted":
+                                <h3>@UiText.Get("Check approved")</h3>
+                                <p>@UiText.Get("The transition and its proposed changes were committed.")</p>
+                                break;
+                            case "declined":
+                                <h3>@UiText.Get("Check declined")</h3>
+                                <p>@UiText.Get("The proposed move and field changes were discarded.")</p>
+                                @if (!string.IsNullOrWhiteSpace(outcome.Reason) && outcome.Reason != "receiver_declined")
+                                {
+                                    <p>@outcome.Reason</p>
+                                }
+
+                                break;
+                            case "expired":
+                                <h3>@UiText.Get("Check expired")</h3>
+                                <p>@UiText.Get("The proposed changes were discarded.")</p>
+                                break;
+                            case "cancelled":
+                                <h3>@UiText.Get("Request cancelled")</h3>
+                                <p>@UiText.Get("The proposed changes were discarded.")</p>
+                                break;
+                        }
+                    </section>
+                }
+
+                <IssueFacts SourceQuery="@(Presentation is null ? null : Navigation.ToAbsoluteUri(Navigation.Uri).Query)" WorkspaceId="WorkspaceId"
+                            Document="detail.Document" Move="detail.Move" Presentation="Presentation"
+                            Appearance="Appearance" OnSelectTransition="SelectTransition" OnCancelRequest="CancelRequestAsync"/>
+                @if (Presentation is not null)
+                {
+                    <footer class="dialog-actions">
+                        @if (detail.Document.Capabilities is { CanArchive: true } or { CanRestore: true } || detail.Document.HasEditableFields)
+                        {
+                            <ActionMenu Label='@UiText.Get("Record actions")'>
+                                @if (detail.Document.Capabilities is { CanArchive: true } or { CanRestore: true })
+                                {
+                                    <a href="@ArchiveActionUrl(detail.Document.Archived)">@UiText.Get(detail.Document.Archived ? "Restore document" : "Archive document")</a>
+                                }
+                                @if (detail.Document.HasEditableFields)
+                                {
+                                    <a href="@($"workspaces/{WorkspaceId:D}/records/{DocumentId:D}/edit?source={Uri.EscapeDataString(Navigation.ToAbsoluteUri(Navigation.Uri).Query)}")">@UiText.Get("Edit document")</a>
+                                }
+                            </ActionMenu>
+                        }
+                        @if (detail.Document.Capabilities?.CanReadHistory == true)
+                        {
+                            <a class="studio-secondary" href="@($"workspaces/{WorkspaceId:D}/records/{DocumentId:D}/history?board={Uri.EscapeDataString(Navigation.ToAbsoluteUri(Navigation.Uri).Query)}")"><LucideIcon Name="history" Size="15"/>@UiText.Get("Revision history")</a>
+                        }
+                        <a class="studio-primary" href="@($"workspaces/{WorkspaceId:D}/records/{DocumentId:D}?source={Uri.EscapeDataString(Navigation.ToAbsoluteUri(Navigation.Uri).Query)}")">@UiText.Get("Open document") <LucideIcon Name="arrow-right" Size="15"/></a>
+                    </footer>
+                }
+            }
+        }
+        else
+        {
+            <LoadingStatus Message="Loading record…"/>
+        }
+    </BbDialogContent>
+</BbDialog>
+
+@code {
+    [Parameter][EditorRequired] public Guid WorkspaceId { get; set; }
+    [Parameter] public Guid? AttemptId { get; set; }
+    [Parameter][EditorRequired] public Guid DocumentId { get; set; }
+    [Parameter] public ViewPresentation? Presentation { get; set; }
+    [Parameter] public string? InitialTransition { get; set; }
+    [Parameter] public WorkspaceAppearance? Appearance { get; set; }
+    [Parameter] public EventCallback OnDismiss { get; set; }
+    [Parameter] public string? Move { get; set; }
+    [Parameter] public EventCallback<DocumentWriteResult> OnBoardMove { get; set; }
+
+    private readonly CancellationTokenSource _lifetime = new();
+    private IssueDetailSnapshot? _detail;
+    private string? _error, _notice, _selected;
+    private AttemptDetails? _outcome;
+    private Guid? _observedAttempt;
+    private bool _boardMove = true;
+    private bool Waiting => _detail?.Document.Capabilities?.Pending == true || _outcome?.Status == "pending";
+
+    private string ArchiveActionUrl(bool archived)
+    {
+        var collection = Navigation.GetUriWithQueryParameters(new Dictionary<string, object?>
+            { ["issue"] = null, ["move"] = null, ["attempt"] = null });
+        return $"workspaces/{WorkspaceId:D}/records/{DocumentId:D}?action={(archived ? "restore" : "archive")}&source={Uri.EscapeDataString(new Uri(collection).Query)}";
+    }
+
+    private void SelectTransition(string id)
+    {
+        _notice = null;
+        _selected = id;
+    }
+
+    private void BackToIssue()
+    {
+        _selected = null;
+    }
+
+    private async Task SubmittedAsync(DocumentWriteResult receipt)
+    {
+        _selected = null;
+        if (Move is not null)
+        {
+            await OnBoardMove.InvokeAsync(receipt);
+            return;
+        }
+
+        if (Presentation is null)
+        {
+            _observedAttempt = receipt.AttemptId;
+            _notice = receipt.AttemptId.HasValue ? null : "Transition completed.";
+            await LoadAsync();
+            return;
+        }
+        if (receipt.AttemptId != AttemptId)
+        {
+            Navigation.NavigateTo(Navigation.GetUriWithQueryParameter("attempt", receipt.AttemptId?.ToString("D")), replace: true);
+            return;
+        }
+
+        _notice = "Transition completed.";
+        await LoadAsync();
+    }
+
+    private async Task RejectedAsync(string message)
+    {
+        _boardMove = false;
+        _selected = null;
+        _detail = null;
+        _outcome = null;
+        _notice = message;
+        await LoadAsync();
+    }
+
+    private string Heading
+    {
+        get
+        {
+            var doc = _detail?.Document;
+            if (doc is null) return Presentation?.TypeLabel ?? UiText.Get("Document");
+            if (doc.DisplayField is not null || Presentation is null) return RecordHeader.Label(doc);
+            if (doc.TypeId == Presentation.TypeId && Presentation.Card.TryGetValue("title", out var title) &&
+                doc.Fields.TryGetProperty(title.FieldId, out var value) && value.ValueKind == JsonValueKind.String &&
+                !string.IsNullOrWhiteSpace(value.GetString())) return value.GetString()!;
+            return RecordHeader.Label(doc);
+        }
+    }
+
+    protected override Task OnInitializedAsync()
+    {
+        _selected = InitialTransition;
+        return LoadAsync();
+    }
+
+    private Task OnOpenChanged(bool open)
+    {
+        return open ? Task.CompletedTask : OnDismiss.InvokeAsync();
+    }
+
+    private CancellationTokenSource? _watch;
+
+    private async Task CancelRequestAsync(Guid attempt)
+    {
+        var ct = _lifetime.Token;
+        _watch?.Cancel();
+        _observedAttempt = attempt;
+        _notice = null;
+        try
+        {
+            await Transitions.CancelAsync(WorkspaceId, DocumentId, attempt, ct);
+            _notice = "Request cancelled";
+        }
+        catch (HttpRequestException ex) when (ex.StatusCode == HttpStatusCode.Conflict)
+        {
+            _notice = "This request has already finished.";
+        }
+        catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException)
+        {
+            _notice = "Couldn’t confirm cancellation. Check the latest status.";
+        }
+        if (!ct.IsCancellationRequested) await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        _watch?.Cancel();
+        _error = null;
+        var ct = _lifetime.Token;
+        await ReadAsync(ct);
+        if (!ct.IsCancellationRequested && Waiting)
+        {
+            _watch = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            _ = WatchPendingAsync(_watch);
+        }
+    }
+
+    private async Task WatchPendingAsync(CancellationTokenSource watch)
+    {
+        var ct = watch.Token;
+        try
+        {
+            using var timer = new PeriodicTimer(TimeSpan.FromSeconds(4));
+            while (await timer.WaitForNextTickAsync(ct))
+            {
+                await ReadAsync(ct);
+                if (ct.IsCancellationRequested) return;
+                await InvokeAsync(StateHasChanged);
+                if (!Waiting) return;
+            }
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+        }
+        finally
+        {
+            if (_watch == watch) _watch = null;
+            watch.Dispose();
+        }
+    }
+
+    private async Task ReadAsync(CancellationToken ct)
+    {
+        try
+        {
+            var snapshot = await Reader.ReadAsync(WorkspaceId, DocumentId, ct);
+            // A receipt survives reload in the URL. A reader who witnessed a pending move
+            // can also see its final result if the individual attempt is still readable.
+            ct.ThrowIfCancellationRequested();
+            if (snapshot.Move is { } current) _observedAttempt = current.AttemptId;
+            var tracked = _observedAttempt ?? AttemptId;
+            AttemptDetails? outcome = null;
+            if (tracked is { } attempt && snapshot.Move?.AttemptId != attempt)
+                outcome = await Transitions.OutcomeAsync(WorkspaceId, DocumentId, attempt, ct);
+            if (ct.IsCancellationRequested) return;
+            _detail = snapshot;
+            _outcome = outcome;
+            if (outcome?.Status == "cancelled" && _notice == "Request cancelled") _notice = null;
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+        }
+        catch (Exception ex) when (ex is HttpRequestException or JsonException or OperationCanceledException)
+        {
+            if (ct.IsCancellationRequested) return;
+            _detail = null;
+            _outcome = null;
+            _error = ex is HttpRequestException { StatusCode: HttpStatusCode.Forbidden or HttpStatusCode.NotFound }
+                ? "This record is unavailable to you."
+                : "Couldn’t load the latest record details.";
+        }
+    }
+
+    public void Dispose()
+    {
+        _lifetime.Cancel();
+        _lifetime.Dispose();
+    }
+
+}

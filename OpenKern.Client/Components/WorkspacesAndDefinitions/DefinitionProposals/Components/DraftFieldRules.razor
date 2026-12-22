@@ -1,0 +1,410 @@
+@using OpenKern.Components.DocumentsAndRelationships.DocumentValidation.Contracts
+@using OpenKern.Components.WorkspacesAndDefinitions.DefinitionExchange.Contracts
+@if (Fields.Count == 0)
+{
+    <p>@UiText.Get("Add a field under Fields to configure its rules.")</p>
+}
+else
+{
+    <div class="studio-layout">
+        <section class="setup-panel"><h2>@UiText.Format("{0} field rules", SetupJson.Text(Type, "label"))</h2>
+            <div class="studio-list rule-list">
+                @foreach (var (id, field) in Fields)
+                {
+                    @if ((bool?)field!["required"] == true || field["targetType"] is not null)
+                    {
+                        <button type="button"
+                                aria-pressed="@(_mode == "Field settings" && _field == id ? "true" : "false")"
+                                @onclick="() => Choose(() => InspectField(id))">
+                            <strong>@(field["label"])</strong><small>@UiText.Get(field["targetType"] is null ? "Required on save" : "Reference eligibility")</small>
+                        </button>
+                    }
+                }
+                @foreach (var rule in Comparisons.OfType<JsonObject>())
+                {
+                    <button type="button"
+                            aria-pressed="@(ReferenceEquals(rule, _editing) && _mode == "Field comparisons" ? "true" : "false")"
+                            @onclick="() => Choose(() => Edit(rule))">
+                        <strong>@SetupJson.Label(Fields, SetupJson.Text(rule, "field"))</strong><small>@Caption(rule)</small>
+                    </button>
+                }
+                @foreach (var key in Unique)
+                {
+                    <button type="button" aria-pressed="@(ReferenceEquals(_editing, key) ? "true" : "false")"
+                            @onclick="() => Choose(() => InspectKey(key))">
+                        <strong>@string.Join(" + ", SetupJson.Names(key).Select(id => SetupJson.Label(Fields, id)))</strong><small>@UiText.Get("Uniqueness")</small>
+                    </button>
+                }
+                @foreach (var (id, transition) in SetupJson.Map(Type["workflow"], "transitions"))
+                {
+                    @foreach (var f in SetupJson.Names(transition?["requiredFields"]).Concat(SetupJson.Map(transition, "requiredFieldsWhen").Select(p => p.Key)).Distinct())
+                    {
+                        var condition = transition?["requiredFieldsWhen"]?[f];
+                        <button type="button" @onclick="() => OpenWorkflow.InvokeAsync(id)">
+                            <strong>@SetupJson.Label(Fields, f)</strong><small>
+                                @(condition is null ? UiText.Format("Required on {0}", SetupJson.Text(transition, "label")) : UiText.Format("Required on {0} when {1}", SetupJson.Text(transition, "label"), SetupJson.Label(Type["conditions"], condition.ToString()))) →</small>
+                        </button>
+                    }
+                }
+            </div>
+            <div class="rule-actions">
+                <button type="button" class="setup-text"
+                        @onclick="() => Choose(() => InspectField(_field))">@UiText.Get("Field settings")</button>
+                <button type="button" class="setup-text"
+                        @onclick="() => Choose(NewComparison)">@UiText.Get("New comparison")</button>
+                <button type="button" class="setup-text"
+                        @onclick="() => Choose(() => InspectKey(null))">@UiText.Get("Uniqueness")</button>
+            </div>
+        </section>
+        <section class="setup-panel"><h2>@UiText.Get(_mode)</h2>
+            <fieldset disabled="@(!Edits.CanEdit)" @oninput="Edits.Mark">
+                @if (_mode == "Field settings")
+                {
+                    <div class="setup-form"><label>@UiText.Get("Field")<select @bind:get="_field"
+                                                                               @bind:set="ChangeField"
+                                                                               @oninput:stopPropagation>@foreach (var (id, f) in Fields)
+                                {
+                                    <option value="@id">@(f!["label"])</option>
+                                }</select></label>
+                        <label>@UiText.Get("Display label")<input @bind="_label" @bind:event="oninput"/></label>
+                        @if (DuplicateLabel)
+                        {
+                            <small role="status">@UiText.Get("Choose a distinct field label for this type.")</small>
+                        }
+                        <label class="setup-check"><input type="checkbox"
+                                                          @bind="_required"/>@UiText.Get("Require a value on save")
+                        </label>
+                        @if (Kind == "reference")
+                        {
+                            <label>@UiText.Get("Target type")<select @bind="_target"
+                                                                     @bind:after="() => _eligible.Clear()">@foreach (var (id, t) in Types)
+                                    {
+                                        <option value="@id">@(t!["label"])</option>
+                                    }</select></label>
+                            <fieldset>
+                                <legend>@UiText.Get("Eligible target states")</legend>
+                                @foreach (var (id, s) in SetupJson.Map(Types[_target]?["workflow"], "states"))
+                                {
+                                    <label class="setup-check"><input type="checkbox" checked="@_eligible.Contains(id)"
+                                                                      @onchange="e => Toggle(_eligible,id,e)"/>@s
+                                    </label>
+                                }
+                            </fieldset>
+                            <label>@UiText.Get("When target is deleted")<select @bind="_onDelete">
+                                    <option value="block">@UiText.Get("Require unlinking first")</option>
+                                    <option value="preserve">@UiText.Get("Keep a deleted link")</option>
+                                </select></label>
+                            <small>@(_eligible.Count == 0 ? "Any active target is eligible." : $"New links require {string.Join(" or ", _eligible.Select(id => SetupJson.Label(SetupJson.Map(Types[_target]?["workflow"], "states"), id)))}.")</small>
+                        }
+                        <small>@(_required ? "A blank value fails on save. A filled value passes this rule." : "A blank value is allowed on save.")</small>
+                        <BbButton Disabled="@(string.IsNullOrWhiteSpace(_label) || DuplicateLabel)"
+                                  OnClick="SaveField">@UiText.Get("Save changes")</BbButton>
+                    </div>
+                }
+                else if (_mode == "Field comparisons")
+                {
+                    <div class="setup-form"><label>@UiText.Get("Field")<select @bind:get="_field"
+                                                                               @bind:set="ChangeField"
+                                                                               @oninput:stopPropagation>@foreach (var (id, f) in Fields)
+                                {
+                                    <option value="@id">@(f!["label"])</option>
+                                }</select></label></div>
+                    @if (Kind is "date" or "quantity" && EqualsKind.Any())
+                    {
+                        <div class="setup-form"><label>@_label must be<select
+                                    @bind="_op">@foreach (var (id, label) in Operators)
+                                    {
+                                        <option value="@id">@label</option>
+                                    }</select></label>
+                            <label>@UiText.Get("Compared with")<select
+                                    @bind="_other">@foreach (var (id, f) in EqualsKind)
+                                    {
+                                        <option value="@id">@(f!["label"])</option>
+                                    }</select></label>
+                            <div class="studio-sheet" aria-live="polite">
+                                <table>
+                                    <caption>@UiText.Get("Worked examples")</caption>
+                                    <thead>
+                                    <tr>
+                                        <th>@SetupJson.Label(Fields, _other)</th>
+                                        <th>@_label</th>
+                                        <th>@UiText.Get("Result")</th>
+                                    </tr>
+                                    </thead>
+                                    <tbody>@foreach (var sample in Examples())
+                                    {
+                                        <tr>
+                                            <td>@sample.Other</td>
+                                            <td>@sample.Value</td>
+                                            <td>@UiText.Get(sample.Result)</td>
+                                        </tr>
+                                    }
+                                    </tbody>
+                                </table>
+                            </div>
+                            @if (DuplicateComparison)
+                            {
+                                <small role="status">@UiText.Get("This comparison already exists.")</small>
+                            }
+                            <BbButton Disabled="@DuplicateComparison"
+                                      OnClick="SaveComparison">@(_editing is null ? UiText.Get("Add comparison to draft") : UiText.Get("Save changes"))</BbButton>
+                            @if (_editing is not null)
+                            {
+                                <div class="setup-choices">
+                                    @if (SetupJson.Text(_editing, "operator") != _op || SetupJson.Text(_editing, "otherField") != _other)
+                                    {
+                                        <button type="button"
+                                                @onclick="() => Edit(_editing)">@UiText.Get("Cancel")</button>
+                                    }
+                                    <button type="button"
+                                            @onclick="() => Choose(Read)">@UiText.Get("New comparison")</button>
+                                    <button type="button"
+                                            @onclick="RemoveComparison">@UiText.Get("Remove comparison")</button>
+                                </div>
+                            }
+                        </div>
+                    }
+                    else
+                    {
+                        <p>@UiText.Get("Choose two single-value date or quantity fields of the same type.")</p>
+                    }
+                }
+                else
+                {
+                    <ul class="setup-items">@foreach (var r in Unique)
+                        {
+                            <li>@string.Join(" + ", SetupJson.Names(r).Select(id => SetupJson.Label(Fields, id))) <button
+                                    class="setup-text"
+                                    @onclick="() => RemoveUnique(r!)">@UiText.Get("Remove rule")</button>
+                            </li>
+                        }
+                    </ul>
+                    <div class="setup-form">
+                        <fieldset>
+                            <legend>@UiText.Get("Unique combination")</legend>
+                            @foreach (var (id, f) in Fields.Where(p => (bool?)p.Value!["multiple"] != true))
+                            {
+                                <label class="setup-check"><input type="checkbox" checked="@_key.Contains(id)"
+                                                                  @onchange="e => Toggle(_key,id,e)"/>@(f!["label"])
+                                </label>
+                            }
+                        </fieldset>
+                        <label class="setup-check"><input type="checkbox"
+                                                          @bind="_activeOnly"/>@UiText.Get("Compare active records only for all uniqueness rules")
+                        </label>
+                        <p>@(_key.Count == 0 ? "Select at least one field." : "Matching complete keys conflict. An incomplete key is skipped.")</p>
+                        <BbButton
+                            Disabled="@(_key.Count == 0 || Unique.Any(r => !ReferenceEquals(_editing, r) && _key.SetEquals(SetupJson.Names(r))))"
+                            OnClick="AddUnique">@(_editing == null ? "Add uniqueness rule to draft" : "Save changes")</BbButton>
+                    </div>
+                }
+                <button class="setup-text" @onclick="Revert">Revert edits</button>
+            </fieldset>
+        </section>
+    </div>
+}
+
+@code {
+    [Parameter][EditorRequired] public JsonObject Definition { get; set; } = null!;
+    [Parameter][EditorRequired] public string TypeId { get; set; } = "";
+    [Parameter] public string? InitialField { get; set; }
+    [Parameter] public EventCallback<string> OpenWorkflow { get; set; }
+    [Parameter] public EventCallback Changed { get; set; }
+    private JsonObject Types => SetupJson.Map(Definition, "documentTypes");
+    private JsonNode Type => Types[TypeId]!;
+    private JsonObject Fields => SetupJson.Map(Type, "fields");
+    private JsonNode Field => Fields[_field]!;
+    private string Kind => SetupJson.Text(Field, "type");
+    private JsonArray Comparisons => Type["fieldRules"] as JsonArray ?? [];
+    private JsonArray Unique => Type["unique"] as JsonArray ?? [];
+    private IEnumerable<KeyValuePair<string, JsonNode?>> EqualsKind => Fields.Where(f => f.Key != _field && SetupJson.Text(f.Value, "type") == Kind && (bool?)f.Value!["multiple"] != true && (bool?)Field["multiple"] != true);
+    private string _field = "", _label = "", _target = "", _onDelete = "block", _op = "greaterThan", _other = "";
+    private bool _required;
+    private string _mode = "Field settings";
+    private readonly HashSet<string> _eligible = [], _key = [];
+    private JsonNode? _editing;
+    private (string Id, string Text)[] Operators => [("greaterThan", Kind == "date" ? "after" : "greater than"), ("greaterThanOrEqual", Kind == "date" ? "on or after" : "at least"), ("lessThan", Kind == "date" ? "before" : "less than"), ("lessThanOrEqual", Kind == "date" ? "on or before" : "at most")];
+
+    private IEnumerable<(string Other, string Value, string Result)> Examples()
+    {
+        var rule = new FieldComparisonRule(_field, _op, _other);
+        var model = new DocumentTypeDefinition("", new Dictionary<string, FieldDefinition> { [_field] = new(_label, Kind) }) { FieldRules = [rule] };
+        JsonNode Sample(int day)
+        {
+        return Kind == "date" ? JsonValue.Create($"2026-08-{day:00}") : JsonValue.Create(day);
+        }
+
+        foreach (var day in new[] { 9, 10, 11 })
+        {
+            var record = new JsonObject { [_field] = Sample(day), [_other] = Sample(10) };
+            var failed = FieldComparisons.Failed(model, JsonSerializer.SerializeToElement(record, DraftJson.Default.JsonObject)).Any();
+            yield return (record[_other]!.ToString(), record[_field]!.ToString(), failed ? "Fails" : "Passes");
+        }
+
+        yield return (Sample(10).ToString(), "—", "Skipped");
+    }
+
+    private string Caption(JsonNode rule)
+    {
+        return SetupJson.Comparison(Fields, rule);
+    }
+
+    protected override void OnInitialized()
+    {
+        if (Fields.Count == 0) return;
+        _field = InitialField is not null && Fields.ContainsKey(InitialField) ? InitialField : Fields.First().Key;
+        Read();
+        var comparison = Comparisons.FirstOrDefault(r => InitialField is null || SetupJson.Text(r, "field") == _field);
+        if (comparison is not null) Edit(comparison);
+        else if (InitialField is null && Unique.Count > 0) InspectKey(Unique[0]);
+    }
+
+    private void InspectField(string id)
+    {
+        _field = id;
+        Read();
+        _mode = "Field settings";
+    }
+
+    private void NewComparison()
+    {
+        if (!EqualsKind.Any())
+            _field = Fields.FirstOrDefault(f => SetupJson.Text(f.Value, "type") is "date" or "quantity" &&
+                                                (bool?)f.Value?["multiple"] != true && Fields.Any(other => other.Key != f.Key &&
+                                                                                                           SetupJson.Text(other.Value, "type") == SetupJson.Text(f.Value, "type") && (bool?)other.Value?["multiple"] != true)).Key ?? _field;
+        Read();
+        _mode = "Field comparisons";
+    }
+
+    private void Read()
+    {
+        _label = SetupJson.Text(Field, "label");
+        _required = (bool?)Field["required"] == true;
+        _target = SetupJson.Text(Field, "targetType");
+        _onDelete = (string?)Field["onTargetDelete"] ?? "block";
+        _eligible.Clear();
+        _eligible.UnionWith(SetupJson.Names(Field["eligibleStates"]));
+        _editing = null;
+        _op = "greaterThan";
+        _other = EqualsKind.FirstOrDefault().Key ?? "";
+    }
+
+    private static void Toggle(HashSet<string> set, string id, ChangeEventArgs e)
+    {
+        if (e.Value is true)
+            set.Add(id);
+        else
+            set.Remove(id);
+    }
+
+    private bool DuplicateLabel => _label.Trim() != SetupJson.Text(Field, "label") && Fields.Any(f => f.Key != _field &&
+                                                                                                      string.Equals(SetupJson.Text(f.Value, "label"), _label.Trim(), StringComparison.OrdinalIgnoreCase));
+
+    private async Task SaveField()
+    {
+        if (string.IsNullOrWhiteSpace(_label) || DuplicateLabel) return;
+        Field["label"] = _label.Trim();
+        if (_required || Field["required"] != null) Field["required"] = _required;
+        if (Kind == "reference")
+        {
+            Field["targetType"] = _target;
+            if (_onDelete != "block" || Field["onTargetDelete"] != null) Field["onTargetDelete"] = _onDelete;
+            SetupJson.Strings(Field, "eligibleStates", _eligible);
+        }
+
+        await Changed.InvokeAsync();
+    }
+
+    private void Edit(JsonNode r)
+    {
+        _mode = "Field comparisons";
+        _field = SetupJson.Text(r, "field");
+        Read();
+        _editing = r;
+        _op = SetupJson.Text(r, "operator");
+        _other = SetupJson.Text(r, "otherField");
+    }
+
+    private bool DuplicateComparison => Comparisons.Any(r => !ReferenceEquals(r, _editing) &&
+                                                             SetupJson.Text(r, "field") == _field && SetupJson.Text(r, "operator") == _op && SetupJson.Text(r, "otherField") == _other);
+
+    private async Task SaveComparison()
+    {
+        if (DuplicateComparison) return;
+        var rule = _editing ?? new JsonObject();
+        rule["field"] = _field;
+        rule["operator"] = _op;
+        rule["otherField"] = _other;
+        if (_editing is null)
+            (Type["fieldRules"] ??= new JsonArray()).AsArray().Add(rule);
+        _editing = rule;
+        await Changed.InvokeAsync();
+    }
+
+    private async Task RemoveComparison()
+    {
+        if (!await Edits.LeaveAsync()) return;
+        Comparisons.Remove(_editing);
+        if (Comparisons.Count == 0)
+            Type.AsObject().Remove("fieldRules");
+        Read();
+        await Changed.InvokeAsync();
+    }
+
+    private async Task AddUnique()
+    {
+        if (_key.Count == 0 || Unique.Any(r => !ReferenceEquals(_editing, r) && _key.SetEquals(SetupJson.Names(r)))) return;
+        var list = (Type["unique"] ??= new JsonArray()).AsArray();
+        var key = new JsonArray(_key.Select(k => (JsonNode?)JsonValue.Create(k)).ToArray());
+        if (_editing == null) list.Add(key);
+        else list[list.IndexOf(_editing)] = key;
+        if (_activeOnly || Type["uniqueActiveOnly"] != null) Type["uniqueActiveOnly"] = _activeOnly;
+        InspectKey(key);
+        await Changed.InvokeAsync();
+    }
+
+    private async Task RemoveUnique(JsonNode r)
+    {
+        if (!await Edits.LeaveAsync()) return;
+        Unique.Remove(r);
+        InspectKey(Unique.FirstOrDefault());
+        if (Unique.Count == 0)
+            Type.AsObject().Remove("unique");
+        await Changed.InvokeAsync();
+    }
+
+    [CascadingParameter] private StudioEditSession Edits { get; set; } = new();
+    private bool _activeOnly;
+
+    private async Task Choose(Action select)
+    {
+        if (await Edits.LeaveAsync()) select();
+    }
+
+    private Task ChangeField(string id)
+    {
+        return Choose(() =>
+        {
+            _field = id;
+            Read();
+        });
+    }
+
+    private void InspectKey(JsonNode? key)
+    {
+        _mode = "Uniqueness";
+        _editing = key;
+        _key.Clear();
+        _key.UnionWith(SetupJson.Names(key));
+        _activeOnly = (bool?)Type["uniqueActiveOnly"] == true;
+    }
+
+    private void Revert()
+    {
+        Edits.Clear();
+        if (_mode == "Uniqueness") InspectKey(_editing);
+        else if (_mode == "Field comparisons" && _editing != null) Edit(_editing);
+        else Read();
+    }
+
+}

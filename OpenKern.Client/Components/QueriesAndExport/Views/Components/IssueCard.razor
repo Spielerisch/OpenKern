@@ -1,0 +1,68 @@
+@{
+    var title = BoardDisplay.CardValue(Row, Presentation, "title");
+    var owner = BoardDisplay.CardValue(Row, Presentation, "assignee");
+    var group = BoardDisplay.CardValue(Row, Presentation, "group");
+    var ownerLook = owner is null ? null : Appearance?.People.GetValueOrDefault(owner);
+    var flagged = Presentation.Card.TryGetValue("flagged", out var flag) &&
+                  Row.CardFields?.GetValueOrDefault(flag.FieldId).ValueKind == JsonValueKind.True;
+    var docLook = Appearance?.Records.GetValueOrDefault(Row.DocumentId.ToString("D")) ?? Appearance?.DocumentTypes.GetValueOrDefault(Row.TypeId);
+    var groupLook = Presentation.Card.TryGetValue("group", out var groupField) &&
+                    Row.CardFields?.TryGetValue(groupField.FieldId, out var reference) == true && reference.ValueKind == JsonValueKind.String
+        ? Appearance?.Records.GetValueOrDefault(reference.GetString()!)
+        : null;
+}
+<BbCard Class="issue-card">
+    @if (Row.Number is not null || flagged || docLook is not null)
+    {
+        <div class="card-id">@if (docLook is not null)
+            {
+                <span aria-hidden="true" style="color:@BoardDisplay.Color(docLook)"><AppearanceGlyph
+                        Appearance="@(docLook)" Fallback="@("▫")"/></span>
+            }
+            @Row.Number
+            @if (flagged)
+            {
+                <span class="flag" style="color:@BoardDisplay.Color(Appearance?.Badges.GetValueOrDefault("flagged"))"><AppearanceGlyph
+                        Appearance="@(Appearance?.Badges.GetValueOrDefault("flagged"))" Fallback="@("⚑")"/> @flag!.Label</span>
+            }
+        </div>
+    }
+    <h3><a class="issue-opener" id="@($"issue-{Row.DocumentId:D}")" href="@DetailUrl" draggable="false"
+           aria-haspopup="dialog">@(title ?? Row.Number ?? Presentation.TypeLabel)</a></h3>
+    @if (MoveUrl is not null)
+    {
+        <a class="card-move" href="@MoveUrl" draggable="false" aria-haspopup="dialog"
+           aria-label="@UiText.Format("Move {0}", Row.Number ?? title ?? Presentation.TypeLabel)">@UiText.Get("Move…")</a>
+    }
+    @if (Row.Capabilities?.Pending == true)
+    {
+        var pending = Appearance?.Badges.GetValueOrDefault("pending");
+        <BbBadge Class="pending-badge"><span aria-hidden="true" style="color:@BoardDisplay.Color(pending)"><AppearanceGlyph
+                    Appearance="@(pending)" Fallback="@("◷")"/></span> @UiText.Get("Check pending")</BbBadge>
+    }
+    @if (!string.IsNullOrEmpty(group) || !string.IsNullOrEmpty(owner))
+    {
+        <div class="card-foot">
+            @if (!string.IsNullOrEmpty(group))
+            {
+                <span class="group-value"><span aria-hidden="true" style="color:@BoardDisplay.Color(groupLook)"><AppearanceGlyph
+                            Appearance="@(groupLook)" Fallback="@("▫")"/></span> @group</span>
+            }
+            @if (!string.IsNullOrEmpty(owner))
+            {
+                <span class="avatar" style="@(BoardDisplay.Color(ownerLook) is { } color ? $"--tone:{color}" : null)"
+                      title="@owner"><span aria-hidden="true"><AppearanceGlyph Appearance="@(ownerLook)"
+                                                                               Fallback="@(BoardDisplay.Initials(owner))"/></span><span
+                        class="sr-only">@owner</span></span>
+            }
+        </div>
+    }
+</BbCard>
+
+@code {
+    [Parameter][EditorRequired] public string DetailUrl { get; set; } = "";
+    [Parameter] public string? MoveUrl { get; set; }
+    [Parameter][EditorRequired] public DocumentView Row { get; set; } = null!;
+    [Parameter][EditorRequired] public ViewPresentation Presentation { get; set; } = null!;
+    [Parameter] public WorkspaceAppearance? Appearance { get; set; }
+}

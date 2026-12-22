@@ -1,0 +1,39 @@
+@using System.Globalization
+@using BlazorBlueprint.Primitives.Filtering
+
+<div class="view-filter-builder">
+    <BbFilterBuilder Filter="Filter" FilterChanged="FilterChanged" Fields="Fields" ValueEditors="_editors"
+                     SearchableFields="true" MaxDepth="3" MaxConditions="100" Compact="true"/>
+    @if (HasInLast(Filter))
+    {
+        <small>@UiText.Get("Past ranges include today (UTC). Choosing 7 days matches today and the 7 previous days, 8 dates in all.")</small>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public FilterDefinition Filter { get; set; } = null!;
+    [Parameter] public EventCallback<FilterDefinition> FilterChanged { get; set; }
+    [Parameter, EditorRequired] public IReadOnlyList<FilterField> Fields { get; set; } = [];
+    private IReadOnlyDictionary<string, RenderFragment<FilterValueEditorContext>> _editors = null!;
+
+    private static bool HasInLast(FilterDefinition group) =>
+        group.Conditions.Any(c => c.Operator == FilterOperator.InLast) || group.Groups.Any(HasInLast);
+
+    protected override void OnParametersSet()
+    {
+        // Workspace quantities retain decimal precision through a save and reload.
+        _editors = Fields.Where(f => f.Type == FilterFieldType.Number).ToDictionary(f => f.Name, _ => DecimalEditor);
+    }
+
+    private RenderFragment<FilterValueEditorContext> DecimalEditor => context => @<div class="filter-numbers">
+        <input type="text" inputmode="decimal" aria-label="@context.Field.Label"
+               value="@Convert.ToString(context.Value, CultureInfo.InvariantCulture)"
+               @oninput="e => context.SetValueAsync(e.Value, context.ValueEnd)"/>
+        @if (context.Operator == FilterOperator.Between)
+        {
+            <input type="text" inputmode="decimal" aria-label='@UiText.Format("Upper bound for {0}", context.Field.Label)'
+                   value="@Convert.ToString(context.ValueEnd, CultureInfo.InvariantCulture)"
+                   @oninput="e => context.SetValueAsync(context.Value, e.Value)"/>
+        }
+    </div>;
+}

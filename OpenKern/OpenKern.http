@@ -1,0 +1,4 @@
+@OpenKern_HostAddress = http://localhost:5092
+
+GET {{OpenKern_HostAddress}}/openapi/v1.json
+Accept: application/json

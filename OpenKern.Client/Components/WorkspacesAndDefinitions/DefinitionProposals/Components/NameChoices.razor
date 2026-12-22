@@ -1,0 +1,20 @@
+<fieldset>
+    <legend>@Caption</legend>
+    @foreach (var (id, label) in Choices)
+    {
+        <label class="setup-check"><input type="checkbox" checked="@Values.Contains(id)"
+                                          @onchange="e => Toggle(id,e.Value is true)"/>@label</label>
+    }
+</fieldset>
+
+@code {
+    [Parameter] public string Caption { get; set; } = "";
+    [Parameter] public IEnumerable<(string Id, string Label)> Choices { get; set; } = [];
+    [Parameter] public string[] Values { get; set; } = [];
+    [Parameter] public EventCallback<string[]> ValuesChanged { get; set; }
+    private Task Toggle(string id, bool include)
+    {
+        return ValuesChanged.InvokeAsync(include ? Values.Append(id).Distinct().ToArray() : Values.Where(v => v != id).ToArray());
+    }
+
+}

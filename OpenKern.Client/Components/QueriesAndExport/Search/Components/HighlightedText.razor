@@ -1,0 +1,20 @@
+@if (string.IsNullOrEmpty(Query))
+{
+    @Text
+}
+else
+{
+    var start = 0;
+    int match;
+    while ((match = Text.IndexOf(Query, start, StringComparison.OrdinalIgnoreCase)) >= 0)
+    {
+        @(Text[start..match])<mark>@Text.Substring(match, Query.Length)</mark>
+        start = match + Query.Length;
+    }
+    @(Text[start..])
+}
+
+@code {
+    [Parameter, EditorRequired] public string Text { get; set; } = "";
+    [Parameter] public string? Query { get; set; }
+}

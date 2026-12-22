@@ -1,0 +1,11 @@
+{
+  "json.schemas": [
+    {
+      "fileMatch": [
+        "${workspaceFolder}/examples/*.json",
+        "${workspaceFolder}/tools/BoardWalkthrough/Workshop/reservations.json"
+      ],
+      "url": "./OpenKern/wwwroot/schemas/workspace-definition.schema.json"
+    }
+  ]
+}

@@ -1,0 +1,76 @@
+@page "/appearance"
+@layout WorkspaceLayout
+@using System.Net
+@inject InstallationThemeClient Installation
+@inject IJSRuntime Js
+
+<NavigationLock ConfirmExternalNavigation="_dirty" OnBeforeInternalNavigation="BeforeNavigation"/>
+<PageTitle>@UiText.Get("OpenKern appearance") · OpenKern</PageTitle>
+<SectionContent SectionName="page-context"><a class="workspace-back" href="./"><LucideIcon Name="arrow-left" Size="15"/>@UiText.Get("Back to workspaces")</a></SectionContent>
+<main class="board-main installation-appearance occasional-action">
+    <h1>@UiText.Get("OpenKern appearance")</h1>
+    @if (Shell.Catalog?.CanManageTheme == true)
+    {
+        <p class="view-summary">@UiText.Get("Published colors apply across OpenKern. Workspaces inherit them unless they set an override.")</p>
+        @if (_published is not null)
+        {
+            <ThemeEditor Value="_published.Palette" Installation="true" Busy="_busy" DirtyChanged="DirtyChanged" Saved="Publish"/>
+        }
+        @if (_saved) { <StatusNotice Confirmed="true">@UiText.Get("Theme published") · @_published?.Revision</StatusNotice> }
+        @if (_error is not null)
+        {
+            <p role="alert">@UiText.Get(_error)</p>
+            <button class="studio-secondary" disabled="@_busy" @onclick="Load">@UiText.Get("Reload published theme")</button>
+        }
+    }
+    else if (Shell.Catalog is null) { <LoadingStatus/> }
+    else { <p role="alert">@UiText.Get("The installation theme manager role is required.")</p> }
+</main>
+
+@code {
+    [CascadingParameter] private WorkspaceLayout Shell { get; set; } = null!;
+    private PublishedTheme? _published;
+    private bool _busy, _saved, _dirty;
+    private void DirtyChanged(bool dirty) { _dirty = dirty; _saved = false; }
+
+    private async Task BeforeNavigation(LocationChangingContext context)
+    {
+        if (_busy || (_dirty && !await Js.InvokeAsync<bool>("confirm", UiText.Get("Discard unpublished changes?"))))
+            context.PreventNavigation();
+    }
+
+    private string? _error;
+
+    protected override Task OnInitializedAsync() => Load();
+
+    private async Task Load()
+    {
+        _error = null;
+        _saved = false;
+        try { _published = await Installation.ReadAsync(); _dirty = false; }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or System.Text.Json.JsonException)
+        { _error = "Could not load the installation theme."; }
+    }
+
+    private async Task Publish(ThemePalette palette)
+    {
+        if (_busy || _published is null) return;
+        _busy = true;
+        _error = null;
+        _saved = false;
+        try
+        {
+            _published = await Installation.PublishAsync(new(_published.Revision, palette));
+            await Js.InvokeVoidAsync("openKernColors.install", _published);
+            _dirty = false;
+            _saved = true;
+        }
+        catch (HttpRequestException ex) when (ex.StatusCode == HttpStatusCode.Conflict)
+        { _error = "Someone published a newer theme. Reload it before publishing again."; }
+        catch (HttpRequestException ex) when (ex.StatusCode == HttpStatusCode.Forbidden)
+        { _error = "The installation theme manager role is required."; }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or System.Text.Json.JsonException)
+        { _error = "Could not publish the installation theme."; }
+        finally { _busy = false; }
+    }
+}

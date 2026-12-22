@@ -1,0 +1,1166 @@
+@page "/workspaces/new"
+@page "/workspaces/{WorkspaceId:guid}/setup"
+@page "/workspaces/{WorkspaceId:guid}/proposals/{ProposalId:guid}/setup"
+@layout WorkspaceLayout
+@using System.Net
+@using System.Web
+@using OpenKern.Components.DocumentsAndRelationships.DocumentValidation.Contracts
+@using Microsoft.JSInterop
+@using OpenKern.Components.QueriesAndExport.Views.Contracts
+@using OpenKern.Components.WorkspacesAndDefinitions.DefinitionExchange.Contracts
+@implements IDisposable
+@inject InitialProposalClient Proposals
+@inject StudioDraftStorage LocalDrafts
+@inject IWorkspaceDirectory Directory
+@inject IJSRuntime Js
+@inject NavigationManager Navigation
+
+<PageTitle>@(_draft?["label"]?.ToString() ?? SetupTitle) · OpenKern</PageTitle>
+<NavigationLock OnBeforeInternalNavigation="BeforeNavigation" ConfirmExternalNavigation="@_edits.Pending"/>
+<dialog class="studio-dialog" @ref="_leaveDialog" aria-labelledby="leave-title">
+    <form method="@("dialog")">
+        <h2 id="leave-title">@UiText.Get("Discard unapplied edits?")</h2>
+        <p>@UiText.Get("The current form has changes awaiting submission.")</p>
+        <div class="inspector-actions">
+            <button value="keep" autofocus>@UiText.Get("Keep editing")</button>
+            <button class="studio-danger" value="discard">@UiText.Get("Discard edits")</button>
+        </div>
+    </form>
+</dialog>
+<CascadingValue Value="_edits" IsFixed="true">
+    <SectionContent SectionId="Shell.ConfigurationNavigation">
+        @if (_draft is not null)
+        {
+            <div inert="@_saving">
+                <WorkspaceSettingsNav BasePath="@SetupPath" CanEdit="CanEdit" Guided="@(_active is null && CanEdit)"
+                                      Selected="@_section" SelectedType="@TypeId"/>
+            </div>
+        }
+    </SectionContent>
+    <SectionContent SectionName="page-context">
+        <a class="workspace-back" href="@(LiveWorkspace ? $"workspaces/{WorkspaceId:D}" : "./")">
+            <LucideIcon Name="arrow-left" Size="16"/>@UiText.Get(LiveWorkspace ? "Back to workspace" : "Back to workspaces")
+        </a>
+    </SectionContent>
+    <div class="setup-shell occasional-action">
+        <main class="board-main setup-main">
+            <div class="studio-heading">
+                <div>
+                    @if (_draft is not null)
+                    {
+                        <p class="configuration-context">@DraftName</p>
+                    }
+                    <h1 tabindex="-1" @ref="_heading">@(_draft is null ? SetupTitle : UiText.Get(_section))</h1>
+                    @if (_draft is not null && ScreenHint is { } hint)
+                    {
+                        <p class="view-summary">@UiText.Get(hint)</p>
+                    }
+                </div>
+                @if (TypedSection && TypeMap.Count > 0)
+                {
+                    <label class="studio-type"><span>@UiText.Get("Document type")</span>
+                        <div class="studio-type-choice">
+                            <LucideIcon
+                                Name='@((string?)_draft?["appearance"]?["documentTypes"]?[TypeId!]?["icon"] ?? "box")'
+                                Size="16"/>
+                            <select aria-label='@UiText.Get("Document type")' @bind:get="TypeId"
+                                    @bind:set="ChooseType">@foreach (var (id, type) in TypeMap)
+                                {
+                                    <option value="@id">@(type!["label"])</option>
+                                }</select></div>
+                    </label>
+                }
+            </div>
+            <div class="setup-tools">
+                @if (_draft is not null)
+                {
+                    <span class="studio-status" role="status">@SaveStatus</span>
+                    @if (_section != "Review")
+                    {
+                        <button class="studio-primary" @onclick='() => Step("Review")'>@UiText.Get("Review changes")
+                            <LucideIcon Name="arrow-right" Size="16"/>
+                        </button>
+                    }
+                    else
+                    {
+                        <button class="studio-secondary" @onclick="() => Step(_editorSection)">@UiText.Get("Back to editor")
+                        </button>
+                    }
+                }
+
+            </div>
+            @if (_loading)
+            {
+                <LoadingStatus Message="Loading workspace setup…"/>
+            }
+            else if (_accessError is not null)
+            {
+                <p role="alert">@UiText.Get(_accessError)</p>
+                <a class="setup-text" href="./">@UiText.Get("Return to workspaces")</a>
+                @if (_retry)
+                {
+                    <BbButton Variant="ButtonVariant.Outline"
+                              OnClick="ReloadAsync">@UiText.Get("Try again")</BbButton>
+                }
+            }
+            else if (_draft is null)
+            {
+                <section class="setup-panel setup-entry">
+                    <form class="setup-form" @onsubmit="CreateLocal" @onsubmit:preventDefault>
+                        <label>@UiText.Get("Workspace name")<input required @bind="_name" @bind:event="oninput"
+                                                                   placeholder="Support desk"/></label>
+                        <p>@UiText.Get("Start a draft, add a document type, and set up administrator access. You choose when the workspace goes live.")</p>
+                        <BbButton Type="ButtonType.Submit"
+                                  Disabled="@string.IsNullOrWhiteSpace(_name)">@UiText.Get("Create draft")</BbButton>
+                    </form>
+                </section>
+            }
+            else
+            {
+                @if (_active is null && CanEdit)
+                {
+                    <nav class="setup-guide" aria-label='@UiText.Get("Setup guide")'>
+                        <ol>
+                            @foreach (var task in GuideTasks)
+                            {
+                                <li>
+                                    <button type="button" disabled="@_saving"
+                                            aria-current="@(GuideSection == task.Section ? "step" : null)"
+                                            @onclick="() => Step(task.Section)">
+                                        <strong>@UiText.Get(task.Label)</strong><small>@UiText.Get(task.Status)</small>
+                                    </button>
+                                </li>
+                            }
+                        </ol>
+                    </nav>
+                }
+
+                @if (_pending.Length > 0 && !Staged && _section is "General" or "Review")
+                {
+                    <section class="setup-panel"><h2>@UiText.Get("Pending proposals")</h2>
+                        <ul>@foreach (var p in _pending)
+                            {
+                                <li><a class="setup-text"
+                                       href="@(InitialProposalClient.Path(WorkspaceId!.Value, p.ProposalId) + "/setup")">@UiText.Format("Review proposal {0}", p.ProposalId)</a>
+                                </li>
+                            }
+                        </ul>
+                    </section>
+                }
+
+                <div hidden="@(_section == "Review")" @key="_draft">
+                    <fieldset class="setup-content" disabled="@_saving">
+                        @switch (_editorSection)
+                        {
+                            case "General":
+                                <fieldset disabled="@(!CanEdit)">
+                                    <DraftGeneral Definition="_draft" Changed="ChangedAsync"/>
+                                </fieldset>
+                                @if (_active is not null && WorkspaceId is { } activeWorkspace)
+                                {
+                                    <WorkspaceOpenApiDownload @key="activeWorkspace" WorkspaceId="@activeWorkspace"/>
+                                }
+                                @if (CanEdit && _dirty)
+                                {
+                                    @if (_confirmDiscard)
+                                    {
+                                        <p>Discard the changes saved in this tab?</p>
+                                        <button @onclick="DiscardAsync">Discard local draft</button>
+                                        <button @onclick="() => _confirmDiscard = false">@UiText.Get("Keep editing")</button>
+                                    }
+                                    else
+                                    {
+                                        <button class="setup-text" @onclick="() => _confirmDiscard = true">Discard
+                                            local draft
+                                        </button>
+                                    }
+                                }
+
+                                break;
+                            case "Document types":
+                                <div class="studio-layout">
+                                    <DraftTypes SelectedType="@TypeId" SelectedTypeChanged="ChooseType"
+                                                Definition="_draft" ManageRoles="CanManage"
+                                                Types='@(_draft["documentTypes"]!.AsObject())'
+                                                Changed="ChangedAsync"/>
+                                </div>
+                                break;
+                            case "Fields":
+                                @if (TypeId is { } currentType)
+                                {
+                                    <DraftFields @key="currentType" Definition="_draft" ManageRoles="CanManage"
+                                                 TypeId="@currentType" Changed="ChangedAsync"
+                                                 OpenRules="OpenFieldRules"/>
+                                }
+                                else
+                                {
+                                    <p>@UiText.Get("Add a document type first.")</p>
+                                }
+
+                                break;
+                            case "Field rules":
+                                @if (TypeId is { } fieldsType)
+                                {
+                                    <DraftFieldRules @key="fieldsType" Definition="_draft" TypeId="@fieldsType"
+                                                     InitialField="@_fieldToInspect" OpenWorkflow="OpenTransition"
+                                                     Changed="ChangedAsync"/>
+                                }
+                                else
+                                {
+                                    <p>@UiText.Get("Add a document type first.")</p>
+                                }
+
+                                break;
+                            case "Workflow":
+                                @if (TypeId is { } workflowType)
+                                {
+                                    <DraftWorkflow @key="workflowType" Definition="_draft" TypeId="@workflowType"
+                                                   InitialAction="@_selectedAction"
+                                                   ActionSelected="id => _selectedAction = id"
+                                                   ManageRoles="CanManage" Translate="TranslateAction"
+                                                   Changed="ChangedAsync"/>
+                                }
+                                else
+                                {
+                                    <p>@UiText.Get("Add a document type first.")</p>
+                                }
+
+                                break;
+                            case "Condition library":
+                                @if (TypeId is { } conditionType)
+                                {
+                                    <DraftConditions ManageRoles="CanManage" @key="conditionType"
+                                                     Definition="_draft" TypeId="@conditionType"
+                                                     Changed="ChangedAsync"/>
+                                }
+                                else
+                                {
+                                    <p>@UiText.Get("Add a document type first.")</p>
+                                }
+
+                                break;
+                            case "Appearance":
+                                <DraftAppearance Definition="_draft" Changed="ChangedAsync"/>
+                                break;
+                            case "Translations":
+                                <div class="studio-layout">
+                                    <DraftTranslations Definition="_draft" Active="_active"
+                                                       WorkspaceId="WorkspaceId" ProposalId="ProposalId"
+                                                       Dirty="_dirty" InitialPath="_translationPath"
+                                                       Changed="ChangedAsync"/>
+                                </div>
+                                break;
+                            case "Roles & permissions":
+                                <div class="setup-choices">
+                                    <button aria-pressed="@(!_roleAdministration ? "true" : "false")"
+                                            @onclick="() => RolePage(false)">@UiText.Get("Permissions")
+                                    </button>
+                                    <button aria-pressed="@(_roleAdministration ? "true" : "false")"
+                                            @onclick="() => RolePage(true)">@UiText.Get("Roles and claim mappings")
+                                    </button>
+                                </div>
+                                @if (_roleAdministration || TypeId is null)
+                                {
+                                    <div>
+                                        <DraftRoles ShowMapping="ShowMappingFirst" Definition="_draft"
+                                                    Subject="@(_catalog!.Subject!)" ManageRoles="CanManage"
+                                                    AssignRoles="CanAssign" Changed="ChangedAsync"/>
+                                    </div>
+                                }
+                                else
+                                {
+                                    <DraftPermissions @key="TypeId" Definition="_draft"
+                                                      Subject="@(_catalog!.Subject!)" TypeId="@TypeId"
+                                                      ManageRoles="CanManage" Changed="ChangedAsync"/>
+                                }
+
+                                break;
+                        }
+                    </fieldset>
+                </div>
+                @if (_section == "Review")
+                {
+                    <fieldset class="setup-content" disabled="@_saving">
+                        @if (_edits.Pending)
+                        {
+                            <p role="status">Your open form has edits awaiting submission.</p>
+                        }
+                        <p>@LiveStatus</p>
+                        @if (_preview is { } saved)
+                        {
+                            <p>@UiText.Get("Proposal") <code>@saved.ProposalId</code> · @UiText.Get("Revision") <code>@saved.Revision</code></p>
+                        }
+                        @{
+                            var issues = DraftDefinition.Validate(_draft);
+                        }
+                        @if (!_dirty && _preview is { } preview)
+                        {
+                            @if (preview.RetiringFields.Count > 0)
+                            {
+                                <section class="setup-panel">
+                                    <h2>@UiText.Get("Retiring fields")</h2>
+                                    <p>@UiText.Get("These fields leave active use. Archived values and revision history keep their read restrictions. Field IDs stay reserved. Purging values requires a separate operation.")</p>
+                                    <ul>
+                                        @foreach (var field in preview.RetiringFields)
+                                        {
+                                            var type = _active?["documentTypes"]?[field.TypeId];
+                                            <li>@(type?["label"]) · @SetupJson.Label(type?["fields"], field.FieldId)
+                                                <code>@field.TypeId / @field.FieldId</code></li>
+                                        }
+                                    </ul>
+                                </section>
+                            }
+                            @if (preview.AffectedAssignments.Count > 0)
+                            {
+                                <section class="setup-panel">
+                                    <h2>@UiText.Get("Role assignments to revoke")</h2>
+                                    <p>@UiText.Get("Activation removes these direct assignments. Assign a replacement role first if access should continue.")</p>
+                                    <div class="result-table review-table">
+                                        <table>
+                                            <thead>
+                                                <tr><th>@UiText.Get("Role")</th><th>@UiText.Get("Issuer")</th><th>@UiText.Get("Subject")</th></tr>
+                                            </thead>
+                                            <tbody>
+                                                @foreach (var assignment in preview.AffectedAssignments)
+                                                {
+                                                    <tr>
+                                                        <th scope="row">@assignment.RoleId</th>
+                                                        <td><span class="review-caption" aria-hidden="true">@UiText.Get("Issuer")</span>@assignment.Issuer</td>
+                                                        <td><span class="review-caption" aria-hidden="true">@UiText.Get("Subject")</span>@assignment.Subject</td>
+                                                    </tr>
+                                                }
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </section>
+                            }
+                            <section class="setup-panel" role="status">
+                                <h2>@(preview.Ready ? UiText.Get("Ready for activation") : UiText.Get("Proposal is blocked"))</h2>
+                                @if (!preview.HasAdminMapping)
+                                {
+                                    <p>@UiText.Get("A sign-in claim must grant both Manage roles and Assign roles.")</p>
+                                    @if (CanEdit && CanAssign)
+                                    {
+                                        <BbButton Variant="ButtonVariant.Outline"
+                                                  OnClick="FixMapping">@UiText.Get("Fix administrator mapping")</BbButton>
+                                    }
+                                }
+                                @foreach (var binding in preview.MissingDestinations)
+                                {
+                                    <p>Missing destination binding · @binding</p>
+                                }
+                                @foreach (var issue in preview.DefinitionIssues)
+                                {
+                                    <p>@issue.Path · @issue.Message</p>
+                                }
+                                @if (!CanEdit)
+                                {
+                                    <p>@UiText.Get("View only · Ask a definition editor to change this proposal.")</p>
+                                }
+                                @if (preview.CanApply && preview.Ready && !_mappingEdits && !_backfillEdits)
+                                {
+                                    <BbButton Disabled="@(_saving || _edits.Pending)"
+                                              OnClick="ApplyAsync">@UiText.Format("Activate version {0}", _version + 1)</BbButton>
+                                }
+                                else if (!preview.CanApply)
+                                {
+                                    <p>@UiText.Get("An authorized operator can activate a ready proposal.")</p>
+                                }
+                                else if (!preview.Ready && preview.Backfills.Count > 0)
+                                {
+                                    <p>@UiText.Get("Activation requires read access to the source values and edit access to every affected record and destination field.")</p>
+                                }
+                                @if (CanManage && !preview.Ready && preview.Backfills.Count > 0 && preview.Diagnostics.Any(d => d.EditPermissionRequired))
+                                {
+                                    <a class="setup-text" href="@($"workspaces/{WorkspaceId:D}/setup?section=access")">@UiText.Get("Configure data access in a separate proposal")</a>
+                                }
+                            </section>
+                            @if (_active is not null)
+                            {
+                                <MigrationBackfills @key="preview" Active="_active" Preview="preview"
+                                                    WorkspaceId="WorkspaceId!.Value" CanEdit="@(CanEdit && !_mappingEdits)"
+                                                    Changed="ReloadAsync" Editing="v => _backfillEdits=v" Lifetime="_route!.Token"/>
+                            }
+                            @if (preview.Diagnostics.Count > 0)
+                            {
+                                <div class="result-table review-table">
+                                    <table>
+                                        <thead>
+                                        <tr>
+                                            <th>@UiText.Get("Record")</th>
+                                            <th>@UiText.Get("Impact")</th>
+                                            <th>@UiText.Get("Proposed change")</th>
+                                        </tr>
+                                        </thead>
+                                        <tbody>
+                                        @foreach (var diag in preview.Diagnostics.Take(_impactLimit))
+                                        {
+                                            <ImpactRow @key="(preview.Revision,diag)" Diagnostic="diag" Message="@ImpactMessage(diag)"
+                                                       WorkspaceId="WorkspaceId!.Value"
+                                                       TitleField="@ImpactTitle(diag.TypeId)"
+                                                       Lifetime="_route!.Token"/>
+                                        }
+                                        </tbody>
+                                    </table>
+                                </div>
+                                @if (_impactLimit < preview.Diagnostics.Count)
+                                {
+                                    <button
+                                        @onclick="() => _impactLimit+=25">@UiText.Get("Show more impact")</button>
+                                }
+                            }
+                            @if (_active is not null)
+                            {
+                                <MigrationMappings Previous="_previousMappings" @key="preview.Revision"
+                                                   Active="_active" Draft="_draft" Preview="preview"
+                                                   WorkspaceId="WorkspaceId!.Value" CanEdit="@(CanEdit && !_backfillEdits)"
+                                                   Changed="ReloadAsync" Editing="v => _mappingEdits=v"
+                                                   Lifetime="_route!.Token"/>
+                            }
+                        }
+                        <details class="setup-panel disclosure" open="@(_active is null && !Staged)">
+                            <summary>@UiText.Get("Workspace summary")</summary>
+                            @if (TypeMap.Count > 0)
+                            {
+                                <div class="studio-sheet">
+                                    <table>
+                                        <thead>
+                                        <tr>
+                                            <th>@UiText.Get("Document type")</th>
+                                            <th>@UiText.Get("Fields")</th>
+                                            <th>@UiText.Get("Starting state")</th>
+                                            <th>@UiText.Get("Transitions")</th>
+                                        </tr>
+                                        </thead>
+                                        <tbody>@foreach (var (_, type) in TypeMap)
+                                        {
+                                            var flow = type!["workflow"];
+                                            <tr>
+                                                <th scope="row">@(type["label"])</th>
+                                                <td>@SetupJson.Map(type, "fields").Count</td>
+                                                <td>@(flow is null ? "—" : SetupJson.Label(flow["states"], SetupJson.Text(flow, "initialState")))</td>
+                                                <td>@string.Join(", ", SetupJson.Map(flow, "transitions").Select(t => SetupJson.Text(t.Value, "label")).DefaultIfEmpty("—"))</td>
+                                            </tr>
+                                        }
+                                        </tbody>
+                                    </table>
+                                </div>
+                            }
+                            <dl class="issue-facts">
+                                @if (TypeMap.Count == 0)
+                                {
+                                    <dt>@UiText.Get("Document types")</dt>
+                                    <dd>@UiText.Get("None")</dd>
+                                }
+                                <dt>@UiText.Get("Roles")</dt>
+                                <dd>@(_draft["roles"]!.AsObject().Count)</dd>
+                                <dt>@UiText.Get("Claim mappings")</dt>
+                                <dd>@(_draft["claimMappings"]!.AsArray().Count)</dd>
+                                <dt>@UiText.Get("Shared views")</dt>
+                                <dd>@ViewSummary</dd>
+                            </dl>
+                        </details>
+                        @if (issues.Count > 0)
+                        {
+                            <ul role="alert">@foreach (var issue in issues)
+                                {
+                                    <li>@issue.Message</li>
+                                }
+                            </ul>
+                        }
+                        <DefinitionChanges
+                            Active="@(Staged && _dirty ? _baseline! : _active ?? new JsonObject())"
+                            Draft="_draft" Version="_version"/>
+                        @if (CanEdit && (!Staged || _dirty) && (_active is null || _dirty))
+                        {
+                            @if (_preview?.Backfills.Count > 0)
+                            {
+                                <p>@UiText.Get("Saving corrections clears the saved backfill values. Preview them again before activation.")</p>
+                            }
+                            @if (_preview?.Mappings.Count > 0)
+                            {
+                                <p>Saving corrections clears the saved state mappings. Confirm them again before
+                                    activation.</p>
+                            }
+
+                            <BbButton
+                                Disabled="@(_saving || _revisionConflict || _edits.Pending || issues.Count > 0)"
+                                OnClick="SaveAsync">@(_saving ? UiText.Get("Saving…") : Staged ? UiText.Get("Update saved proposal") : UiText.Get("Save proposal for review"))</BbButton>
+                        }
+                    </fieldset>
+                }
+            }
+            @if (_notice is not null)
+            {
+                <StatusNotice Confirmed='@(_notice == "Corrections saved to this proposal.")'>@UiText.Get(_notice)</StatusNotice>
+            }
+            @if (_error is not null)
+            {
+                <p role="alert">@UiText.Get(_error)</p> @if (_revisionConflict)
+                {
+                    <button class="setup-text" @onclick="ReviewLatest">@UiText.Get("Review current revision")</button>
+                }
+            }
+            @if (_errors.Count > 0)
+            {
+                <ul role="alert">@foreach (var issue in _errors)
+                    {
+                        <li>@issue.Path · @issue.Message</li>
+                    }
+                </ul>
+            }
+        </main>
+    </div>
+
+</CascadingValue>
+
+@code {
+    [CascadingParameter] private WorkspaceLayout Shell { get; set; } = null!;
+    private readonly StudioEditSession _edits = new();
+    private ElementReference _leaveDialog;
+    private bool _revisionConflict;
+    private string _editorSection = "General";
+
+    protected override void OnInitialized()
+    {
+        _edits.Confirm = () => Js.InvokeAsync<bool>("openKernStudio.confirmLeave", _leaveDialog).AsTask();
+        _edits.Changed += FormChanged;
+    }
+
+    private void FormChanged()
+    {
+        InvokeAsync(StateHasChanged);
+    }
+
+    private async Task BeforeNavigation(LocationChangingContext context)
+    {
+        if (!_edits.Pending) return;
+        var target = new Uri(context.TargetLocation);
+        var query = HttpUtility.ParseQueryString(target.Query);
+        if (target.AbsolutePath == new Uri(Navigation.Uri).AbsolutePath &&
+            (query["section"] == "review" || (_section == "Review" && query["section"] == WorkspaceSettingsNav.Key(_editorSection))) &&
+            (query["type"] is null || query["type"] == TypeId)) return;
+        if (!await _edits.LeaveAsync()) context.PreventNavigation();
+    }
+
+    private async Task ReviewLatest()
+    {
+        var ct = _route!.Token;
+        try
+        {
+            var preview = await Proposals.PreviewAsync(WorkspaceId!.Value, ProposalId!.Value, ct);
+            ct.ThrowIfCancellationRequested();
+            if (preview.AppliedVersion.HasValue || preview.ActiveVersion.GetValueOrDefault() != _version)
+            {
+                _error = "The workspace has advanced. This tab retains your draft against its original version.";
+                return;
+            }
+
+            var oldKey = StorageKey;
+            _baseline = SetupJson.ReadStudioDefinition(preview.Definition, _active);
+            _preview = preview;
+            _previousMappings = preview.PreviousMappings;
+            _revisionConflict = false;
+            await ChangedAsync();
+            if (StorageKey != oldKey && !_storageUnavailable) await ClearSavedDraftAsync(oldKey, ct);
+            _notice = "Review the differences from the current proposal revision before submitting your correction.";
+        }
+        catch (HttpRequestException ex)
+        {
+            if (!ct.IsCancellationRequested) _error = Problem(ex);
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+        }
+    }
+
+    [SupplyParameterFromQuery(Name = "section")]
+    public string? RequestedSection { get; set; }
+
+    [Parameter] public Guid? WorkspaceId { get; set; }
+    [Parameter] public Guid? ProposalId { get; set; }
+
+    [SupplyParameterFromQuery(Name = "type")]
+    public string? RequestedType { get; set; }
+
+    private string? _selectedAction, _fieldToInspect;
+    private string DraftName => string.IsNullOrWhiteSpace(SetupJson.Text(_draft, "label")) ? UiText.Get("Untitled workspace") : SetupJson.Text(_draft, "label");
+    private bool DocumentSection => WorkspaceSettingsNav.TypePages.Contains(_section);
+
+    private bool LiveWorkspace => _active is not null || (WorkspaceId.HasValue && Shell.Workspace?.WorkspaceId == WorkspaceId);
+    private string SetupPath => Staged ? InitialProposalClient.Path(WorkspaceId!.Value, ProposalId!.Value) + "/setup" :
+        WorkspaceId is { } id ? $"workspaces/{id:D}/setup" : "workspaces/new";
+
+    private bool _roleAdministration;
+
+    private async Task RolePage(bool administration)
+    {
+        if (await _edits.LeaveAsync()) _roleAdministration = administration;
+    }
+
+    private bool ShowMappingFirst => _active is null || _fixMapping;
+    private string GuideSection => DocumentSection ? "Document types" : _section;
+
+    private (string Section, string Label, string Status)[] GuideTasks
+    {
+        get
+        {
+            var hasType = TypeMap.Count > 0;
+            var hasAccess = HasAdministratorMapping;
+            var review = hasType && hasAccess ? "Up next" : "To do";
+            if (Staged && !_dirty)
+                review = _preview!.Ready ? "Ready for activation" : "Activation blocked";
+            return
+            [
+                ("Document types", "Add a document type", hasType ? "Complete" : "To do"),
+                ("Roles & permissions", "Set up administrator access", hasAccess ? "Complete" : hasType ? "Up next" : "To do"),
+                ("Review", "Review and activate", review)
+            ];
+        }
+    }
+
+    private bool HasAdministratorMapping => DraftDefinition.HasAdministratorMapping(_draft!);
+
+    private string SaveStatus => UiText.Get(_saving ? "Working…" :
+        _mappingEdits && _section == "Review" && !_dirty ? "State mappings need confirmation" :
+        _localWritePending ? "Saving draft…" :
+        _storageUnavailable && _dirty ? "Saved for this session" :
+        _dirty || (!Staged && _active is null) ? "Draft saved in this tab" :
+        Staged ? "Proposal saved on the server" : "Viewing live settings");
+
+    private string LiveStatus => _active is null
+        ? UiText.Get("This workspace goes live when version 1 is activated.")
+        : UiText.Format("Version {0} is live.", _version);
+
+    private string? ScreenHint => _section switch
+    {
+        "Fields" => "Choose the fields and validation rules for each document type.",
+        "Field rules" => "Choose a rule to see which values it accepts.",
+        "Workflow" => "Design the states and transitions for this document type.",
+        "Document types" => "Choose a document type to configure its fields and workflow.",
+        "Roles & permissions" => "Choose a role to see its grants by scope.",
+        "Condition library" => "Editing a condition updates every draft policy that uses it.",
+        _ => null
+    };
+
+    private void ChooseType(string? id)
+    {
+        if (id is null || !TypeMap.ContainsKey(id)) return;
+        Navigation.NavigateTo(Navigation.GetUriWithQueryParameters(new Dictionary<string, object?>
+        {
+            ["section"] = WorkspaceSettingsNav.Key(_section),
+            ["type"] = id
+        }), replace: true);
+    }
+
+    private void SelectType(string id)
+    {
+        if (id == _selectedType) return;
+        _selectedType = id;
+        _selectedAction = _fieldToInspect = null;
+        _translationPath = null;
+    }
+
+    private void OpenFieldRules(string field)
+    {
+        _fieldToInspect = field;
+        Step("Field rules");
+    }
+
+    private void OpenTransition(string action)
+    {
+        _selectedAction = action;
+        Step("Workflow");
+    }
+
+    private JsonObject? _active;
+    private string[] _rights = [];
+    private PendingProposal[] _pending = [];
+    private int _version, _impactLimit = 25;
+    private IReadOnlyList<StateMapping> _previousMappings = [];
+    private bool _mappingEdits;
+    private string _selectedType = "";
+    private string[]? _translationPath;
+    private bool CanEdit => _active is null || _rights.Contains("editDefinition");
+    private bool CanManage => CanEdit && (_active is null || _rights.Contains("manageRoles"));
+    private bool CanAssign => CanEdit && (_active is null || _rights.Contains("assignRoles"));
+    private JsonObject TypeMap => SetupJson.Map(_draft, "documentTypes");
+    private string? TypeId => TypeMap.ContainsKey(_selectedType) ? _selectedType : TypeMap.FirstOrDefault(t => _section == "Workflow" && t.Value?["workflow"] is not null).Key ?? TypeMap.FirstOrDefault().Key;
+    private bool TypedSection => _section is "Workflow" or "Fields" or "Field rules" or "Condition library" or "Roles & permissions";
+
+    private void TranslateAction(string action)
+    {
+        _selectedAction = action;
+        _translationPath = ["documentTypes", TypeId!, "transitions", action];
+        Step("Translations");
+    }
+
+    private string? ImpactTitle(string typeId)
+    {
+        return SetupJson.Map(_active, "views").Select(v => v.Value).Where(v => SetupJson.Text(v, "typeId") == typeId).Select(v => (string?)v?["card"]?["title"]).FirstOrDefault(f => f != null);
+    }
+
+    private string ImpactMessage(MigrationDocumentDiagnostic diagnostic)
+    {
+        if (diagnostic.Code != "field_backfilled" || diagnostic.Field is not { } field) return diagnostic.Message;
+        var target = SetupJson.Label(_draft?["documentTypes"]?[diagnostic.TypeId]?["fields"], field);
+        var rule = _preview?.Backfills.FirstOrDefault(b => b.TypeId == diagnostic.TypeId && b.FieldId == field);
+        return rule?.SourceFieldId is { } source
+            ? UiText.Format("Copy {0} to {1}.", SetupJson.Label(_active?["documentTypes"]?[diagnostic.TypeId]?["fields"], source), target)
+            : UiText.Format("Fill missing {0}.", target);
+    }
+
+    private async Task ApplyAsync()
+    {
+        if (_saving || _edits.Pending || _dirty || _mappingEdits || _backfillEdits || _preview is not { Ready: true, CanApply: true } preview)
+            return;
+        _saving = true;
+        var ct = _route!.Token;
+        try
+        {
+            await Proposals.ApplyAsync(WorkspaceId!.Value, preview, ct);
+            ct.ThrowIfCancellationRequested();
+            Navigation.NavigateTo($"workspaces/{WorkspaceId:D}", new NavigationOptions { ReplaceHistoryEntry = true, HistoryEntryState = $"activated/{_version + 1}" });
+        }
+        catch (HttpRequestException ex)
+        {
+            if (!ct.IsCancellationRequested)
+            {
+                await ReloadAsync();
+                _error = ex.StatusCode switch
+                {
+                    HttpStatusCode.Conflict => WithTrace("Proposal is blocked", ex),
+                    HttpStatusCode.Forbidden when ex.Data["code"] is "backfill_access_denied" =>
+                        WithTrace("Activation requires read access to the source values and edit access to every affected record and destination field.", ex),
+                    HttpStatusCode.Forbidden => WithTrace("Your current roles do not allow you to activate this proposal.", ex),
+                    _ => Problem(ex)
+                };
+            }
+        }
+        catch (DraftValidationException ex)
+        {
+            if (!ct.IsCancellationRequested)
+            {
+                _error = WithTrace("Proposal is blocked", ex);
+                _errors = ex.Issues;
+            }
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+        }
+        finally
+        {
+            if (!ct.IsCancellationRequested) _saving = false;
+        }
+    }
+
+    private string SetupTitle => UiText.Get(_active is null && (_draft is not null || !WorkspaceId.HasValue) ? "New workspace" : "Workspace settings");
+    private JsonObject? _draft;
+    private WorkspaceCatalog? _catalog;
+    private ProposalPreview? _preview;
+    private string? _accessError, _notice, _error;
+    private IReadOnlyList<DefinitionIssue> _errors = [];
+    private bool _loading, _saving, _dirty, _retry, _focus, _confirmDiscard;
+    private bool Staged => WorkspaceId.HasValue && ProposalId.HasValue;
+    private ElementReference _heading;
+    private string _name = "", _section = "General";
+    private bool _storageUnavailable, _localWritePending;
+    private int _writeNumber;
+    private JsonObject? _baseline;
+    private (string? Section, string? Type)? _location;
+    private CancellationTokenSource? _route;
+    private (Guid?, Guid?)? _loaded;
+
+    private string StorageKey
+    {
+        get
+        {
+            var owner = $"openkern.setup.v1/{Uri.EscapeDataString(_catalog!.Issuer!)}/{Uri.EscapeDataString(_catalog.Subject!)}";
+            if (WorkspaceId is null) return owner; // Includes drafts created by older clients.
+            return $"{owner}/{WorkspaceId:D}/{_version}/{ProposalId:D}/{_preview?.Revision}";
+        }
+    }
+
+    private string ViewSummary => _draft!["views"] is JsonObject { Count: > 0 } views ? string.Join(", ", views.Select(v => v.Value!["label"])) : "None";
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (_loaded != (WorkspaceId, ProposalId))
+            await ReloadAsync();
+        else if (!_loading && _draft is not null && _location != (RequestedSection, RequestedType))
+            ReadLocation();
+    }
+
+    private void ReadLocation()
+    {
+        _location = (RequestedSection, RequestedType);
+        if (_draft is null) return;
+        if (RequestedType is not null && TypeMap.ContainsKey(RequestedType)) SelectType(RequestedType);
+        var section = WorkspaceSettingsNav.Section(RequestedSection);
+        if (section is null)
+            section = Staged ? "Review" :
+                _active is not null ? "General" :
+                TypeMap.Count == 0 ? "Document types" :
+                HasAdministratorMapping ? "Review" : "Roles & permissions";
+        if (section == "Roles & permissions" && _editorSection != section) _roleAdministration = ShowMappingFirst || _draft["roles"]!.AsObject().Count == 0;
+        if (section == "Workflow" && string.IsNullOrEmpty(_selectedType)) _selectedType = TypeMap.FirstOrDefault(t => t.Value?["workflow"] is not null).Key ?? "";
+        _edits.CanEdit = CanEdit;
+        _section = section;
+        if (section != "Review") _editorSection = section;
+        _confirmDiscard = false;
+        if (_section != "Roles & permissions") _fixMapping = false;
+        _mappingEdits = _previousMappings.Count > 0;
+        _backfillEdits = false;
+        _focus = true;
+    }
+
+    private async Task ReloadAsync()
+    {
+        _route?.Cancel();
+        _route?.Dispose();
+        _route = new CancellationTokenSource();
+        var ct = _route.Token;
+        _edits.Clear();
+        _revisionConflict = false;
+        _editorSection = "General";
+        _loaded = (WorkspaceId, ProposalId);
+        _loading = true;
+        _selectedType = "";
+        _selectedAction = _fieldToInspect = null;
+        _baseline = null;
+        _location = null;
+        _storageUnavailable = _localWritePending = false;
+        _writeNumber++;
+        _fixMapping = false;
+        _saving = _dirty = _retry = _confirmDiscard = false;
+        _draft = null;
+        _catalog = null;
+        _previousMappings = [];
+        _active = null;
+        _pending = [];
+        _version = 0;
+        _rights = [];
+        _mappingEdits = false;
+        _backfillEdits = false;
+        _translationPath = null;
+        _impactLimit = 25;
+        _name = "";
+        _preview = null;
+        _notice = _error = _accessError = null;
+        _errors = [];
+        _section = "General";
+        try
+        {
+            var catalog = await Directory.ListWorkspacesAsync(null, ct);
+            ct.ThrowIfCancellationRequested();
+            _catalog = catalog;
+            if (string.IsNullOrEmpty(catalog.Issuer) || string.IsNullOrEmpty(catalog.Subject))
+            {
+                _accessError = "Sign in to configure a workspace.";
+                return;
+            }
+
+            var entry = catalog.Workspaces.FirstOrDefault(w => w.WorkspaceId == WorkspaceId);
+            _rights = entry?.WorkspaceActions ?? [];
+            if (WorkspaceId is { } workspace && entry is not null)
+            {
+                if (!_rights.Contains("readDefinition"))
+                {
+                    _accessError = "Workspace definition permission is required.";
+                    return;
+                }
+
+                var live = await Proposals.ActiveAsync(workspace, ct);
+                ct.ThrowIfCancellationRequested();
+                _active = SetupJson.ReadStudioDefinition(live.Definition);
+                _version = live.Version;
+            }
+            else if (!catalog.CanCreateWorkspace)
+            {
+                _accessError = "Creating a workspace requires the installation creation right.";
+                return;
+            }
+
+            if (Staged)
+            {
+                var preview = await Proposals.PreviewAsync(WorkspaceId!.Value, ProposalId!.Value, ct);
+                ct.ThrowIfCancellationRequested();
+                if (preview.AppliedVersion.HasValue)
+                {
+                    _accessError = $"This proposal was activated as version {preview.AppliedVersion}.";
+                    return;
+                }
+
+                if (preview.ActiveVersion.GetValueOrDefault() != _version)
+                {
+                    _accessError = "The active version changed while opening this proposal. Reload the review.";
+                    _retry = true;
+                    return;
+                }
+
+                _draft = SetupJson.ReadStudioDefinition(preview.Definition, _active);
+                _preview = preview;
+                _previousMappings = preview.PreviousMappings;
+                _baseline = _draft.DeepClone().AsObject();
+            }
+            else if (WorkspaceId is { } current)
+            {
+                if (_active is null)
+                {
+                    _accessError = "Open the pending first proposal using its review link.";
+                    return;
+                }
+
+                var list = await Proposals.PendingAsync(current, ct);
+                ct.ThrowIfCancellationRequested();
+                _pending = list;
+                _draft = _active.DeepClone().AsObject();
+                _baseline = _active;
+            }
+
+            if (CanEdit)
+                await RestoreLocalAsync(ct);
+            ct.ThrowIfCancellationRequested();
+            _name = SetupJson.Text(_draft, "label");
+            ReadLocation();
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+        }
+        catch (Exception ex) when (ex is HttpRequestException or JsonException or OperationCanceledException)
+        {
+            if (ct.IsCancellationRequested)
+                return;
+            _accessError = Problem(ex);
+            _retry = true;
+        }
+        finally
+        {
+            if (!ct.IsCancellationRequested) _loading = false;
+        }
+    }
+
+    private async Task RestoreLocalAsync(CancellationToken ct)
+    {
+        try
+        {
+            var (saved, available) = await LocalDrafts.ReadAsync(StorageKey, ct);
+            ct.ThrowIfCancellationRequested();
+            _storageUnavailable = !available;
+            if (saved is null) return;
+            if (JsonNode.Parse(saved) is not JsonObject candidate || candidate["documentTypes"] is not JsonObject ||
+                candidate["roles"] is not JsonObject || candidate["claimMappings"] is not JsonArray || candidate["label"] is not JsonValue)
+                throw new JsonException();
+            _ = DraftDefinition.Validate(candidate);
+            _draft = candidate;
+            _dirty = !JsonNode.DeepEquals(_baseline, candidate);
+        }
+        catch (Exception ex) when (ex is JsonException or InvalidOperationException or NullReferenceException or FormatException)
+        {
+            _notice = "The local draft could not be read.";
+        }
+    }
+
+    private async Task CreateLocal()
+    {
+        if (string.IsNullOrWhiteSpace(_name) || _draft is not null)
+            return;
+        _draft = DraftDefinition.Blank(_name.Trim());
+        ReadLocation();
+        await ChangedAsync();
+    }
+
+    private async Task ChangedAsync()
+    {
+        _edits.Clear();
+        if (!CanEdit) return;
+        var write = ++_writeNumber;
+        var ct = _route!.Token;
+        _dirty = !JsonNode.DeepEquals(_baseline, _draft);
+        _error = _notice = null;
+        _errors = [];
+        _localWritePending = true;
+        try
+        {
+            var available = await LocalDrafts.WriteAsync(StorageKey, _dirty ? _draft!.ToJsonString() : null, ct);
+            if (write == _writeNumber) _storageUnavailable = !available;
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+        }
+        finally
+        {
+            if (write == _writeNumber) _localWritePending = false;
+        }
+    }
+
+    private async Task DiscardAsync()
+    {
+        if (!_confirmDiscard) return;
+        var ct = _route!.Token;
+        try
+        {
+            await LocalDrafts.WriteAsync(StorageKey, null, ct);
+            ct.ThrowIfCancellationRequested();
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            return;
+        }
+
+        _draft = _baseline?.DeepClone().AsObject();
+        _name = SetupJson.Text(_draft, "label");
+        _confirmDiscard = _dirty = false;
+        _notice = _error = null;
+        _errors = [];
+        _focus = true;
+    }
+
+    private bool _backfillEdits;
+    private bool _fixMapping;
+
+    private void FixMapping()
+    {
+        _roleAdministration = _fixMapping = true;
+        Step("Roles & permissions");
+    }
+
+    private void Step(string section)
+    {
+        if (_draft is null || _saving) return;
+        Navigation.NavigateTo(Navigation.GetUriWithQueryParameters(new Dictionary<string, object?>
+        {
+            ["section"] = WorkspaceSettingsNav.Key(section),
+            ["type"] = TypeId
+        }));
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!_focus)
+            return;
+        _focus = false;
+        await _heading.FocusAsync();
+    }
+
+    private async Task SaveAsync()
+    {
+        if (_saving || _revisionConflict || !CanEdit || _edits.Pending || _draft is null)
+            return;
+        _errors = DraftDefinition.Validate(_draft);
+        if (_errors.Count > 0)
+            return;
+        var ct = _route!.Token;
+        var savedKey = StorageKey;
+        _saving = true;
+        _error = _notice = null;
+        try
+        {
+            if (!Staged && WorkspaceId is { } liveId)
+            {
+                var result = await Proposals.StageChangeAsync(liveId, _version, _draft, ct);
+                ct.ThrowIfCancellationRequested();
+                await ClearSavedDraftAsync(savedKey, ct);
+                ct.ThrowIfCancellationRequested();
+                Navigation.NavigateTo(InitialProposalClient.Path(liveId, result.ProposalId) + "/setup");
+            }
+            else if (!Staged)
+            {
+                var receipt = await Proposals.StageAsync(_draft, ct);
+                ct.ThrowIfCancellationRequested();
+                await ClearSavedDraftAsync(savedKey, ct);
+                ct.ThrowIfCancellationRequested();
+                Navigation.NavigateTo(InitialProposalClient.Path(receipt.WorkspaceId, receipt.ProposalId) + "/setup", replace: true);
+            }
+            else
+            {
+                await Proposals.ReplaceAsync(WorkspaceId!.Value, ProposalId!.Value, _draft, _preview!.Revision, ct);
+                var preview = await Proposals.PreviewAsync(WorkspaceId.Value, ProposalId.Value, ct);
+                ct.ThrowIfCancellationRequested();
+                if (preview.AppliedVersion.HasValue)
+                {
+                    await ReloadAsync();
+                    return;
+                }
+
+                if (preview.ActiveVersion.GetValueOrDefault() != _version)
+                {
+                    await ReloadAsync();
+                    return;
+                }
+
+                await ClearSavedDraftAsync(savedKey, ct);
+                ct.ThrowIfCancellationRequested();
+                _previousMappings = preview.PreviousMappings;
+                _mappingEdits = _previousMappings.Count > 0;
+                _draft = SetupJson.ReadStudioDefinition(preview.Definition, _active);
+                _preview = preview;
+                _baseline = _draft.DeepClone().AsObject();
+                _name = SetupJson.Text(_draft, "label");
+                _dirty = false;
+                _notice = "Corrections saved to this proposal.";
+            }
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+        }
+        catch (DraftValidationException ex)
+        {
+            if (ct.IsCancellationRequested)
+                return;
+            _error = WithTrace("Correct the definition and save again.", ex);
+            _errors = ex.Issues;
+        }
+        catch (HttpRequestException ex) when (ex.StatusCode == HttpStatusCode.PreconditionFailed)
+        {
+            if (!ct.IsCancellationRequested)
+            {
+                _revisionConflict = true;
+                _error = Problem(ex);
+            }
+        }
+        catch (HttpRequestException ex) when (ex.StatusCode == HttpStatusCode.Forbidden)
+        {
+            if (!ct.IsCancellationRequested) _error = WithTrace("You do not have permission to submit these changes.", ex);
+        }
+        catch (Exception ex) when (ex is HttpRequestException or JsonException or OperationCanceledException)
+        {
+            if (!ct.IsCancellationRequested)
+                _error = Problem(ex);
+        }
+        finally
+        {
+            if (!ct.IsCancellationRequested) _saving = false;
+        }
+    }
+
+    private async Task ClearSavedDraftAsync(string key, CancellationToken ct)
+    {
+        await LocalDrafts.WriteAsync(key, null, ct);
+    }
+
+    private static string WithTrace(string message, Exception ex)
+    {
+        var localized = UiText.Get(message);
+        return ex.Data["traceId"] is string trace ? $"{localized} (Trace {trace})" : localized;
+    }
+
+    private static string Problem(Exception ex)
+    {
+        return WithTrace(ex switch
+        {
+            HttpRequestException { StatusCode: HttpStatusCode.Forbidden or HttpStatusCode.NotFound } => "You don’t have access to this workspace or proposal.",
+            HttpRequestException { StatusCode: HttpStatusCode.PreconditionFailed } => "The saved proposal changed. Reload it to review the latest changes.",
+            HttpRequestException { StatusCode: HttpStatusCode.Conflict } => "This proposal has changed. Reopen it before making another correction.",
+            _ => "Couldn’t reach the workspace proposal. Check the connection and try again."
+        }, ex);
+    }
+
+    public void Dispose()
+    {
+        _edits.Changed -= FormChanged;
+        _route?.Cancel();
+        _route?.Dispose();
+    }
+
+}

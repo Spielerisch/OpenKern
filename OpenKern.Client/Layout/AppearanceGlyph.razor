@@ -1,0 +1,14 @@
+@using OpenKern.Components.WorkspacesAndDefinitions.DefinitionExchange.Contracts
+@if (Appearance?.Icon is { Length: > 0 } icon)
+{
+    <LucideIcon Name="@icon" Size="16"/>
+}
+else
+{
+    @Fallback
+}
+
+@code {
+    [Parameter] public ElementAppearance? Appearance { get; set; }
+    [Parameter] public string Fallback { get; set; } = "";
+}

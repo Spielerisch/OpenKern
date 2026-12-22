@@ -1,0 +1,500 @@
+@using System.Text.RegularExpressions
+@using OpenKern.Components.AccessAndAdministrativeHistory.Authorization.Contracts
+@if (Roles.Count > 0)
+{
+    <div class="permission-browser">
+        <section class="setup-panel"><h2>@UiText.Get("Permission scope")</h2>
+            <div class="setup-form"><label>@UiText.Get("Role to configure")<select @bind:get="_role"
+                                                                                   @bind:set="SelectRole">@foreach (var (id, _) in Roles)
+                        {
+                            <option>@id</option>
+                        }</select></label></div>
+            @foreach (var mapping in (Definition["claimMappings"] as JsonArray ?? []).Where(m => SetupJson.Text(m, "role") == _role))
+            {
+                <p class="mapping-caption"><code>@(mapping!["claim"]) = @(mapping["value"])</code></p>
+            }
+            <h3>@UiText.Get("Scope")</h3>
+            <div class="scope-picker">@foreach (var scope in Scopes)
+                {
+                    <button type="button" aria-pressed="@(_scope == scope ? "true" : "false")"
+                            @onclick="() => SelectScope(scope)">@UiText.Get(scope)<small>@ScopeCount(scope)</small>
+                    </button>
+                }
+            </div>
+            @if (Roles.Count > 1)
+            {
+                <details class="disclosure">
+                    <summary>@UiText.Get("Compare roles")</summary>
+                    <div class="setup-form"><label>@UiText.Get("Compare with")<select @bind="_compare">
+                                <option value="">@UiText.Get("No comparison")</option>
+                                @foreach (var id in Roles.Select(r => r.Key).Where(id => id != _role))
+                                {
+                                    <option>@id</option>
+                                }
+                            </select></label></div>
+                </details>
+            }
+        </section>
+        <PolicySample Definition="_working" TypeId="@TypeId" Role="@_role" Subject="@Subject"
+                      PreviewState="@(_scope == "Field access" ? _state : null)"/>
+        <section class="setup-panel grant-editor">
+            <h2>@UiText.Get(_scope) · @(_scope == "Workspace actions" ? Definition["label"] : Type["label"])</h2>
+            @if (_scope is "Document actions" or "Workspace actions")
+            {
+                var workspace = _scope == "Workspace actions";
+                <ul class="permission-cards">@foreach (var action in workspace ? WorkspaceActions : DocumentActions)
+                    {
+                        var granted = SetupJson.Names(workspace ? Roles[_role]?["workspaceActions"] : CurrentGrant?["actions"]).Contains(action);
+                        var inherited = !workspace && FromDataAdministration(_role, action);
+                        var conditional = !workspace && action == "read" && CurrentGrant?["readWhen"] is JsonArray { Count: > 0 };
+                        <li class="@(granted || inherited || conditional ? "has-grant" : null)">
+                            <label><strong>@UiText.Get(ActionLabel(action))</strong>
+                                @if (conditional)
+                                {
+                                    <span class="grant-mode">@UiText.Get("Always")</span>
+                                }
+                                <input type="checkbox" title='@UiText.Get("Grant without a condition")'
+                                       aria-label="@($"{_role} {action}")" disabled="@(!ManageRoles || inherited)" checked="@(granted || inherited)"
+                                       @onchange="e => Grant(action, workspace, e.Value is true)"/></label>
+                            <small>@(inherited ? UiText.Get("Granted by data administration") : GrantCaption(CurrentGrant, granted, action))</small>
+                            @if (_compare != "")
+                            {
+                                var other = Roles[_compare]?["documents"]?[TypeId];
+                                var otherGranted = SetupJson.Names(workspace ? Roles[_compare]?["workspaceActions"] : other?["actions"]).Contains(action);
+                                <small>@_compare · @(!workspace && FromDataAdministration(_compare, action) ? UiText.Get("Granted by data administration") : GrantCaption(other, otherGranted, action))</small>
+                            }
+                        </li>
+                    }
+                </ul>
+                @if (!workspace)
+                {
+                    <fieldset disabled="@(!ManageRoles)" class="setup-form">
+                        <legend>Additional read grants · @_role</legend>
+                        <label class="setup-check"><input type="checkbox"
+                                                          checked="@(Reads.Any(r => (bool?)r?["creator"] == true))"
+                                                          @onchange='e => ToggleRead("creator",JsonValue.Create(true),e.Value is true)'/>Created
+                            by caller</label>
+                        @foreach (var (id, f) in Fields.Where(p => SetupJson.Text(p.Value, "type") == "text"))
+                        {
+                            <label class="setup-check"><input type="checkbox" checked='@HasRead("assigneeField", id)'
+                                                              @onchange='e => ToggleRead("assigneeField",JsonValue.Create(id),e.Value is true)'/>Caller
+                                subject in @(f!["label"])</label>
+                        }
+                        <NameChoices Caption="Read in these states" Choices="SetupJson.Options(States)"
+                                     Values='Reads.SelectMany(r => SetupJson.Names(r?["states"])).Distinct().ToArray()'
+                                     ValuesChanged="SetReadStates"/>
+                        @foreach (var (id, c) in Conditions)
+                        {
+                            <label class="setup-check"><input type="checkbox" checked='@HasRead("condition", id)'
+                                                              @onchange="e=>ReadWhen(id,e.Value is true)"/>@(c!["label"])
+                            </label>
+                        }
+                    </fieldset>
+                }
+            }
+            else if (_scope == "Transitions")
+            {
+                @if (Transitions.Count == 0)
+                {
+                    <p>@UiText.Get("No transitions yet.")</p>
+                }
+
+                <div class="setup-form">@foreach (var (id, transition) in Transitions)
+                    {
+                        var choice = SetupJson.TransitionChoice(CurrentGrant, id);
+                        <label>@(transition!["label"]) · @SetupJson.Label(States, SetupJson.Text(transition, "from")) → @SetupJson.Label(States, SetupJson.Text(transition, "to"))
+                            <select aria-label="@($"{_role} run {id}")" disabled="@(!ManageRoles)" value="@choice"
+                                    @onchange="e => Transition(id, e.Value?.ToString() ?? string.Empty)">
+                                <option value="">@UiText.Get("No grant")</option>
+                                <option value="always">@UiText.Get("Always")</option>
+                                @foreach (var (cid, condition) in Conditions)
+                                {
+                                    <option value="@("when:" + cid)">@(condition!["label"])</option>
+                                }
+                            </select></label>
+                        @if (_compare != "")
+                        {
+                            <small>@_compare · @TransitionCaption(SetupJson.TransitionChoice(Roles[_compare]?["documents"]?[TypeId], id))</small>
+                        }
+                    }
+                </div>
+            }
+            else if (Fields.Count > 0)
+            {
+                <div class="setup-form"><label>@UiText.Get("Field")<select @bind:get="_field"
+                                                                           @bind:set="SelectField">@foreach (var (id, f) in Fields)
+                            {
+                                <option value="@id">@(f!["label"])</option>
+                            }</select></label>
+                    @if (States.Count > 0)
+                    {
+                        <label>@UiText.Get("Preview state")<select @bind="_state">@foreach (var (id, label) in States)
+                                {
+                                    <option value="@id">@label</option>
+                                }</select></label>
+                    }
+                    <div class="result-table">
+                        <table>
+                            <thead>
+                            <tr>
+                                <th>@UiText.Get("Role")</th>
+                                <th>@UiText.Get("Read")</th>
+                                <th>@UiText.Get("Edit")</th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            @foreach (var (id, role) in ComparedRoles)
+                            {
+                                <tr>
+                                    <th>@id</th>
+                                    <td>@FieldAccess(id, role!, false)</td>
+                                    <td>@FieldAccess(id, role!, true)</td>
+                                </tr>
+                            }
+                            </tbody>
+                        </table>
+                    </div>
+                    @foreach (var policy in new[] { "readRoles", "editRoles" })
+                    {
+                        var current = SetupJson.Names(Field[policy]);
+                        <fieldset disabled="@(!ManageRoles)">
+                            <legend>@UiText.Get(policy == "readRoles" ? "Read" : "Edit")</legend>
+                            <label><select
+                                    aria-label='@UiText.Get(policy == "readRoles" ? "Read access" : "Edit access")'
+                                    value="@(current.Length == 0 ? "all" : "selected")"
+                                    @onchange='e=>Scope(policy,e.Value?.ToString()=="selected")'>
+                                    <option value="all">@UiText.Get("All roles with document permission")</option>
+                                    <option value="selected">@UiText.Get("Selected roles")</option>
+                                </select></label>
+                            @if (current.Length > 0)
+                            {
+                                @foreach (var (role, _) in Roles)
+                                {
+                                    <label class="setup-check"><input type="checkbox"
+                                                                      disabled="@(current.Length == 1 && current[0] == role)"
+                                                                      checked="@current.Contains(role)"
+                                                                      @onchange="e=>FieldRole(policy,role,e.Value is true)"/>@role
+                                    </label>
+                                }
+                            }
+                        </fieldset>
+                    }
+                    <label>@UiText.Get("Edit only when")<select disabled="@(!ManageRoles)"
+                                                                value="@SetupJson.Text(Field, "editWhen")"
+                                                                @onchange="ChangeEditWhen">
+                            <option value="">@UiText.Get("Always")</option>
+                            @foreach (var (id, c) in Conditions)
+                            {
+                                <option value="@id">@(c!["label"])</option>
+                            }</select></label>
+                    @foreach (var policy in States.Count == 0 ? Array.Empty<string>() : new[] { "readStates", "editStates" })
+                    {
+                        <fieldset disabled="@(!ManageRoles)">
+                            <legend>@UiText.Get(policy == "readStates" ? "Readable states · any if empty" : "Editable states · any if empty")</legend>
+                            @foreach (var (id, state) in SetupJson.Map(Type["workflow"], "states"))
+                            {
+                                <label class="setup-check"><input type="checkbox"
+                                                                  checked="@SetupJson.Names(Field[policy]).Contains(id)"
+                                                                  @onchange="e=>FieldRole(policy,id,e.Value is true)"/>@state
+                                </label>
+                            }
+                        </fieldset>
+                    }
+                    @if (Field["targetType"] is { } target)
+                    {
+                        <label class="setup-check"><input type="checkbox" disabled="@(!ManageRoles)"
+                                                          checked="@((bool?)Field["showRestrictedIds"] == true)"
+                                                          @onchange="ShowRestricted"/>@UiText.Get("Show IDs of restricted targets")
+                        </label>
+                        <p>@UiText.Format("Read access to {0} is required to open the link.", SetupJson.Label(SetupJson.Map(Definition, "documentTypes"), target.ToString()))</p>
+                    }
+                </div>
+            }
+            else
+            {
+                <p>@UiText.Get("No fields yet.")</p>
+            }
+            @if (ManageRoles)
+            {
+                <div class="inspector-actions">
+                    <button @onclick="Read">Revert edits</button>
+                    <button class="studio-primary" @onclick="Commit">Save changes</button>
+                </div>
+            }
+        </section>
+    </div>
+}
+
+@code {
+    [Parameter][EditorRequired] public JsonObject Definition { get; set; } = null!;
+    [Parameter][EditorRequired] public string TypeId { get; set; } = "";
+    [Parameter][EditorRequired] public string Subject { get; set; } = "";
+    [Parameter] public bool ManageRoles { get; set; }
+    [Parameter] public EventCallback Changed { get; set; }
+    private static readonly string[] WorkspaceActions = ["manageRoles", "assignRoles", "readDefinition", "editDefinition", "applyMigration", DataAdministration.WorkspaceAction, "manageDestinations", "manageDocumentGrants", "requestFieldPurge", "executeFieldPurge", "readWorkspaceHistory", "readDeliveries", "retryDeliveries", "skipDeliveries"];
+    private static readonly string[] DocumentActions = ["create", "read", "edit", "readHistory", "export", "archive", "restore", "cancelTransition", "redactArchived", "deleteArchived"];
+
+    private static string ActionLabel(string action)
+    {
+        return char.ToUpperInvariant(action[0]) + Regex.Replace(action[1..], "[A-Z]", m => " " + m.Value.ToLowerInvariant());
+    }
+
+    private JsonObject Roles => SetupJson.Map(_working, "roles");
+    private JsonNode Type => _working["documentTypes"]![TypeId]!;
+    private JsonObject Fields => SetupJson.Map(Type, "fields");
+    private JsonNode Field => Fields[_field]!;
+    private JsonObject Conditions => SetupJson.Map(Type, "conditions");
+    private JsonObject Transitions => SetupJson.Map(Type["workflow"], "transitions");
+    private string _role = "", _field = "", _state = "";
+    private string _compare = "";
+    private string _scope = "Document actions";
+    private static readonly string[] Scopes = ["Document actions", "Transitions", "Field access", "Workspace actions"];
+
+    private bool FromDataAdministration(string roleId, string action) =>
+        DataAdministration.Covers(action) && SetupJson.Names(Roles[roleId]?["workspaceActions"]).Contains(DataAdministration.WorkspaceAction);
+
+    private string ScopeCount(string scope)
+    {
+        if (scope == "Field access") return UiText.Format("{0} fields", Fields.Count);
+        if (scope == "Transitions") return $"{Transitions.Count(t => SetupJson.TransitionChoice(CurrentGrant, t.Key) != "")} / {Transitions.Count}";
+        if (scope == "Workspace actions")
+            return $"{WorkspaceActions.Intersect(SetupJson.Names(Roles[_role]?["workspaceActions"])).Count()} / {WorkspaceActions.Length}";
+        var granted = SetupJson.Names(CurrentGrant?["actions"]).ToHashSet();
+        if (CurrentGrant?["readWhen"] is JsonArray { Count: > 0 }) granted.Add("read");
+        return $"{DocumentActions.Count(a => granted.Contains(a) || FromDataAdministration(_role, a))} / {DocumentActions.Length}";
+    }
+
+    private string TransitionCaption(string choice)
+    {
+        return choice switch
+        {
+            "always" => UiText.Get("Granted"),
+            "" => UiText.Get("No grant"),
+            _ => SetupJson.Label(Conditions, choice[5..])
+        };
+    }
+
+    private string GrantCaption(JsonNode? grant, bool granted, string action)
+    {
+        return !granted && action == "read" && grant?["readWhen"] is JsonArray { Count: > 0 } reads
+            ? UiText.Format("When {0}", string.Join(" / ", reads.Select(ReadCaption)))
+            : UiText.Get(granted ? "Granted" : "No grant");
+    }
+
+    private IEnumerable<KeyValuePair<string, JsonNode?>> ComparedRoles
+    {
+        get
+        {
+            yield return new KeyValuePair<string, JsonNode?>(_role, Roles[_role]);
+            if (_compare.Length > 0 && _compare != _role && Roles.ContainsKey(_compare))
+                yield return new KeyValuePair<string, JsonNode?>(_compare, Roles[_compare]);
+        }
+    }
+
+    private void CheckComparison()
+    {
+        if (_compare == _role || !Roles.ContainsKey(_compare))
+            _compare = "";
+    }
+
+    private JsonObject States => SetupJson.Map(Type["workflow"], "states");
+
+    private string FieldAccess(string roleId, JsonNode role, bool edit)
+    {
+        if (FromDataAdministration(roleId, edit ? "edit" : "read")) return UiText.Get("Granted by data administration");
+        var grant = role["documents"]?[TypeId];
+        var actions = SetupJson.Names(grant?["actions"]);
+
+        bool Allows(JsonNode? list, string id)
+        {
+            var allowed = SetupJson.Names(list);
+            return allowed.Length == 0 || allowed.Contains(id);
+        }
+
+        if (!Allows(Type["actionStates"]?["read"], _state) || !Allows(Field["readStates"], _state) ||
+            !Allows(Field["readRoles"], roleId))
+            return UiText.Get("No grant");
+        var conditions = new List<string>();
+        if (!actions.Contains("read"))
+        {
+            if (grant?["readWhen"] is not JsonArray { Count: > 0 } reads)
+                return UiText.Get("No grant");
+            conditions.Add(string.Join(" or ", reads.Select(ReadCaption)));
+        }
+
+        if (edit)
+        {
+            if (!actions.Contains("edit") || !Allows(Type["actionStates"]?["edit"], _state) ||
+                !Allows(Field["editRoles"], roleId) || !Allows(Field["editStates"], _state))
+                return UiText.Get("No grant");
+            if (Field["editWhen"] is { } condition)
+                conditions.Add(SetupJson.Label(Conditions, condition.ToString()));
+        }
+
+        if (Field["targetType"] is not null)
+            conditions.Add(UiText.Get("Target read required"));
+        return conditions.Count == 0 ? UiText.Get("Granted") : string.Join(" · ", conditions.Distinct());
+    }
+
+    private JsonNode? CurrentGrant => Roles[_role]?["documents"]?[TypeId];
+
+    protected override void OnParametersSet()
+    {
+        if (_working.Count == 0) Read();
+        if (!States.ContainsKey(_state))
+            _state = (string?)Transitions["close"]?["from"] ?? (string?)Type["workflow"]?["initialState"] ?? States.FirstOrDefault().Key ?? "";
+        if (!Roles.ContainsKey(_role))
+            _role = Roles.FirstOrDefault().Key ?? "";
+        CheckComparison();
+        if (!Fields.ContainsKey(_field))
+            _field = Fields.FirstOrDefault().Key ?? "";
+    }
+
+    [CascadingParameter] private StudioEditSession Edits { get; set; } = new();
+    private JsonObject _working = new();
+
+    private void Read()
+    {
+        _working = Definition.DeepClone().AsObject();
+        Edits.Clear();
+    }
+
+    private Task Modified()
+    {
+        Edits.Mark();
+        return Task.CompletedTask;
+    }
+
+    private async Task Commit()
+    {
+        if (!ManageRoles) return;
+        if (_scope == "Field access" && Fields.Count > 0) Definition["documentTypes"]![TypeId]!["fields"]![_field] = Field.DeepClone();
+        else Definition["roles"]![_role] = Roles[_role]!.DeepClone();
+        Read();
+        await Changed.InvokeAsync();
+    }
+
+    private async Task SelectRole(string role)
+    {
+        if (await Edits.LeaveAsync())
+        {
+            Read();
+            _role = role;
+            CheckComparison();
+        }
+    }
+
+    private async Task SelectScope(string scope)
+    {
+        if (await Edits.LeaveAsync())
+        {
+            Read();
+            _scope = scope;
+        }
+    }
+
+    private async Task SelectField(string field)
+    {
+        if (await Edits.LeaveAsync())
+        {
+            Read();
+            _field = field;
+        }
+    }
+
+    private JsonArray Reads => CurrentGrant?["readWhen"] as JsonArray ?? [];
+    private bool HasRead(string key, string id)
+    {
+        return Reads.Any(r => SetupJson.Text(r, key) == id);
+    }
+
+    private Task ToggleRead(string key, JsonNode value, bool yes)
+    {
+        var grant = GrantObject();
+        var reads = (grant["readWhen"] ??= new JsonArray()).AsArray();
+        foreach (var r in reads.Where(r => JsonNode.DeepEquals(r?[key], value)).ToArray()) reads.Remove(r);
+        if (yes) reads.Add(new JsonObject { [key] = value });
+        if (reads.Count == 0) grant.Remove("readWhen");
+        return Modified();
+    }
+
+    private Task SetReadStates(string[] states)
+    {
+        var grant = GrantObject();
+        var reads = (grant["readWhen"] ??= new JsonArray()).AsArray();
+        foreach (var r in reads.Where(r => r?["states"] != null).ToArray()) reads.Remove(r);
+        if (states.Length > 0)
+        {
+            var read = new JsonObject();
+            SetupJson.Strings(read, "states", states);
+            reads.Add(read);
+        }
+
+        if (reads.Count == 0) grant.Remove("readWhen");
+        return Modified();
+    }
+
+    private JsonObject GrantObject()
+    {
+        return SetupJson.Ensure(SetupJson.Ensure(Roles[_role]!, "documents"), TypeId);
+    }
+
+    private string ReadCaption(JsonNode? rule)
+    {
+        return rule?["condition"] is { } c ? SetupJson.Label(Conditions, c.ToString()) : rule?["creator"]?.GetValue<bool>() == true ? "Created by caller" : rule?["assigneeField"] is { } f ? $"Assigned via {f}" : string.Join(", ", SetupJson.Names(rule?["states"]));
+    }
+
+    private Task Grant(string action, bool workspace, bool yes)
+    {
+        SetupJson.Toggle(workspace ? Roles[_role]! : GrantObject(), workspace ? "workspaceActions" : "actions", action, yes);
+        return Modified();
+    }
+
+    private Task Transition(string id, string choice)
+    {
+        SetupJson.SetTransitionChoice(GrantObject(), id, choice);
+        return Modified();
+    }
+
+    private Task ReadWhen(string id, bool yes)
+    {
+        var grant = GrantObject();
+        var reads = (grant["readWhen"] ??= new JsonArray()).AsArray();
+        if (yes)
+            reads.Add(new JsonObject { ["condition"] = id });
+        else
+            foreach (var r in reads.Where(r => SetupJson.Text(r, "condition") == id).ToArray())
+                reads.Remove(r);
+        if (reads.Count == 0)
+            grant.Remove("readWhen");
+        return Modified();
+    }
+
+    private Task ShowRestricted(ChangeEventArgs change)
+    {
+        if (change.Value is true)
+            Field["showRestrictedIds"] = true;
+        else
+            Field.AsObject().Remove("showRestrictedIds");
+        return Modified();
+    }
+
+    private Task Scope(string property, bool selected)
+    {
+        SetupJson.Strings(Field, property, selected ? [_role] : []);
+        return Modified();
+    }
+
+    private Task FieldRole(string property, string value, bool yes)
+    {
+        SetupJson.Toggle(Field, property, value, yes);
+        return Modified();
+    }
+
+    private Task ChangeEditWhen(ChangeEventArgs e)
+    {
+        SetupJson.Reference(Field, "editWhen", e.Value?.ToString() ?? "");
+        return Modified();
+    }
+
+}

@@ -1,0 +1,266 @@
+{
+  "realm": "openkern",
+  "displayName": "OpenKern local",
+  "enabled": true,
+  "sslRequired": "none",
+  "registrationAllowed": false,
+  "groups": [
+    { "name": "admins" },
+    { "name": "workspace-admins" },
+    { "name": "editors" },
+    { "name": "readers" },
+    { "name": "workspace-creators" }
+  ],
+  "clientScopes": [
+    {
+      "name": "profile",
+      "protocol": "openid-connect",
+      "protocolMappers": [
+        {
+          "name": "Display name",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-full-name-mapper",
+          "config": {
+            "id.token.claim": "true",
+            "userinfo.token.claim": "true"
+          }
+        },
+        {
+          "name": "Username",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-property-mapper",
+          "config": {
+            "user.attribute": "username",
+            "claim.name": "preferred_username",
+            "jsonType.label": "String",
+            "id.token.claim": "true",
+            "userinfo.token.claim": "true"
+          }
+        }
+      ]
+    },
+    {
+      "name": "openkern-api",
+      "protocol": "openid-connect",
+      "protocolMappers": [
+        {
+          "name": "OpenKern subject",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-sub-mapper",
+          "config": {
+            "access.token.claim": "true"
+          }
+        },
+        {
+          "name": "OpenKern audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.custom.audience": "openkern-api",
+            "access.token.claim": "true",
+            "id.token.claim": "false"
+          }
+        },
+        {
+          "name": "Workspace groups",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-group-membership-mapper",
+          "config": {
+            "claim.name": "groups",
+            "full.path": "false",
+            "access.token.claim": "true",
+            "id.token.claim": "false"
+          }
+        }
+      ]
+    }
+  ],
+  "clients": [
+    {
+      "clientId": "openkern-browser",
+      "protocol": "openid-connect",
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "redirectUris": [
+        "__browser_origin__/authentication/login-callback"
+      ],
+      "webOrigins": [
+        "__browser_origin__"
+      ],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "__browser_origin__/authentication/logout-callback"
+      },
+      "defaultClientScopes": [
+        "profile",
+        "openkern-api"
+      ]
+    },
+    {
+      "clientId": "bootstrap",
+      "secret": "__bootstrap_secret__",
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true,
+      "defaultClientScopes": [
+        "openkern-api"
+      ]
+    },
+    {
+      "clientId": "inventory-service",
+      "secret": "__inventory-service_secret__",
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true,
+      "defaultClientScopes": ["openkern-api"]
+    },
+    {
+      "clientId": "workshop-booking",
+      "secret": "__workshop-booking_secret__",
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true,
+      "defaultClientScopes": ["openkern-api"]
+    },
+    {
+      "clientId": "workshop-calendar",
+      "secret": "__workshop-calendar_secret__",
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true,
+      "defaultClientScopes": ["openkern-api"]
+    },
+    {
+      "clientId": "reviewer",
+      "secret": "__reviewer_secret__",
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true,
+      "defaultClientScopes": [
+        "openkern-api"
+      ]
+    }
+  ],
+  "users": [
+    {
+      "id": "admin",
+      "username": "admin",
+      "firstName": "Demo",
+      "lastName": "Admin",
+      "email": "admin@example.test",
+      "enabled": true,
+      "emailVerified": true,
+      "groups": [
+        "/admins",
+        "/workspace-creators"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "b",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "id": "workspace-admin",
+      "username": "workspace-admin",
+      "firstName": "Demo",
+      "lastName": "Workspace Admin",
+      "email": "workspace-admin@example.test",
+      "enabled": true,
+      "emailVerified": true,
+      "groups": ["/workspace-admins"],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "b",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "id": "editor",
+      "username": "editor",
+      "firstName": "Demo",
+      "lastName": "Editor",
+      "email": "editor@example.test",
+      "enabled": true,
+      "emailVerified": true,
+      "groups": [
+        "/editors"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "b",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "id": "reader",
+      "username": "reader",
+      "firstName": "Demo",
+      "lastName": "Reader",
+      "email": "reader@example.test",
+      "enabled": true,
+      "emailVerified": true,
+      "groups": [
+        "/readers"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "b",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "id": "walkthrough-bootstrap",
+      "username": "service-account-bootstrap",
+      "enabled": true,
+      "serviceAccountClientId": "bootstrap",
+      "groups": [
+        "/workspace-creators"
+      ]
+    },
+    {
+      "id": "inventory-service",
+      "username": "service-account-inventory-service",
+      "enabled": true,
+      "serviceAccountClientId": "inventory-service"
+    },
+    {
+      "id": "workshop-booking",
+      "username": "service-account-workshop-booking",
+      "enabled": true,
+      "serviceAccountClientId": "workshop-booking"
+    },
+    {
+      "id": "workshop-calendar",
+      "username": "service-account-workshop-calendar",
+      "enabled": true,
+      "serviceAccountClientId": "workshop-calendar"
+    },
+    {
+      "id": "walkthrough-reviewer",
+      "username": "service-account-reviewer",
+      "enabled": true,
+      "serviceAccountClientId": "reviewer"
+    }
+  ]
+}

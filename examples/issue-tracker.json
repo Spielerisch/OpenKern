@@ -1,0 +1,484 @@
+{
+  "label": "Issue tracker",
+  "defaultLanguage": "en",
+  "appearance": {
+    "workspace": {
+      "color": "#19332e",
+      "icon": "square"
+    },
+    "badges": {
+      "flagged": {
+        "icon": "flag"
+      }
+    }
+  },
+  "translations": {
+    "de": {
+      "label": "Vorgangsverwaltung",
+      "documentTypes": {
+        "project": {
+          "label": "Projekt",
+          "states": {
+            "open": "Offen",
+            "closed": "Geschlossen"
+          },
+          "transitions": {
+            "close": "Schließen",
+            "reopen": "Wieder öffnen"
+          }
+        },
+        "issue": {
+          "label": "Vorgang",
+          "states": {
+            "inProgress": "In Bearbeitung"
+          },
+          "transitions": {
+            "close": "Schließen"
+          }
+        }
+      }
+    }
+  },
+  "views": {
+    "myOpenIssues": {
+      "label": "My open issues",
+      "typeId": "issue",
+      "card": {
+        "title": "title",
+        "assignee": "assignee",
+        "group": "project"
+      },
+      "columns": [
+        "title",
+        "assignee"
+      ],
+      "filter": {
+        "match": "all",
+        "conditions": [
+          {
+            "field": "assignee",
+            "operator": "equals",
+            "actor": "subject"
+          },
+          {
+            "system": "state",
+            "operator": "notEquals",
+            "value": "done"
+          }
+        ]
+      },
+      "sort": {
+        "field": "title",
+        "direction": "asc"
+      }
+    },
+    "openIssues": {
+      "label": "Open issues",
+      "typeId": "issue",
+      "card": {
+        "title": "title",
+        "assignee": "assignee",
+        "group": "project"
+      },
+      "columns": [
+        "title"
+      ],
+      "filter": {
+        "match": "all",
+        "conditions": [
+          {
+            "system": "state",
+            "operator": "notEquals",
+            "value": "done"
+          }
+        ]
+      },
+      "sort": {
+        "field": "title",
+        "direction": "asc"
+      }
+    }
+  },
+  "documentTypes": {
+    "project": {
+      "label": "Project",
+      "displayField": "name",
+      "numberPrefix": "PRJ-",
+      "fields": {
+        "name": {
+          "label": "Name",
+          "type": "text",
+          "required": true
+        }
+      },
+      "workflow": {
+        "initialState": "open",
+        "states": {
+          "open": "Open",
+          "closed": "Closed"
+        },
+        "transitions": {
+          "close": {
+            "label": "Close",
+            "from": "open",
+            "to": "closed"
+          },
+          "reopen": {
+            "label": "Reopen",
+            "from": "closed",
+            "to": "open"
+          }
+        }
+      }
+    },
+    "issue": {
+      "label": "Issue",
+      "displayField": "title",
+      "numberPrefix": "ISS-",
+      "conditions": {
+        "assigned": {
+          "label": "Caller is the assignee",
+          "field": "assignee",
+          "operator": "equals",
+          "actor": "subject"
+        }
+      },
+      "searchFields": [
+        "title"
+      ],
+      "fields": {
+        "title": {
+          "label": "Title",
+          "type": "text",
+          "required": true
+        },
+        "assignee": {
+          "label": "Assignee subject",
+          "type": "text"
+        },
+        "project": {
+          "label": "Project",
+          "type": "reference",
+          "targetType": "project",
+          "eligibleStates": [
+            "open"
+          ],
+          "onTargetDelete": "preserve"
+        },
+        "resolution": {
+          "label": "Resolution",
+          "type": "text",
+          "readRoles": [
+            "editor",
+            "closer",
+            "receiver"
+          ],
+          "editStates": [
+            "todo",
+            "inProgress",
+            "inReview"
+          ]
+        }
+      },
+      "workflow": {
+        "initialState": "todo",
+        "states": {
+          "todo": "To Do",
+          "inProgress": "In Progress",
+          "inReview": "In Review",
+          "done": "Done"
+        },
+        "transitions": {
+          "start": {
+            "label": "Start",
+            "from": "todo",
+            "to": "inProgress"
+          },
+          "review": {
+            "label": "Request review",
+            "from": "inProgress",
+            "to": "inReview"
+          },
+          "resume": {
+            "label": "Resume",
+            "from": "inReview",
+            "to": "inProgress"
+          },
+          "close": {
+            "label": "Close",
+            "from": "inProgress",
+            "to": "done",
+            "requiredFields": [
+              "resolution"
+            ],
+            "checks": [
+              "issue-review"
+            ],
+            "notifications": [
+              "issue-reporting"
+            ]
+          }
+        }
+      }
+    }
+  },
+  "roles": {
+    "assignee": {
+      "documents": {
+        "issue": {
+          "readWhen": [
+            {
+              "condition": "assigned"
+            }
+          ]
+        }
+      }
+    },
+    "author": {
+      "documents": {
+        "issue": {
+          "readWhen": [
+            {
+              "creator": true
+            }
+          ]
+        }
+      }
+    },
+    "exporter": {
+      "documents": {
+        "issue": {
+          "actions": [
+            "export"
+          ]
+        }
+      }
+    },
+    "admin": {
+      "workspaceActions": [
+        "manageRoles",
+        "assignRoles",
+        "readDefinition",
+        "editDefinition",
+        "applyMigration",
+        "manageDestinations"
+      ]
+    },
+    "reviewer": {
+      "workspaceActions": [
+        "readDefinition"
+      ]
+    },
+    "destinationManager": {
+      "workspaceActions": [
+        "manageDestinations"
+      ]
+    },
+    "deliveryReader": {
+      "workspaceActions": [
+        "readDeliveries"
+      ]
+    },
+    "deliveryRetrier": {
+      "workspaceActions": [
+        "retryDeliveries"
+      ]
+    },
+    "deliverySkipper": {
+      "workspaceActions": [
+        "skipDeliveries"
+      ]
+    },
+    "purgeRequester": {
+      "workspaceActions": [
+        "requestFieldPurge"
+      ]
+    },
+    "purgeExecutor": {
+      "workspaceActions": [
+        "executeFieldPurge"
+      ]
+    },
+    "workspaceAuditor": {
+      "workspaceActions": [
+        "readWorkspaceHistory"
+      ]
+    },
+    "editor": {
+      "documents": {
+        "issue": {
+          "actions": [
+            "create",
+            "read",
+            "edit",
+            "readHistory",
+            "cancelTransition",
+            "archive"
+          ],
+          "transitions": [
+            "start",
+            "review",
+            "resume",
+            "close"
+          ]
+        },
+        "project": {
+          "actions": [
+            "create",
+            "read",
+            "edit",
+            "readHistory",
+            "archive"
+          ],
+          "transitions": [
+            "close",
+            "reopen"
+          ]
+        }
+      }
+    },
+    "redactor": {
+      "documents": {
+        "issue": {
+          "actions": [
+            "redactArchived"
+          ]
+        }
+      }
+    },
+    "deleter": {
+      "documents": {
+        "project": {
+          "actions": [
+            "deleteArchived"
+          ]
+        }
+      }
+    },
+    "restorer": {
+      "documents": {
+        "issue": {
+          "actions": [
+            "read",
+            "readHistory",
+            "restore"
+          ]
+        }
+      }
+    },
+    "closer": {
+      "documents": {
+        "issue": {
+          "actions": [
+            "read"
+          ],
+          "transitions": [
+            "close"
+          ]
+        }
+      }
+    },
+    "receiver": {
+      "documents": {
+        "issue": {
+          "actions": [
+            "read",
+            "readHistory"
+          ]
+        }
+      }
+    }
+  },
+  "claimMappings": [
+    {
+      "claim": "groups",
+      "value": "issue-admins",
+      "role": "admin"
+    },
+    {
+      "claim": "groups",
+      "value": "issue-reviewers",
+      "role": "reviewer"
+    },
+    {
+      "claim": "groups",
+      "value": "issue-destination-managers",
+      "role": "destinationManager"
+    },
+    {
+      "claim": "groups",
+      "value": "issue-delivery-readers",
+      "role": "deliveryReader"
+    },
+    {
+      "claim": "groups",
+      "value": "issue-delivery-retriers",
+      "role": "deliveryRetrier"
+    },
+    {
+      "claim": "groups",
+      "value": "issue-delivery-skippers",
+      "role": "deliverySkipper"
+    },
+    {
+      "claim": "groups",
+      "value": "issue-purge-requesters",
+      "role": "purgeRequester"
+    },
+    {
+      "claim": "groups",
+      "value": "issue-purge-executors",
+      "role": "purgeExecutor"
+    },
+    {
+      "claim": "groups",
+      "value": "issue-audit-readers",
+      "role": "workspaceAuditor"
+    },
+    {
+      "claim": "groups",
+      "value": "issue-editors",
+      "role": "editor"
+    },
+    {
+      "claim": "groups",
+      "value": "issue-redactors",
+      "role": "redactor"
+    },
+    {
+      "claim": "groups",
+      "value": "issue-deleters",
+      "role": "deleter"
+    },
+    {
+      "claim": "groups",
+      "value": "issue-restorers",
+      "role": "restorer"
+    },
+    {
+      "claim": "groups",
+      "value": "issue-closers",
+      "role": "closer"
+    },
+    {
+      "claim": "groups",
+      "value": "issue-services",
+      "role": "receiver"
+    },
+    {
+      "claim": "groups",
+      "value": "issue-assignees",
+      "role": "assignee"
+    },
+    {
+      "claim": "groups",
+      "value": "issue-authors",
+      "role": "author"
+    },
+    {
+      "claim": "groups",
+      "value": "issue-exporters",
+      "role": "exporter"
+    }
+  ]
+}

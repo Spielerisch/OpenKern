@@ -1,0 +1,311 @@
+@using System.Net
+@using OpenKern.Client.Components.DocumentsAndRelationships.Documents.Components
+@using OpenKern.Client.Components.DocumentsAndRelationships.Documents.DataAccess
+@using OpenKern.Components.AccessAndAdministrativeHistory.Authorization.Contracts
+@using OpenKern.Components.DocumentsAndRelationships.DocumentValidation.Contracts
+@using OpenKern.Components.WorkspacesAndDefinitions.DefinitionExchange.Contracts
+@inject InitialProposalClient Api
+
+@if (blockers.Length > 0 || _fields.Count > 0 || Preview.Backfills.Count > 0)
+{
+    <section class="setup-panel">
+        @if (blockers.Length > 0)
+        {
+            <h3>@UiText.Get("Blocking fields")</h3>
+            <ul class="setup-items">
+                @foreach (var blocker in blockers)
+                {
+                    <li><strong>@blocker.Label</strong> · @UiText.Format("Visible records: {0}", blocker.Count)
+                        @if (blocker.EditPermissionRequired)
+                        {
+                            <span>@UiText.Get("Your account needs edit access to this field on the affected records.")</span>
+                        }
+                        else if (CanEdit && blocker.Index >= 0)
+                        {
+                            <button type="button" class="setup-text" disabled="@(_dirty || _busy || _stale)"
+                                    @onclick="() => ChooseField(blocker.Index)">@UiText.Get("Edit backfill")</button>
+                        }
+                    </li>
+                }
+            </ul>
+        }
+        @if (_fields.Count > 0 || Preview.Backfills.Count > 0)
+        {
+            <h3>@UiText.Get("Fill missing values")</h3>
+            <p>@UiText.Get("Choose a value or copy a field from each active record. Activation fills the missing values.")</p>
+        }
+        @if (Preview.Backfills.Count > 0)
+        {
+            <ul class="setup-items">
+                @foreach (var fill in Preview.Backfills)
+                {
+                    var count = Preview.Diagnostics.Count(d => d.Code == "field_backfilled" && d.TypeId == fill.TypeId && d.Field == fill.FieldId);
+                    <li>
+                        <strong>@FieldLabel(fill)</strong><span>@SavedValue(fill)</span>
+                        <small>@UiText.Format("Visible records to fill: {0}", count)</small>
+                        @if (CanEdit)
+                        {
+                            <button class="setup-text" disabled="@(_busy || _dirty || _stale)" @onclick="() => Remove(fill)">@UiText.Get("Remove")</button>
+                        }
+                    </li>
+                }
+            </ul>
+        }
+        @if (CanEdit && Current is { } choice)
+        {
+            <div class="setup-form">
+                <label>@UiText.Get("Field")
+                    <select @bind="_index" @bind:after="Select" disabled="@(_dirty || _busy)">
+                        @for (var index = 0; index < _fields.Count; index++)
+                        {
+                            <option value="@index">@_fields[index].Label</option>
+                        }
+                    </select>
+                </label>
+                @if (Sources.Any())
+                {
+                    <label>@UiText.Get("Fill with")
+                        <select @bind="_mode" @bind:after="ModeChanged" disabled="@_busy">
+                            <option value="fixed">@UiText.Get("Fixed value")</option>
+                            <option value="copy">@UiText.Get("Copy from another field")</option>
+                        </select>
+                    </label>
+                }
+                @if (_mode == "copy")
+                {
+                    <label>@UiText.Get("Source field")
+                        <select @bind="_source" @bind:after="MarkDirty" disabled="@_busy">
+                            <option value="">@UiText.Get("Choose a field")</option>
+                            @foreach (var (id, source) in Sources)
+                            {
+                                <option value="@id">@source.Label (@id)</option>
+                            }
+                        </select>
+                    </label>
+                }
+                else
+                {
+                    <label>@UiText.Get("Backfill value")
+                        @if (choice.Field.Type == "boolean")
+                        {
+                            <select value="@_text" @onchange="e => Input(e.Value?.ToString())" disabled="@_busy">
+                                <option value="">@UiText.Get("Choose a value")</option>
+                                <option value="true">@UiText.Get("True")</option>
+                                <option value="false">@UiText.Get("False")</option>
+                            </select>
+                        }
+                        else if (choice.Input.SubjectChoices is not null)
+                        {
+                            <SubjectInput Id="backfill-subject" Field="choice.Input" Value="@_text" ValueChanged="Input" Disabled="_busy"/>
+                        }
+                        else if (choice.Field.Type == "reference")
+                        {
+                            @if (choice.Field.EligibleStates.Count > 0 && choice.Input.EligibleStates.Count == 0)
+                            {
+                                <span>@UiText.Get("No available records.")</span>
+                            }
+                            else
+                            {
+                                <ReferenceInput @key="choice" WorkspaceId="WorkspaceId" Field="choice.Input"
+                                            Value="@_text" ValueChanged="Input" Disabled="_busy"/>
+                            }
+                        }
+                        else
+                        {
+                            <input type="@(choice.Field.Type == "quantity" ? "number" : choice.Field.Type == "date" ? "date" : "text")"
+                                   step="any" value="@_text" @oninput="e => Input(e.Value?.ToString())" disabled="@_busy"/>
+                        }
+                    </label>
+                }
+                <BbButton Disabled="@(!_dirty || _busy || _stale || (_mode == "copy" && _source.Length == 0))" OnClick="Save">@UiText.Get("Preview backfill")</BbButton>
+                @if (_dirty)
+                {
+                    <button class="setup-text" disabled="@_busy" @onclick="Discard">@UiText.Get("Discard changes")</button>
+                }
+            </div>
+        }
+        @if (_error is not null)
+        {
+            <p role="alert">@_error</p>
+        }
+        @if (_stale)
+        {
+            <button class="setup-text" @onclick="Changed">@UiText.Get("Reload current revision")</button>
+        }
+    </section>
+}
+
+@code {
+    [Parameter, EditorRequired] public JsonObject Active { get; set; } = null!;
+    [Parameter, EditorRequired] public ProposalPreview Preview { get; set; } = null!;
+    [Parameter] public Guid WorkspaceId { get; set; }
+    [Parameter] public bool CanEdit { get; set; }
+    [Parameter] public EventCallback Changed { get; set; }
+    [Parameter] public EventCallback<bool> Editing { get; set; }
+    [Parameter] public CancellationToken Lifetime { get; set; }
+
+    private sealed record Choice(string TypeId, string FieldId, FieldDefinition Field, string Label, ReadableField Input,
+        IReadOnlyDictionary<string, FieldDefinition> LiveFields);
+    private sealed record BlockingField(string Label, int Index, int Count, bool EditPermissionRequired);
+    private BlockingField[] blockers = [];
+    private IEnumerable<KeyValuePair<string, FieldDefinition>> Sources => Current is { } choice
+        ? choice.LiveFields.Where(f => f.Key != choice.FieldId && FieldBackfill.Compatible(f.Value, choice.Field)) : [];
+    private string _mode = "fixed", _source = "";
+    private readonly List<Choice> _fields = [];
+    private int _index;
+    private Choice? Current => _fields.ElementAtOrDefault(_index);
+    private string _text = "";
+    private bool _dirty, _busy, _stale;
+    private string? _error;
+
+    protected override void OnInitialized()
+    {
+        var definition = Preview.Definition.Deserialize(DraftJson.Default.WorkspaceDefinition)!;
+        var live = Active.Deserialize(DraftJson.Default.WorkspaceDefinition)!;
+        foreach (var (typeId, type) in definition.DocumentTypes)
+        {
+            if (!live.DocumentTypes.TryGetValue(typeId, out var activeType)) continue;
+            foreach (var (id, field) in type.Fields)
+            {
+                if (!FieldBackfill.CanTarget(activeType.Fields.GetValueOrDefault(id), field)) continue;
+                var people = Preview.BackfillPeople.FirstOrDefault(p => p.TypeId == typeId && p.FieldId == id);
+                var input = new ReadableField(id, field.Label, field.Type, field.Multiple, field.TargetType)
+                    { SubjectChoices = people?.Choices, EligibleStates = FieldBackfill.EligibleLiveTargetStates(field, Preview.Mappings) };
+                _fields.Add(new Choice(typeId, id, field, $"{type.Label} · {field.Label}", input, activeType.Fields));
+            }
+        }
+        blockers = Preview.Diagnostics.Where(d => d.Code != "field_backfilled" || (!Preview.Ready && d.EditPermissionRequired))
+            .SelectMany(d => (d.BlockingFields ?? (d.Field is { } field ? [field] : Array.Empty<string>()))
+                .Select(fieldId => (d.TypeId, Field: fieldId, d.DocumentId, d.EditPermissionRequired)))
+            .GroupBy(d => (d.TypeId, d.Field)).Select(group =>
+            {
+                var (typeId, fieldId) = group.Key;
+                var type = definition.DocumentTypes[typeId];
+                var index = _fields.FindIndex(f => f.TypeId == typeId && f.FieldId == fieldId);
+                return new BlockingField($"{type.Label} · {type.Fields[fieldId].Label}", index,
+                    group.DistinctBy(d => d.DocumentId).Count(), group.Any(d => d.EditPermissionRequired));
+            }).ToArray();
+        ChooseField(blockers.FirstOrDefault(b => b.Index >= 0)?.Index ?? 0);
+    }
+
+    private string FieldLabel(FieldBackfill fill) =>
+        _fields.FirstOrDefault(c => c.TypeId == fill.TypeId && c.FieldId == fill.FieldId)?.Label ?? $"{fill.TypeId} · {fill.FieldId}";
+
+    private string SavedValue(FieldBackfill fill)
+    {
+        var choice = _fields.FirstOrDefault(c => c.TypeId == fill.TypeId && c.FieldId == fill.FieldId);
+        if (fill.SourceFieldId is { } source)
+            return UiText.Format("Copy from {0}", choice?.LiveFields.GetValueOrDefault(source)?.Label ?? source);
+        if (fill.Value.ValueKind == JsonValueKind.Null) return UiText.Get("Restricted");
+        return choice?.Input.SubjectChoices?.GetValueOrDefault(fill.Value.ToString()) ?? fill.Value.ToString();
+    }
+
+    private void ChooseField(int index)
+    {
+        _index = index;
+        Select();
+    }
+
+    private Task ModeChanged()
+    {
+        if (_mode == "copy" && _source.Length == 0 && Sources.Take(2).ToArray() is [var only]) _source = only.Key;
+        return MarkDirty();
+    }
+
+    private void Select()
+    {
+        _error = null;
+        var fill = Preview.Backfills.FirstOrDefault(b => b.TypeId == Current?.TypeId && b.FieldId == Current?.FieldId);
+        _source = fill?.SourceFieldId ?? "";
+        _mode = _source.Length == 0 ? "fixed" : "copy";
+        _text = fill?.Value.ValueKind switch
+        {
+            JsonValueKind.Array => string.Join(',', fill.Value.EnumerateArray().Select(v => v.GetString())),
+            JsonValueKind.True => "true",
+            JsonValueKind.False => "false",
+            _ => fill?.Value.ToString() ?? ""
+        };
+    }
+
+    private Task Input(string? value)
+    {
+        _text = value ?? "";
+        return MarkDirty();
+    }
+
+    private async Task MarkDirty()
+    {
+        _dirty = true;
+        await Editing.InvokeAsync(true);
+    }
+
+    private async Task Discard()
+    {
+        Select();
+        _dirty = false;
+        await Editing.InvokeAsync(false);
+    }
+
+    private Task Remove(FieldBackfill fill) =>
+        Submit(fill with { SourceFieldId = null, Value = JsonSerializer.SerializeToElement(null, DocumentJson.Default.String!) });
+
+    private async Task Save()
+    {
+        if (Current is not { } choice) return;
+        if (_mode == "copy")
+        {
+            if (Sources.Any(s => s.Key == _source))
+                await Submit(new FieldBackfill(choice.TypeId, choice.FieldId) { SourceFieldId = _source });
+            return;
+        }
+        try
+        {
+            JsonElement value;
+            if (choice.Field.Type is "quantity" or "boolean")
+            {
+                using var parsed = JsonDocument.Parse(_text);
+                value = parsed.RootElement.Clone();
+            }
+            else if (choice.Field.Multiple)
+                value = JsonSerializer.SerializeToElement(_text.Split(',', StringSplitOptions.RemoveEmptyEntries), DocumentJson.Default.StringArray);
+            else
+                value = JsonSerializer.SerializeToElement(_text, DocumentJson.Default.String);
+            if (!FieldValues.TryNormalize(choice.FieldId, choice.Field, value, out var normalized, out _) ||
+                !FieldValues.HasRequiredValue(choice.Field, normalized))
+                throw new JsonException();
+            await Submit(new FieldBackfill(choice.TypeId, choice.FieldId, normalized));
+        }
+        catch (JsonException)
+        {
+            _error = UiText.Format("Enter a valid value for {0}.", choice.Field.Label);
+        }
+    }
+
+    private async Task Submit(FieldBackfill fill)
+    {
+        if (_busy || _stale) return;
+        _busy = true;
+        _error = null;
+        await Editing.InvokeAsync(true);
+        try
+        {
+            await Api.BackfillAsync(WorkspaceId, Preview, fill, Lifetime);
+            await Changed.InvokeAsync();
+        }
+        catch (HttpRequestException ex)
+        {
+            _stale = ex.StatusCode == HttpStatusCode.PreconditionFailed;
+            _error = ex.Message;
+        }
+        catch (DraftValidationException ex)
+        {
+            _error = string.Join(" ", ex.Issues.Select(i => i.Message));
+        }
+        catch (OperationCanceledException) when (Lifetime.IsCancellationRequested) { }
+        finally
+        {
+            _busy = false;
+            if (!Lifetime.IsCancellationRequested) await Editing.InvokeAsync(_dirty || _stale);
+        }
+    }
+}

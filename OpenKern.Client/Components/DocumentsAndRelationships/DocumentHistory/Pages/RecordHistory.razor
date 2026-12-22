@@ -1,0 +1,160 @@
+@page "/workspaces/{WorkspaceId:guid}/records/{RecordId:guid}/history"
+@page "/workspaces/{WorkspaceId:guid}/records/{RecordId:guid}/history/{Revision:long}"
+@layout WorkspaceLayout
+@inject DocumentWorkspaceClient Documents
+@inject NavigationManager Navigation
+@using OpenKern.Client.Components.DocumentsAndRelationships.Documents.Components
+@using OpenKern.Components.DocumentsAndRelationships.Documents.Contracts
+@using System.Globalization
+@using System.Net
+@using System.Text.Json
+@using OpenKern.Client.Components.DocumentsAndRelationships.DocumentHistory.Components
+@using OpenKern.Client.Components.DocumentsAndRelationships.Documents.DataAccess
+@using OpenKern.Components.DocumentsAndRelationships.DocumentHistory.Contracts
+@implements IDisposable
+
+<PageTitle>@(_page?.RecordLabel ?? Heading) · @UiText.Get("Revision history") · OpenKern</PageTitle>
+<SectionContent SectionName="page-context">
+    <nav class="crumb-bar" aria-label='@UiText.Get("Breadcrumb")'>
+        <a href="@RecordUrl">@UiText.Get("Back to document")</a><span aria-hidden="true">/</span>
+        @if (Revision.HasValue)
+        {
+            <a href="@HistoryUrl(null, Before)">@UiText.Get("Revision history")</a>
+        }
+        else
+        {
+            <strong>@UiText.Get("Revision history")</strong>
+        }
+    </nav>
+</SectionContent>
+<main class="board-main setup-main revision-history">
+    @if (_record is { } record && _page is not null)
+    {
+        <RecordHeader Record="record" History="true" DetailsUrl="@DetailsUrl" HistoryUrl="@HistoryUrl(null, null)">
+            <Actions>
+                @if (record.HasEditableFields)
+                {
+                    <a class="studio-primary" href="@Navigation.GetUriWithQueryParameters(DetailsUrl, new Dictionary<string, object?> { ["action"] = "edit" })"><LucideIcon Name="pencil" Size="15"/>@UiText.Format("Edit {0}", record.TypeLabel ?? UiText.Get("Document"))</a>
+                }
+                @if (record.Capabilities is { CanArchive: true } or { CanRestore: true })
+                {
+                    <ArchiveActions @key="(WorkspaceId, RecordId, record.Revision)" WorkspaceId="WorkspaceId" Record="record" Identifier="@_page.RecordLabel" OnRefresh="RefreshAfterCommandAsync"/>
+                }
+            </Actions>
+        </RecordHeader>
+    }
+    else { <h1 tabindex="-1">@(_page?.RecordLabel ?? Heading)</h1> }
+    @if (_notice is not null) { <StatusNotice Confirmed='@(_notice is "Document restored." or "Document archived.")'>@UiText.Get(_notice)</StatusNotice> }
+    @if (_error is not null)
+    {
+        <p role="alert">@UiText.Get(_error)</p>
+        <button class="studio-secondary" @onclick="LoadAsync">@UiText.Get("Try again")</button>
+    }
+    else if (_page is null)
+    {
+        <LoadingStatus/>
+    }
+    else
+    {
+        @if (Revision.HasValue) { <h2>@UiText.Get("Revision snapshot")</h2> }
+        @if (_page.Revisions.Count == 0)
+        {
+            <p>@UiText.Get("No visible revisions.")</p>
+        }
+
+        @foreach (var entry in _page.Revisions)
+        {
+            <RevisionEntry @key="entry.Revision" WorkspaceId="WorkspaceId" Page="_page" Entry="entry"
+                           Exact="Revision.HasValue"
+                           SnapshotUrl="@HistoryUrl(entry.Revision, Before)"/>
+        }
+
+        @if (!Revision.HasValue && (Before.HasValue || _page.NextBefore.HasValue))
+        {
+            <nav class="reference-pages" aria-label='@UiText.Get("Revision history")'>
+                @if (Before.HasValue)
+                {
+                    <a class="record-link" href="@HistoryUrl(null, null)">@UiText.Get("Latest revisions")</a>
+                }
+                @if (_page.NextBefore is { } older)
+                {
+                    <a class="record-link" href="@HistoryUrl(null, older)">@UiText.Get("Older revisions")</a>
+                }
+            </nav>
+        }
+    }
+</main>
+
+@code {
+    [Parameter] public Guid WorkspaceId { get; set; }
+    [Parameter] public Guid RecordId { get; set; }
+    [Parameter] public long? Revision { get; set; }
+    [SupplyParameterFromQuery] public long? Before { get; set; }
+    [SupplyParameterFromQuery] public string? Origin { get; set; }
+    [SupplyParameterFromQuery] public string? Board { get; set; }
+    private DocumentHistoryPage? _page;
+    private DocumentView? _record;
+    private string? _notice, _error;
+    private string DetailsUrl => Board?.StartsWith('?') == true ? Root + "?source=" + Uri.EscapeDataString(Board) : RecordUrl;
+
+    private async Task RefreshAfterCommandAsync(string message)
+    {
+        _notice = message;
+        await LoadAsync();
+    }
+    private CancellationTokenSource? _load;
+    private string Root => $"workspaces/{WorkspaceId:D}/records/{RecordId:D}";
+    private string RecordUrl => Board?.StartsWith('?') == true ? $"workspaces/{WorkspaceId:D}" + Board : Root + (Origin?.StartsWith('?') == true ? Origin : "");
+    private string Heading => Revision.HasValue ? UiText.Get("Revision snapshot") : UiText.Get("Revision history");
+
+    private string HistoryUrl(long? revision, long? before)
+    {
+        return Navigation.GetUriWithQueryParameters(
+            Root + "/history" + (revision.HasValue ? "/" + revision.Value.ToString(CultureInfo.InvariantCulture) : ""),
+            new Dictionary<string, object?> { ["before"] = before, ["origin"] = Origin, ["board"] = Board });
+    }
+
+    protected override Task OnParametersSetAsync()
+    {
+        _notice = null;
+        return LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        _load?.Cancel();
+        _load?.Dispose();
+        _load = new CancellationTokenSource();
+        var ct = _load.Token;
+        _page = null;
+        _record = null;
+        _error = null;
+        try
+        {
+            var page = await Documents.HistoryAsync(WorkspaceId, RecordId, Revision.HasValue ? null : Before, Revision, ct);
+            ct.ThrowIfCancellationRequested();
+            var record = await Documents.OpenAsync(WorkspaceId, RecordId, ct);
+            ct.ThrowIfCancellationRequested();
+            _page = page;
+            _record = record;
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+        }
+        catch (HttpRequestException ex) when (ex.StatusCode is HttpStatusCode.Forbidden or HttpStatusCode.NotFound)
+        {
+            if (!ct.IsCancellationRequested) _error = "This revision history is unavailable.";
+        }
+        catch (Exception ex) when (ex is HttpRequestException or JsonException or OperationCanceledException)
+        {
+            if (!ct.IsCancellationRequested) _error = "Couldn’t load revision history.";
+        }
+    }
+
+    public void Dispose()
+    {
+        _load?.Cancel();
+        _load?.Dispose();
+    }
+
+}

@@ -1,0 +1,11 @@
+<details class="action-menu">
+    <summary class="toolbar-button icon-button" aria-label="@Label" title="@Label">
+        <StateIcon Resting="ellipsis" Active="x"/>
+    </summary>
+    <div class="action-menu-items">@ChildContent</div>
+</details>
+
+@code {
+    [Parameter, EditorRequired] public string Label { get; set; } = "";
+    [Parameter, EditorRequired] public RenderFragment ChildContent { get; set; } = null!;
+}

@@ -1,0 +1,59 @@
+@using System.Text.Json
+@using OpenKern.Components.DocumentsAndRelationships.DocumentHistory.Contracts
+@if (Value is null || Value.Value.ValueKind is JsonValueKind.Null or JsonValueKind.Undefined)
+{
+    <span class="history-unset">@UiText.Get("Not set")</span>
+}
+else if (Page.ReferenceFields.Contains(Field))
+{
+    var value = Value.Value;
+    var items = value.ValueKind == JsonValueKind.Array ? value.EnumerateArray().ToArray() : [value];
+    @if (items.Length == 0)
+    {
+        <span class="history-unset">@UiText.Get("None")</span>
+    }
+
+    @foreach (var item in items)
+    {
+        if (item.ValueKind != JsonValueKind.String || !item.TryGetGuid(out var id)) continue;
+        <span class="revision-reference">
+            @if (Deleted?.Contains(id) == true)
+            {
+                @UiText.Get("Deleted")
+                <span>· @id</span>
+            }
+            else if (Restricted?.Contains(id) == true)
+            {
+                @UiText.Get("Restricted")
+                <span>· @id</span>
+            }
+            else if (Page.ReferenceLabels.TryGetValue(id, out var label))
+            {
+                <a class="record-link" href="@($"workspaces/{WorkspaceId:D}/records/{id:D}")" title="@id">@label</a>
+            }
+            else
+            {
+                @id
+            }
+        </span>
+    }
+}
+else
+{
+    var value = Value.Value;
+    <span class="revision-scalar">@(value.ValueKind switch
+        {
+            JsonValueKind.True => UiText.Get("Yes"), JsonValueKind.False => UiText.Get("No"),
+            JsonValueKind.String => value.GetString() is { Length: > 0 } s ? s : UiText.Get("Empty text"),
+            _ => value.GetRawText()
+        })</span>
+}
+
+@code {
+    [Parameter] public Guid WorkspaceId { get; set; }
+    [Parameter][EditorRequired] public DocumentHistoryPage Page { get; set; } = null!;
+    [Parameter][EditorRequired] public string Field { get; set; } = "";
+    [Parameter] public JsonElement? Value { get; set; }
+    [Parameter] public Guid[]? Restricted { get; set; }
+    [Parameter] public Guid[]? Deleted { get; set; }
+}

@@ -1,0 +1,23 @@
+@using OpenKern.Components.AccessAndAdministrativeHistory.Authorization.Contracts
+
+<BbCombobox TValue="string" TriggerId="@Id" AriaLabel="@Field.Label" Value="@Value"
+            ValueChanged="subject => ValueChanged.InvokeAsync(subject ?? string.Empty)"
+            SelectedItemText="@(Field.SubjectChoices!.GetValueOrDefault(Value, Value))" Required="@Required" Disabled="@Disabled" MatchTriggerWidth="true"
+            Placeholder='@UiText.Get("Choose a person")' SearchPlaceholder='@UiText.Get("Search people")'
+            EmptyMessage='@UiText.Get("No matching people.")'>
+    @foreach (var person in Field.SubjectChoices!.OrderBy(p => p.Value, StringComparer.CurrentCultureIgnoreCase))
+    {
+        <BbComboboxItem TValue="string" Value="@person.Key" Text="@person.Value" @key="person.Key">
+            @person.Value
+        </BbComboboxItem>
+    }
+</BbCombobox>
+
+@code {
+    [Parameter, EditorRequired] public ReadableField Field { get; set; } = null!;
+    [Parameter, EditorRequired] public string Id { get; set; } = "";
+    [Parameter] public string Value { get; set; } = "";
+    [Parameter] public EventCallback<string> ValueChanged { get; set; }
+    [Parameter] public bool Required { get; set; }
+    [Parameter] public bool Disabled { get; set; }
+}

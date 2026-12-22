@@ -1,0 +1,248 @@
+<div class="collection-toolbar">
+    <div class="collection-tools">
+        <button class="toolbar-button" @onclick='() => OnCustomize.InvokeAsync("Filters")' title="@FilterSummary">
+            <LucideIcon Name="list-filter" Size="15"/>@UiText.Get("Filters")
+            @if (FilterSummary.Length > 0) { <span class="toolbar-value">@FilterSummary</span> }
+        </button>
+        <button class="toolbar-button" @onclick='() => OnCustomize.InvokeAsync("Sort by")'>
+            <LucideIcon Name="arrow-down-up" Size="15"/>@UiText.Get("Sort by")
+            <span class="toolbar-value">@Presentation.SortLabel <span aria-label='@UiText.Get(Presentation.Sort.Direction == "desc" ? "Descending" : "Ascending")'>@(Presentation.Sort.Direction == "desc" ? "↓" : "↑")</span></span>
+        </button>
+        @ViewControls
+    </div>
+        @if (Presentation.Lanes.Count > 0)
+        {
+            <nav class="layout-switch" aria-label='@UiText.Get("View layout")'>
+                <a href="@BoardUrl" @onclick='() => OnLayoutSelected.InvokeAsync("board")'
+                   aria-current="@(!IsTable ? "true" : null)"><span aria-hidden="true"
+                                                                                     style="color:@BoardDisplay.Color(LayoutLook("board"))"><AppearanceGlyph
+                            Appearance="@(LayoutLook("board"))" Fallback="@("◫")"/></span> @UiText.Get("Board")</a>
+                <a href="@TableUrl" @onclick='() => OnLayoutSelected.InvokeAsync("table")'
+                   aria-current="@(IsTable ? "true" : null)"><span aria-hidden="true"
+                                                                                    style="color:@BoardDisplay.Color(LayoutLook("table"))"><AppearanceGlyph
+                            Appearance="@(LayoutLook("table"))" Fallback="@("▤")"/></span> @UiText.Get("Table")</a>
+            </nav>
+        }
+</div>
+<span class="sr-only">@Summary</span>
+@if (IsTable)
+{
+    var showNumber = Presentation.Lanes.Count > 0 || Result.Items.Any(row => row.Number is not null) || Presentation.Columns.Count == 0;
+    var title = Presentation.Card.GetValueOrDefault("title");
+    var columns = Presentation.Columns.Where(f => !showNumber || f.FieldId != title?.FieldId).ToArray();
+    var lanes = Presentation.Lanes.Select((lane, index) => (lane, style: BoardDisplay.Lane(lane.Appearance, index))).ToDictionary(p => p.lane.StateId);
+    <div class="result-table">
+        <table aria-label="@Presentation.Label">
+            <thead>
+            <tr>
+                @if (showNumber)
+                {
+                    <th scope="col">@(title is null ? UiText.Get("Number") : Presentation.TypeLabel)</th>
+                }
+                @foreach (var field in columns)
+                {
+                    <th scope="col" class="@(field.Type == "quantity" ? "numeric" : null)">@field.Label</th>
+                }
+                @if (lanes.Count > 0)
+                {
+                    <th scope="col">@UiText.Get("State")</th>
+                }
+            </tr>
+            </thead>
+            <tbody>
+            @foreach (var row in Result.Items)
+            {
+                var cells = columns.Select(field => (Field: field, Text: row.Fields.TryGetProperty(field.FieldId, out var value)
+                    ? BoardDisplay.FieldValue(value, field, Presentation, row)
+                    : null)).ToArray();
+                var linkField = cells.FirstOrDefault(c => c.Field.FieldId == title?.FieldId && !string.IsNullOrWhiteSpace(c.Text)).Field ??
+                                cells.FirstOrDefault(c => !string.IsNullOrWhiteSpace(c.Text)).Field ?? columns.FirstOrDefault();
+                <tr @key="row.DocumentId">
+                    @if (showNumber)
+                    {
+                        var name = BoardDisplay.CardValue(row, Presentation, "title");
+                        if (name is null && title is not null && row.Fields.TryGetProperty(title.FieldId, out var value))
+                            name = BoardDisplay.FieldValue(value, title, Presentation, row);
+                        <td><a class="record-identity" id="@($"issue-{row.DocumentId:D}")"
+                               href="@DetailUrl(row.DocumentId)" aria-haspopup="@(RecordLink is null ? "dialog" : null)">
+                                @if (row.Number is not null)
+                                {
+                                    <span class="record-number">@row.Number</span>
+                                }
+                                @if (!string.IsNullOrWhiteSpace(name))
+                                {
+                                    <span>@name</span>
+                                }
+                                else if (row.Number is null)
+                                {
+                                    @row.DocumentId
+                                }
+                            </a></td>
+                    }
+                    @foreach (var cell in cells)
+                    {
+                        <td class="@(cell.Field.Type == "quantity" ? "numeric" : null)">
+                            @if (!showNumber && cell.Field == linkField)
+                            {
+                                <a id="@($"issue-{row.DocumentId:D}")" href="@DetailUrl(row.DocumentId)"
+                                   aria-haspopup="@(RecordLink is null ? "dialog" : null)">@(string.IsNullOrWhiteSpace(cell.Text) ? row.DocumentId.ToString("D") : cell.Text)</a>
+                            }
+                            else
+                            {
+                                @cell.Text
+                            }
+                        </td>
+                    }
+                    @if (lanes.Count > 0)
+                    {
+                        <td>
+                            @if (row.State is not null && lanes.TryGetValue(row.State, out var entry))
+                            {
+                                <span class="state-chip" style="--tone:@entry.style.Color"><span aria-hidden="true"><AppearanceGlyph
+                                            Appearance="entry.lane.Appearance"
+                                            Fallback="@entry.style.Symbol"/></span>@entry.lane.Label</span>
+                            }
+                            @if (row.Capabilities?.Pending == true)
+                            {
+                                <BbBadge Class="pending-badge">@UiText.Get("Check pending")</BbBadge>
+                            }
+                        </td>
+                    }
+                </tr>
+            }
+            </tbody>
+        </table>
+        @if (Result.Items.Count == 0)
+        {
+            <p class="directory-empty">@UiText.Get("No matching records on this page.")</p>
+        }
+    </div>
+}
+else
+{
+    var rows = Result.Items.ToLookup(row => row.State);
+    var dragged = _dragging.HasValue ? Result.Items.FirstOrDefault(r => r.DocumentId == _dragging) : null;
+    <div class="lanes">
+        @for (var i = 0; i < Presentation.Lanes.Count; i++)
+        {
+            var lane = Presentation.Lanes[i];
+            var style = BoardDisplay.Lane(lane.Appearance, i);
+            var acceptsDrop = dragged is not null && BoardDisplay.CanMoveTo(dragged, lane.StateId);
+            <section class="board-lane @(acceptsDrop ? "move-target" : null)" @key="lane.StateId"
+                     style="--tone:@style.Color" aria-label="@lane.Label"
+                     @ondragover:preventDefault="acceptsDrop" @ondrop:preventDefault="acceptsDrop"
+                     @ondrop="() => DropAsync(lane.StateId)">
+                <header class="lane-heading"><span class="lane-symbol" aria-hidden="true"><AppearanceGlyph
+                            Appearance="lane.Appearance" Fallback="@style.Symbol"/></span>
+                    <h2>@lane.Label</h2><span class="lane-count">@lane.Count</span></header>
+                @if (rows.Contains(lane.StateId))
+                {
+                    @foreach (var row in rows[lane.StateId])
+                    {
+                        var movable = Presentation.Lanes.Any(l => BoardDisplay.CanMoveTo(row, l.StateId));
+                        <div @key="row.DocumentId" draggable="@(movable ? "true" : "false")"
+                             @ondragstart="() => _dragging = movable ? row.DocumentId : null"
+                             @ondragend="() => _dragging = null">
+                            <IssueCard Row="row" Presentation="Presentation" Appearance="Result.Appearance"
+                                       DetailUrl="@DetailUrl(row.DocumentId)"
+                                       MoveUrl="@(movable ? MoveUrl(row.DocumentId, "") : null)"/>
+                        </div>
+                    }
+                }
+                else
+                {
+                    <div class="lane-empty"><span aria-hidden="true"><AppearanceGlyph Appearance="lane.Appearance"
+                                                                                      Fallback="@style.Symbol"/></span>
+                        @(lane.Count == 0 ? UiText.Format("No matching {0}", UiText.Get(RecordNoun(0))) : UiText.Get("No cards on this page"))
+                        @if (lane.Count == 0 && Excludes(lane))
+                        {
+                            <small>@UiText.Get("This view excludes this state.")</small>
+                        }
+                    </div>
+                }
+            </section>
+        }
+    </div>
+}
+
+@code {
+    [Parameter][EditorRequired] public ViewPage Result { get; set; } = null!;
+    [Parameter][EditorRequired] public ViewPresentation Presentation { get; set; } = null!;
+    [Parameter] public EventCallback<string> OnCustomize { get; set; }
+    private string FilterSummary => string.Join(Presentation.FilterMatch == "any" ? $" {UiText.Get("or")} " : " · ",
+        Presentation.Filters.Select(f => BoardDisplay.Filter(f, Presentation))
+            .Concat(Presentation.FilterGroups.Select(g => BoardDisplay.FilterGroup(g, Presentation))));
+    [Parameter] public RenderFragment? ViewControls { get; set; }
+    [Parameter] public bool IsTable { get; set; }
+    [Parameter] public EventCallback<string> OnLayoutSelected { get; set; }
+    [Parameter][EditorRequired] public string BoardUrl { get; set; } = "";
+    [Parameter][EditorRequired] public string TableUrl { get; set; } = "";
+    [Parameter] public IReadOnlyDictionary<Guid, Guid>? Receipts { get; set; }
+    [Parameter] public EventCallback<string> OnDropMove { get; set; }
+    [Parameter] public Func<Guid, string>? RecordLink { get; set; }
+    private Guid? _dragging;
+    private string MoveUrl(Guid id, string lane)
+    {
+        return $"{BoardUrl}&issue={id:D}&move={Uri.EscapeDataString(lane)}";
+    }
+
+    private Task DropAsync(string target)
+    {
+        var row = Result.Items.FirstOrDefault(r => r.DocumentId == _dragging);
+        _dragging = null;
+        return row is not null && BoardDisplay.CanMoveTo(row, target)
+            ? OnDropMove.InvokeAsync(MoveUrl(row.DocumentId, target))
+            : Task.CompletedTask;
+    }
+
+    private string DetailUrl(Guid id)
+    {
+        if (IsTable && RecordLink is not null) return RecordLink(id);
+        var url = $"{(IsTable ? TableUrl : BoardUrl)}&issue={id:D}";
+        return Receipts is not null && Receipts.TryGetValue(id, out var attempt) ? $"{url}&attempt={attempt:D}" : url;
+    }
+
+    private ElementAppearance? LayoutLook(string key)
+    {
+        return Result.Appearance?.Layouts.GetValueOrDefault(key);
+    }
+
+    private string RecordNoun(long count)
+    {
+        return Presentation.TypeLabel.Equals("Issue", StringComparison.OrdinalIgnoreCase)
+            ? count == 1 ? "issue" : "issues"
+            : count == 1
+                ? "record"
+                : "records";
+    }
+
+    private string Summary
+    {
+        get
+        {
+            var text = $"{Result.Total} {UiText.Get(RecordNoun(Result.Total))}";
+            if (Presentation.FilterMatch == "all" && Presentation.Card.TryGetValue("assignee", out var owner) &&
+                Presentation.Filters.Any(f => f.Field == owner.FieldId && f.Operator == "equals" && f.Actor == "subject"))
+                text += " " + UiText.Get("assigned to me");
+            if (Presentation.GroupCount is > 0 and var count && Presentation.Card.TryGetValue("group", out var group))
+            {
+                var label = group.Label.ToLowerInvariant();
+                text += label switch
+                {
+                    "project" or "warehouse" => " " + UiText.Format("across {0} {1}", count, UiText.Get(count == 1 ? label : label + "s")),
+                    _ => $" · {group.Label} ({count})"
+                };
+            }
+
+            return text + ".";
+        }
+    }
+
+    private bool Excludes(BoardLane lane)
+    {
+        return (Presentation.FilterMatch == "all" || (Presentation.Filters.Count == 1 && Presentation.FilterGroups.Count == 0)) &&
+               Presentation.Filters.Any(f => f.System == "state" && f.Operator == "notEquals" &&
+                                             f.Value is { ValueKind: JsonValueKind.String } value && value.GetString() == lane.StateId);
+    }
+
+}

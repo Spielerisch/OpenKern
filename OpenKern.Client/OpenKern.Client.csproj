@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk.BlazorWebAssembly">
+    <PropertyGroup>
+        <TargetFramework>net10.0</TargetFramework>
+        <Nullable>enable</Nullable>
+        <ImplicitUsings>enable</ImplicitUsings>
+        <OverrideHtmlAssetPlaceholders>true</OverrideHtmlAssetPlaceholders>
+    </PropertyGroup>
+    <ItemGroup>
+        <EmbeddedResource Include="Components/WorkspacesAndDefinitions/DefinitionProposals/Components/lucide-aliases.json" LogicalName="lucide-aliases.json"/>
+        <Content Include="../LICENSE;../THIRD-PARTY-NOTICES.txt" Link="wwwroot/%(Filename)%(Extension)" CopyToPublishDirectory="PreserveNewest"/>
+        <PackageReference Include="BlazorBlueprint.Icons.Lucide" Version="2.0.0"/>
+        <InternalsVisibleTo Include="OpenKern.Tests"/>
+        <ProjectReference Include="../OpenKern.Shared/OpenKern.Shared.csproj"/>
+        <PackageReference Include="BlazorBlueprint.Components" Version="4.2.0"/>
+        <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly" Version="10.0.16"/>
+        <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly.Authentication" Version="10.0.16"/>
+        <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly.DevServer" Version="10.0.16" PrivateAssets="all"/>
+    </ItemGroup>
+</Project>

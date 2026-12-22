@@ -1,0 +1,777 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Issues · OpenKern</title><link rel="stylesheet" href="filter-builder.css"><style>
+:root {
+  color-scheme: light;
+  --ink: #172e29;
+  --muted: #5e7069;
+  --line: #dce1db;
+  --canvas: #f7f8f4;
+  --rail: #17352f;
+  --mono: "IBM Plex Mono",ui-monospace,Menlo,monospace;
+  font: 15px/1.45 Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  color: var(--ink);
+  background: var(--canvas);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+}
+
+button, input, select {
+  font: inherit;
+  color: inherit;
+}
+
+button, summary, a, select {
+  touch-action: manipulation;
+}
+
+button, summary {
+  cursor: pointer;
+}
+
+button {
+  background: none;
+  border: 0;
+  padding: 0;
+  text-align: inherit;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+button:focus-visible, a:focus-visible, summary:focus-visible, input:focus-visible, select:focus-visible {
+  outline: 3px solid #6b9b48;
+  outline-offset: 3px;
+}
+
+button:hover, a:hover {
+  color: #38633e;
+}
+
+[hidden] {
+  display: none!important;
+}
+
+.icon {
+  width: 17px;
+  height: 17px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.sheet {
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+th {
+  background: #edf1e9;
+  font-size: 11px;
+  font-weight: 620;
+  letter-spacing: .1px;
+  color: #526357;
+}
+
+th, td {
+  padding: 9px 13px;
+  border-bottom: 1px solid #e8ebe5;
+}
+
+th:first-child, td:first-child {
+  padding-left: 17px;
+}
+
+td {
+  font-size: 14px;
+  height: 52px;
+}
+
+th button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+th .icon {
+  width: 12px;
+  height: 12px;
+}
+
+tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+tbody tr {
+  cursor: pointer;
+}
+
+tbody tr:hover {
+  background: #f5f8f1;
+}
+
+.issue-cell {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.issue-number {
+  color: #748177;
+  white-space: nowrap;
+  font: 10px var(--mono);
+}
+
+.issue-title {
+  font-size: 14px;
+  font-weight: 590;
+  letter-spacing: -.13px;
+}
+
+.state {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 8px;
+  border-radius: 5px;
+  font-size: 11px;
+  white-space: nowrap;
+  font-weight: 560;
+}
+
+.s0 {
+  color: #4d605b;
+  background: #edf1ee;
+}
+
+.s1 {
+  color: #305d7b;
+  background: #e9f1f7;
+}
+
+.s2 {
+  color: #6e527d;
+  background: #f2ecf6;
+}
+
+.state .icon {
+  width: 12px;
+  height: 12px;
+}
+
+.cell-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+
+.table-pending {
+  display: inline-flex;
+  color: #866827;
+  margin-left: 4px;
+  vertical-align: middle;
+}
+
+.table-pending .icon {
+  width: 13px;
+}
+
+.foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 11px;
+  color: var(--muted);
+  font: 10px var(--mono);
+}
+
+.empty {
+  text-align: center;
+  padding: 35px;
+  color: var(--muted);
+}
+
+dialog {
+  border: 1px solid var(--line);
+  padding: 26px;
+  width: min(410px,calc(100% - 24px));
+  border-radius: 12px;
+  color: var(--ink);
+  box-shadow: 0 20px 70px #112c2722;
+}
+
+dialog::backdrop {
+  background: #132a244a;
+}
+
+dialog h2 {
+  line-height: 1.15;
+  letter-spacing: -1px;
+  margin: 14px 0 22px;
+}
+
+.dialog-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.close {
+  padding: 4px;
+  display: grid;
+  place-items: center;
+  border-radius: 4px;
+}
+
+.close:hover {
+  background: #edf1e9;
+}
+
+dl {
+  margin: 0;
+}
+
+dl div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 11px 0;
+  border-top: 1px solid var(--line);
+}
+
+dt {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+dd {
+  margin: 0;
+  font-size: 14px;
+}
+
+.check-note {
+  padding: 12px;
+  background: #f7f2e5;
+  border-radius: 6px;
+  font-size: 13px;
+}
+
+.field {
+  display: grid;
+  gap: 5px;
+  margin: 12px 0;
+  font-size: 13px;
+}
+
+.field input, .field select {
+  height: 38px;
+  border: 1px solid #bcc8be;
+  padding: 6px 9px;
+  border-radius: 6px;
+  background: white;
+}
+
+.form-actions {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+  margin-top: 20px;
+}
+
+.sr {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+:root {
+  --ink: #19332b; --muted: #596c62; --line: #d8dfd7; --canvas: #fafbf8;
+  --lime: #d5efb9; --rail: #19372f;
+}
+.shell {display:grid;grid-template-columns:212px minmax(0,1fr);min-height:100vh}
+.rail {background:var(--rail);color:#eaf1e9;padding:27px 14px 20px;display:flex;flex-direction:column;gap:26px}
+.brand,.rail-row,.profile,.workspace,.crumbs,.titlebar,.row,.cell-inline,.tabs,.tab,.toolbar,.tools,.segment,.lane-head,.card-top,.card-foot,.primary,.secondary,.tool,.pick,.counter {display:flex;align-items:center}
+.brand {gap:10px;font-size:23px;letter-spacing:-1.3px;font-weight:650;padding-left:9px}
+.mark {width:23px;height:24px;background:var(--lime);clip-path:polygon(0 0,28% 0,28% 44%,68% 0,100% 0,56% 50%,100% 100%,65% 100%,28% 58%,28% 100%,0 100%)}
+.workspace {gap:10px;border:1px solid #486052;border-radius:8px;padding:10px;background:#26463a;font-size:13px;font-weight:600}
+.workspace .stamp {background:#d2e7bc;color:#2c4834;padding:5px;border-radius:5px;line-height:1}
+.workspace small,.profile small {display:block;color:#c0cec1;font-size:11px;font-weight:400}
+.rail-label,.menu-label {font:600 10px var(--mono);letter-spacing:1.35px;text-transform:uppercase}
+.rail-label {color:#b4c6b7;margin:6px 12px 9px}
+.rail-row {gap:10px;border-radius:6px;padding:10px 12px;color:#dbe5dc;font-size:13px}
+.rail-row.current {background:#355445;color:#e4f5cf;font-weight:650;box-shadow:inset 3px 0 #bedd98}
+.admin {border-top:1px solid #395447;padding-top:10px;margin-top:12px}
+.profile {margin-top:auto;border-top:1px solid #395447;padding:17px 6px 0;gap:10px;font-size:13px}
+.avatar {display:inline-grid;place-items:center;width:22px;height:22px;flex:none;border-radius:50%;font:600 10px var(--mono);background:var(--avatar);color:#35463a}
+.profile .avatar {width:32px;height:32px;font-size:13px}
+main {min-width:0}
+.crumbs {gap:11px;font-size:12px;color:var(--muted)}
+.topline {padding:0 clamp(20px,3vw,48px);height:57px;border-bottom:1px solid var(--line);background:#fff}
+.crumbs i {font-style:normal;color:#a1afa5}
+.canvas {padding:0 clamp(20px,3vw,48px) 25px;max-width:1760px;margin:auto}
+.titlebar {justify-content:space-between;margin:33px 0 25px;gap:12px}
+h1 {font-size:clamp(35px,3.3vw,50px);font-weight:640;letter-spacing:-.06em;line-height:1.1;margin:0}
+.primary,.secondary {gap:7px;justify-content:center;padding:9px 13px;border-radius:7px;font-size:13px;font-weight:600}
+.primary {background:#214935;color:white;border:1px solid #214935}
+.primary:hover {background:#305e44;color:white}
+.secondary {border:1px solid var(--line);background:white}
+.tabs {gap:22px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.tab,.pick {font-size:13px;gap:7px;line-height:20px;min-height:43px;color:var(--muted);padding:0 2px}
+.tab {border-bottom:2px solid transparent;margin-bottom:-1px}
+.tab[aria-current="page"] {color:#294c35;font-weight:650;border-color:#48734e}
+.tab .icon,.pick .icon {width:15px;height:15px}
+.pick .icon {width:12px}
+.mobile-views {display:none}
+.pop {position:relative}
+.pop summary {list-style:none}
+.panel {position:absolute;z-index:5;top:calc(100% + 6px);left:0;min-width:205px;width:max-content;max-width:min(350px,80vw);padding:6px;background:white;border:1px solid var(--line);border-radius:8px;box-shadow:0 6px 25px #19332b20}
+.panel button {display:block;width:100%;padding:8px 10px;border-radius:4px;font-size:13px;overflow-wrap:anywhere}
+.panel button:hover,.panel button:focus-visible {background:#f0f4eb}
+.panel button[aria-current="true"] {background:#e8f0df;font-weight:600}
+.menu-label {padding:7px 10px;color:var(--muted);margin:0}
+.toolbar {justify-content:space-between;gap:10px;flex-wrap:wrap;padding:16px 0 20px}
+.tools,.segment {gap:6px}
+.tools {min-width:0;max-width:100%;flex-wrap:wrap}
+.tool {background:white;border:1px solid var(--line);border-radius:7px;gap:7px;padding:6px 9px;min-height:33px;font-size:12px}
+.tool:hover {border-color:#9eaf9d}
+.tool .icon,.segment .icon {width:15px;height:15px}
+#open-filters {max-width:100%;padding:6px 9px}
+#filter-value {overflow:hidden;white-space:nowrap;text-overflow:ellipsis;max-width:260px}
+.tool .value {background:#ecf2e7;color:#3b5f40;border-radius:4px;font-size:11px;padding:2px 6px;font-weight:550}
+#sort-value {font:500 11px var(--mono);color:var(--muted);border-left:1px solid var(--line);padding-left:7px}
+.tools .ellipsis {border:0;background:transparent}
+.segment {background:#edf1e9;border:1px solid var(--line);border-radius:7px;padding:3px;gap:2px}
+.segment button {display:flex;align-items:center;gap:6px;padding:4px 10px;color:var(--muted);font-size:12px;border-radius:4px;line-height:18px}
+.segment [aria-pressed=true] {background:white;box-shadow:0 1px 3px #253c252e;color:var(--ink);font-weight:600}
+.board {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.lane {min-width:0;background:var(--wash);border:1px solid var(--edge);border-radius:10px;padding:0 9px 13px;min-height:432px}
+.lane-0 {--tone:#658073;--wash:#eef2ed;--edge:#dce4da}
+.lane-1 {--tone:#417ba1;--wash:#edf3f7;--edge:#d8e3eb}
+.lane-2 {--tone:#8c6796;--wash:#f4f0f5;--edge:#e4dce6}
+.lane-3 {--tone:#68854d;--wash:#f1f4eb;--edge:#e0e6d5}
+.lane-head {padding:15px 3px 13px;gap:8px}
+.lane-head>.icon {color:var(--tone)}
+.lane-head h2 {margin:0;font-size:14px;letter-spacing:-.3px;font-weight:620}
+.counter {margin-left:auto;justify-content:center;min-width:20px;height:20px;border:1px solid var(--edge);border-radius:5px;font:11px var(--mono);color:var(--muted);background:#ffffff80}
+.ticket {display:block;width:100%;background:#fff;border:1px solid var(--edge);border-radius:7px;padding:12px;text-align:left;box-shadow:0 1px 2px #172e2908}
+.ticket+.ticket {margin-top:8px}
+.ticket:hover {border-color:var(--tone);color:var(--ink)}
+.card-top {justify-content:space-between;gap:4px}
+.issue-number {font-size:11px;color:#66776d}
+.ticket strong {display:block;font-size:15px;line-height:1.38;font-weight:600;letter-spacing:-.28px;margin:6px 0 15px}
+.card-foot {gap:6px;color:var(--muted);font-size:11px}
+.card-foot .avatar {margin-left:auto}
+.project-dot {width:7px;height:7px;border-radius:2px;display:inline-block;background:var(--project);flex:none}
+.pending {color:#755715;background:#f7f0da;border-radius:4px;display:inline-flex;align-items:center;gap:3px;font-size:10px;padding:2px 5px}
+.pending .icon {width:11px;height:11px}
+.no-issues {padding:28px 8px;display:grid;justify-items:center;align-content:center;gap:7px;border:1px dashed #c3ceb7;border-radius:7px;color:var(--muted);font-size:12px}
+.no-issues>.icon {width:22px;height:22px;color:var(--tone)}
+.s3 {color:#49683c;background:#e8efdf}
+.foot {margin-top:14px;font:12px/1.5 Inter,system-ui,sans-serif}
+.scope {display:inline-flex;align-items:center;gap:6px}
+.scope .icon {width:13px;height:13px}
+.sheet {overflow:auto}
+.tab.long {max-width:220px}
+.tab.long span {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.menu-fields {display:grid;gap:8px;margin:12px 0}
+fieldset {border:0;padding:0;margin:0}
+@media (max-width:1200px) {
+  .shell {grid-template-columns:180px minmax(0,1fr)}
+  .board {gap:8px}
+  .lane {padding-inline:7px}
+  .canvas {padding-inline:22px}
+}
+@media (max-width:940px) {
+  .board {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .lane {min-height:0}
+  .tabs {gap:14px}
+}
+@media (max-width:700px) {
+  .shell {display:block}
+  .rail {padding:12px 18px;display:flex;flex-direction:row;align-items:center;justify-content:space-between}
+  .brand {font-size:18px;padding:0}
+  .brand .mark {width:18px;height:19px}
+  .workspace {padding:0;background:none;border:0}
+  .workspace small,.workspace .stamp,.rail nav,.profile,.topline {display:none}
+  .canvas {padding:0 16px 20px}
+  .titlebar {margin:24px 0 13px}
+  .primary {padding:7px 10px}
+  .desktop-view {display:none}
+  .mobile-views {display:block}
+  .mobile-views select {max-width:80vw;padding:8px 25px 8px 5px;border:0;background:transparent;color:var(--ink);font-weight:600}
+  .toolbar {gap:9px;padding:12px 0 14px}
+  #filter-value {max-width:125px}
+  .panel {min-width:175px}
+  #view-options .panel {left:auto;right:0}
+  .board {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .ticket {padding:9px}
+  .issue-cell {flex-wrap:wrap;gap:3px}
+}
+@media (max-width:480px) {
+  .board {grid-template-columns:minmax(0,1fr)}
+  .tool,.segment button {min-height:36px}
+  #sort-menu .panel {left:auto;right:0}
+}
+</style></head>
+<body><div class="shell">
+<aside class="rail" aria-label="Workspace context">
+  <div class="brand"><i class="mark"></i>OpenKern</div>
+  <div class="workspace"><span class="stamp"><i data-icon="layers"></i></span><div><small>Workspace</small>Issue tracker</div></div>
+  <nav aria-label="Workspace navigation"><p class="rail-label">Documents</p>
+    <div class="rail-row"><i data-icon="folder"></i>Projects</div>
+    <div class="rail-row current" aria-current="page"><i data-icon="issue"></i>Issues</div>
+    <div class="rail-row"><i data-icon="archive"></i>Archive</div>
+    <div class="admin"><div class="rail-row"><i data-icon="users"></i>Manage team views</div>
+    <div class="rail-row"><i data-icon="settings"></i>Configuration</div></div>
+  </nav>
+  <div class="profile"><span class="avatar" style="--avatar:#f1d8b8">M</span><div><strong>Maya</strong><small>Workspace editor</small></div></div>
+</aside>
+<main><div class="crumbs topline"><i data-icon="layers"></i>Workspaces<i>/</i>Issue tracker<i>/</i>Documents</div>
+<div class="canvas"><header class="titlebar"><h1 id="heading">Issues</h1><button class="primary" id="new"><i data-icon="plus"></i>New issue</button></header>
+<nav class="tabs" aria-label="Issue views">
+  <button class="tab desktop-view" data-view="all"><i data-icon="grid"></i>All documents</button>
+  <button class="tab desktop-view" data-view="open"><i data-icon="users"></i>Open issues</button>
+  <button class="tab desktop-view" data-view="mine"><i data-icon="users"></i>My open issues</button>
+  <button class="tab long desktop-view" id="additional" hidden><i data-icon="person"></i><span></span></button>
+  <details class="pop desktop-view" id="more"><summary class="pick">More views<i data-icon="chevron"></i></summary><div class="panel" id="view-list"></div></details>
+  <label class="mobile-views"><span class="sr">Select issue view</span><select id="mobile-select"></select></label>
+</nav>
+<div class="toolbar" role="group" aria-label="Current view settings">
+  <div class="tools">
+    <button class="tool" id="open-filters" aria-haspopup="dialog"><i data-icon="filter"></i>Filter<span class="value" id="filter-value"></span></button>
+    <details class="pop" id="sort-menu"><summary class="tool"><i data-icon="sort"></i>Sort<span id="sort-value"></span></summary>
+      <div class="panel"><p class="menu-label">Sort by</p><div id="sort-fields"></div><hr><button data-direction="asc">Ascending ↑</button><button data-direction="desc">Descending ↓</button></div>
+    </details>
+    <details class="pop" id="view-options"><summary class="tool ellipsis" aria-label="View options" title="View options"><i data-icon="more"></i></summary>
+      <div class="panel"><p class="menu-label">View options</p><button id="columns">Table columns…</button><button id="save">Save private view…</button><button id="delete-view" hidden>Delete private view…</button><button id="share">Share with team…</button></div>
+    </details>
+    <button class="tool" id="save-changes" hidden>Save view…</button>
+  </div>
+  <div class="segment" role="group" aria-label="Result layout"><button data-layout="board"><i data-icon="board"></i>Board</button><button data-layout="table"><i data-icon="table"></i>Table</button></div>
+</div>
+<div id="results"></div>
+<footer class="foot"><span id="range" role="status"></span><span class="scope"><i data-icon="archive"></i>Active records only</span></footer>
+</div></main></div>
+<dialog id="settings" aria-labelledby="settings-title"><form id="settings-form"><h2 id="settings-title"></h2>
+  <label class="field" id="name-field">View name<input name="name" maxlength="80"></label>
+  <fieldset class="menu-fields" id="column-fields"><legend>Visible columns</legend><label><input type="checkbox" value="project"> Project</label><label><input type="checkbox" value="owner"> Assignee</label></fieldset>
+  <p id="settings-note"></p><div class="form-actions"><button type="button" class="secondary close">Cancel</button><button class="primary" id="confirm"></button></div>
+</form></dialog>
+<dialog id="filter-dialog" aria-labelledby="filter-title">
+  <header class="builder-header">
+    <div><div class="crumbs"><i data-icon="layers"></i>Issue tracker <span>/</span><span id="filter-scope"></span></div>
+      <h2 id="filter-title" tabindex="-1">Filter issues</h2></div>
+    <button type="button" class="close" aria-label="Close filter builder"><i data-icon="x"></i></button>
+  </header>
+  <div class="builder-body">
+    <section class="builder-rules" aria-label="Filter conditions"><div id="rule-tree"></div></section>
+    <section class="builder-preview" aria-labelledby="preview-title">
+      <h3 id="preview-title"><span aria-hidden="true"></span>Live preview</h3>
+      <p class="preview-total" id="preview-total" aria-live="polite" aria-atomic="true"></p>
+      <div id="preview-list"></div>
+    </section>
+  </div>
+  <footer class="builder-footer">
+    <button id="clear-rules" class="clear-rules">Clear rules</button>
+    <button class="secondary close" type="button">Cancel</button>
+    <button class="primary" id="apply-filter">Apply filter<i data-icon="arrow"></i></button>
+  </footer>
+</dialog>
+<dialog id="detail" aria-labelledby="detail-title"><div class="dialog-top"><span class="mono" id="detail-number"></span><button class="close" aria-label="Close issue" autofocus><i data-icon="x"></i></button></div><h2 id="detail-title"></h2><dl id="facts"></dl><p class="check-note" id="note">Close requested. This issue stays In Progress while the external check is pending.</p></dialog>
+<dialog id="create" aria-labelledby="new-title"><form id="form"><div class="dialog-top"><span class="overline">Issue tracker</span><button class="close" aria-label="Cancel creation" type="button"><i data-icon="x"></i></button></div><h2 id="new-title">New issue</h2><label class="field">Title<input name="title" required maxlength="160" autofocus></label><label class="field">Project<select name="project"></select></label><label class="field">Assignee<select name="owner"></select></label><div class="form-actions"><button type="button" class="secondary close">Cancel</button><button class="primary">Create issue</button></div></form></dialog>
+<script src="filter-builder.js"></script>
+<script>
+const icons = {
+  filter:'<path d="M3 6h18M6 12h12m-9 6h6"/>',
+  group:'<rect x="3" y="4" width="18" height="16" rx="3"/><path d="M7 9h6m-6 5h10"/>',
+  layers:'<path d="m3 8 9-5 9 5-9 5z M3 12l9 5 9-5 M3 16l9 5 9-5"/>',
+  chevrons:'<path d="m8 9 4-4 4 4m-8 6 4 4 4-4"/>', menu:'<path d="M3 6h18M3 12h18M3 18h18"/>',
+  grid:'<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',
+  person:'<circle cx="12" cy="8" r="3.5"/><path d="M5 21v-2a7 7 0 0 1 14 0v2"/>',
+  users:'<circle cx="9" cy="8" r="3.5"/><path d="M2 20a7 7 0 0 1 14 0M16 5a3.5 3.5 0 0 1 0 7m2 3a5 5 0 0 1 4 5"/>',
+  chart:'<circle cx="12" cy="12" r="9"/><path d="M12 3v9h9"/>',
+  clock:'<circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/>',
+  plus:'<path d="M12 5v14M5 12h14"/>',arrow:'<path d="M4 12h15m-6-6 6 6-6 6"/>',
+  search:'<circle cx="10" cy="10" r="6"/><path d="m15 15 6 6"/>',
+  board:'<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 4v16m6-16v16"/>',
+  table:'<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M4 9h16M4 15h16"/>',
+  up:'<path d="M12 20V4m-6 6 6-6 6 6"/>',down:'<path d="M12 4v16m-6-6 6 6 6-6"/>',
+  x:'<path d="m6 6 12 12M18 6 6 18"/>',s0:'<circle cx="12" cy="12" r="8" stroke-dasharray="3 2"/>',
+  s1:'<circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/>',
+  s2:'<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3" fill="currentColor"/>'
+};
+Object.assign(icons,{
+  folder:'<path d="M3 7V5h6l2 2h10v12H3z"/>',
+  archive:'<rect x="3" y="4" width="18" height="4" rx="1"/><path d="M5 8v12h14V8m-10 4h6"/>',
+  issue:'<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="2" fill="currentColor"/>',
+  settings:'<path d="M4 7h8m4 0h4M4 17h3m4 0h9"/><circle cx="14" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
+  chevron:'<path d="m6 9 6 6 6-6"/>',
+  sort:'<path d="M7 4v16m-4-4 4 4 4-4M13 5h8m-8 5h6m-6 5h4"/>',
+  more:'<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>',
+  s3:'<circle cx="12" cy="12" r="8"/><path d="m8 12 3 3 5-6"/>'
+});
+const $ = id => document.getElementById(id);
+const icon = name => '<svg class="icon" aria-hidden="true" viewBox="0 0 24 24">'+icons[name]+'</svg>';
+document.querySelectorAll('[data-icon]').forEach(node => node.outerHTML = icon(node.dataset.icon));
+
+// Maya's readable project issues from the offline frontend reference.
+const issues = [
+  [38,'Add invoice reference to receipts','Billing','Maya',0],
+  [46,'Align warehouse labels','Operations','Lukas',0],
+  [50,'Update customer contact form','Customer portal','Noah',0],
+  [42,'Fix invoice rounding','Billing','Lukas',1,true],
+  [44,'Preserve draft line items','Billing','Iris',1],
+  [47,'Restore account preferences','Customer portal','Maya',1],
+  [39,'Check returns handoff','Operations','Noah',2],
+  [45,'Clarify payment terms','Billing','Lukas',2],
+  [36,'Update receipt footer','Billing','Iris',3],
+  [37,'Validate return address','Operations','Maya',3]
+].map(([id,title,project,owner,state,pending]) => ({id,title,project,owner,state,pending}));
+const states = ['To Do','In Progress','In Review','Done'];
+const projects = {'Billing':'#b68d50','Customer portal':'#78a9c2','Operations':'#af91bb'};
+const people = {'Maya':'#f3d9bd','Lukas':'#e0e9bc','Noah':'#d6e8f0','Iris':'#e9dff0'};
+const projectNames = Object.keys(projects);
+const personNames = Object.keys(people);
+const escapeText = value => String(value).replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
+const issueNumber = row => 'ISS-'+row.id;
+const stateBadge = n => '<span class="state s'+n+'">'+icon('s'+n)+states[n]+'</span>';
+const projectDot = name => '<i class="project-dot" style="--project:'+projects[name]+'"></i>';
+const avatar = name => '<span aria-hidden="true" class="avatar" style="--avatar:'+people[name]+'">'+name[0]+'</span>';
+const pendingIcon = row => row.pending ? '<span class="table-pending" title="Check pending">'+icon('clock')+'<span class="sr">Check pending</span></span>' : '';
+function detail(id) {
+  const row = issues.find(r=>r.id===Number(id));
+  $('detail-number').textContent = issueNumber(row);
+  $('detail-title').textContent = row.title;
+  $('facts').innerHTML = [['State',stateBadge(row.state)],['Project',row.project],['Assignee',row.owner]].map(([label,value])=>'<div><dt>'+label+'</dt><dd>'+value+'</dd></div>').join('');
+  $('note').hidden = !row.pending;
+  $('detail').showModal();
+}
+const stateOpen = rule('state', 'notEquals', '3');
+const sortFields = {title:'Title', owner:'Assignee', project:'Project'};
+const presets = new Map([
+  ['all', {name:'All documents', filter:group(), layout:'table', columns:['project','owner']}],
+  ['open', {name:'Open issues', filter:group('all',[stateOpen]), layout:'board', columns:[]}],
+  ['mine', {name:'My open issues', filter:group('all',[stateOpen,rule('owner','equals','@me')]), layout:'board', columns:['owner']}],
+  ['billing', {name:'Billing follow-up', private:true, filter:group('all',[rule('project','equals','Billing'),stateOpen]), layout:'table', columns:['project','owner']}]
+]);
+const view = {project:null, owner:null, state:null};
+let selected = 'open';
+let settingsAction;
+let baselineFilter;
+let nextPrivate = 1;
+
+function selectView(key) {
+  const preset = presets.get(key);
+  selected = key;
+  view.layout = preset.layout;
+  view.sort = preset.sort || 'title';
+  view.descending = Boolean(preset.descending);
+  view.columns = [...preset.columns];
+  commitFilter(structuredClone(preset.filter));
+  baselineFilter = JSON.stringify(currentFilter());
+  render();
+}
+
+// The existing filter builder uses these callbacks for its live preview.
+const rowsInView = () => issues;
+const matchesSearch = () => true;
+function filteredRows(filter = currentFilter()) {
+  return issues.filter(row => matchesGroup(row, filter)).sort((a,b) => {
+    const order = a[view.sort].localeCompare(b[view.sort], 'en');
+    return (view.descending ? -order : order) || a.id-b.id;
+  });
+}
+function snapshot() {
+  return {layout:view.layout, filter:structuredClone(currentFilter()), columns:[...view.columns], sort:view.sort, descending:view.descending};
+}
+function dirty() {
+  const saved = presets.get(selected);
+  return baselineFilter !== JSON.stringify(currentFilter()) ||
+    (saved.sort || 'title') !== view.sort || Boolean(saved.descending) !== view.descending ||
+    JSON.stringify(view.columns) !== JSON.stringify(saved.columns);
+}
+function board(rows) {
+  return '<div class="board">'+states.map((label,state) => {
+    const lane = rows.filter(row => row.state === state);
+    const cards = lane.map(row => {
+      const check = row.pending ? '<span class="pending">'+icon('clock')+'Check pending</span>' : '';
+      return '<button class="ticket" data-issue="'+row.id+'"><span class="card-top"><span class="issue-number">'+issueNumber(row)+'</span>'+check+'</span><strong>'+escapeText(row.title)+'</strong><span class="card-foot">'+projectDot(row.project)+row.project+'<span style="margin-left:auto" title="'+row.owner+'">'+avatar(row.owner)+'<span class="sr">Assigned to '+row.owner+'</span></span></span></button>';
+    }).join('');
+    return '<section class="lane lane-'+state+'"><header class="lane-head">'+icon('s'+state)+'<h2>'+label+'</h2><span class="counter">'+lane.length+'</span></header>'+(cards || '<div class="no-issues">'+icon('s'+state)+'No matching issues</div>')+'</section>';
+  }).join('')+'</div>';
+}
+function table(rows) {
+  const headers = ['Issue', ...view.columns.map(key=>sortFields[key]), 'State'];
+  return '<div class="sheet"><table aria-label="Issues"><thead><tr>'+headers.map(label=>'<th scope="col">'+label+'</th>').join('')+'</tr></thead><tbody>'+
+    rows.map(row=>'<tr><td><div class="issue-cell"><span class="issue-number">'+issueNumber(row)+'</span><button class="issue-title" data-issue="'+row.id+'">'+escapeText(row.title)+'</button></div></td>'+
+      view.columns.map(key=>'<td><span class="cell-inline">'+(key==='project'? projectDot(row.project)+row.project : avatar(row.owner)+row.owner)+'</span></td>').join('')+
+      '<td>'+stateBadge(row.state)+pendingIcon(row)+'</td></tr>').join('')+'</tbody></table>'+
+    (rows.length?'':'<p class="empty">No matching issues</p>')+'</div>';
+}
+function renderViews(changed) {
+  const current = presets.get(selected);
+  const extra = $('additional');
+  const label = changed ? 'Unsaved view' : current.name;
+  extra.hidden = !changed && !current.private;
+  extra.querySelector('span').textContent = label;
+  extra.setAttribute('aria-current', extra.hidden ? 'false' : 'page');
+  document.querySelectorAll('.tab[data-view]').forEach(tab=>tab.setAttribute('aria-current', !changed && tab.dataset.view === selected ? 'page' : 'false'));
+  const mobile = $('mobile-select');
+  const options = $('view-list');
+  mobile.replaceChildren();
+  options.replaceChildren();
+  for (const [label,keys] of [['Documents',['all']],['Team views',['open','mine']],['Private views',[...presets.keys()].filter(k=>presets.get(k).private)]]) {
+    if (!keys.length) continue;
+    const group = document.createElement('optgroup');
+    group.label = label;
+    const heading = document.createElement('p');
+    heading.className = 'menu-label';
+    heading.textContent = label;
+    options.append(heading);
+    for (const key of keys) {
+      const {name} = presets.get(key);
+      group.append(new Option(name, key));
+      const button = document.createElement('button');
+      button.dataset.view = key;
+      button.textContent = name;
+      button.setAttribute('aria-current', String(!changed && key === selected));
+      options.append(button);
+    }
+    mobile.append(group);
+  }
+  if (changed) mobile.add(new Option('Unsaved view','working'));
+  mobile.value = changed ? 'working' : selected;
+  $('save').textContent = current.private ? 'Edit private view…' : 'Save private view…';
+  $('delete-view').hidden = !current.private;
+  $('save-changes').hidden = !changed;
+}
+function render() {
+  const rows = filteredRows();
+  renderViews(dirty());
+  const expression = filterText(currentFilter());
+  const filter = $('filter-value');
+  filter.hidden = !expression;
+  filter.textContent = ruleCount(currentFilter()) > 1 ? ruleCount(currentFilter())+' rules' : expression;
+  $('open-filters').title = expression || 'Edit filters';
+  $('open-filters').setAttribute('aria-label', expression ? 'Edit filters. '+expression : 'Edit filters');
+  $('sort-value').textContent = sortFields[view.sort]+(view.descending?' ↓':' ↑');
+  $('sort-fields').innerHTML = Object.entries(sortFields).map(([key,label])=>'<button data-sort="'+key+'" aria-current="'+(key===view.sort)+'">'+label+'</button>').join('');
+  document.querySelectorAll('[data-direction]').forEach(button=>button.setAttribute('aria-current',String((button.dataset.direction==='desc') === view.descending)));
+  document.querySelectorAll('[data-layout]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.layout===view.layout)));
+  $('results').innerHTML = view.layout === 'board' ? board(rows) : table(rows);
+  $('range').textContent = rows.length ? '1–'+rows.length+' of '+rows.length+(rows.length===1?' issue':' issues') : '0 issues';
+}
+function settings(action) {
+  settingsAction = action;
+  const preset = presets.get(selected);
+  const saveLabel = preset.private ? 'Edit private view' : 'Save private view';
+  const labels = {columns:['Table columns','Apply'], save:[saveLabel,'Save private view'], share:['Share with team','Preview proposal'], delete:['Delete private view','Delete view']};
+  const notes = {save:'This copy is private to Maya in this mockup.',share:'Team views are published through a workspace proposal.',delete:'Remove “'+preset.name+'” from private views.'};
+  $('settings-title').textContent = labels[action][0];
+  $('confirm').textContent = labels[action][1];
+  $('settings-note').textContent = notes[action] || '';
+  $('settings-note').hidden = !notes[action];
+  $('name-field').hidden = !['save','share'].includes(action);
+  const name = $('settings-form').elements.namedItem('name');
+  name.required = !$('name-field').hidden;
+  name.value = preset.private || action==='share' ? preset.name : preset.name+' copy';
+  $('column-fields').hidden = action!=='columns';
+  $('column-fields').querySelectorAll('input').forEach(input=>input.checked=view.columns.includes(input.value));
+  $('settings').showModal();
+}
+$('settings-form').addEventListener('submit', event => {
+  event.preventDefault();
+  const input = event.target.elements.namedItem('name');
+  const name = input.value.trim();
+  if (input.required && !name) {input.value='';input.reportValidity();return;}
+  if (settingsAction==='columns') {
+    view.columns = [...$('column-fields').querySelectorAll(':checked')].map(input=>input.value);
+    view.layout = 'table';
+  } else if (settingsAction==='save') {
+    if (!presets.get(selected).private) selected = 'private-'+nextPrivate++;
+    presets.set(selected, {name, private:true, ...snapshot()});
+    baselineFilter = JSON.stringify(currentFilter());
+  } else if (settingsAction==='delete') {
+    presets.delete(selected);
+    selectView('all');
+  } else if (settingsAction==='share') {
+    settingsAction = 'preview';
+    $('settings-title').textContent = 'Review team view';
+    $('name-field').hidden = true;
+    input.required = false;
+    $('settings-note').textContent = '“'+name+'” · '+filteredRows().length+' matching issues. In OpenKern, an authorized reviewer can activate this proposal.';
+    $('confirm').textContent = 'Done';
+    return;
+  }
+  $('settings').close();
+  render();
+});
+$('mobile-select').addEventListener('change', event => {if (presets.has(event.target.value)) selectView(event.target.value);});
+function closeMenus(except) {
+  document.querySelectorAll('details.pop[open]').forEach(menu => {
+    if (menu !== except) menu.open = false;
+  });
+}
+document.addEventListener('click', event => {
+  const button = event.target.closest('button');
+  const menu = event.target.closest('details.pop');
+  closeMenus(button ? null : menu);
+  if (!button) return;
+  if (menu && button) menu.querySelector('summary').focus();
+  if (button.classList.contains('close')) {button.closest('dialog').close();return;}
+  if (button.dataset.view) selectView(button.dataset.view);
+  else if (button.dataset.issue) detail(button.dataset.issue);
+  else if (button.dataset.layout) {view.layout=button.dataset.layout;render();}
+  else if (button.dataset.sort) {view.sort=button.dataset.sort;render();}
+  else if (button.dataset.direction) {view.descending=button.dataset.direction==='desc';render();}
+  else if (button.id==='open-filters') {openFilters();$('filter-scope').textContent=dirty()?'Unsaved view':presets.get(selected).name;}
+  else if (button.id==='new') {$('form').reset();$('create').showModal();}
+  else if (['columns','save','share'].includes(button.id)) settings(button.id);
+  else if (button.id==='save-changes') settings('save');
+  else if (button.id==='delete-view') settings('delete');
+});
+document.addEventListener('keydown', event => {
+  if (event.key==='Escape') {
+    const menu=document.querySelector('details.pop[open]');
+    if (menu) {menu.open=false;menu.querySelector('summary').focus();}
+  }
+});
+const form = $('form');
+for (const name of projectNames) form.elements.project.add(new Option(name,name));
+for (const name of personNames) form.elements.owner.add(new Option(name,name));
+form.addEventListener('submit', event => {
+  event.preventDefault();
+  const title = form.elements.title.value.trim();
+  if (!title) {form.elements.title.value='';form.elements.title.reportValidity();return;}
+  const row = {id:Math.max(...issues.map(r=>r.id))+1,title,project:form.elements.project.value,owner:form.elements.owner.value,state:0};
+  issues.push(row);
+  $('create').close(); render(); detail(row.id);
+});
+initializeFilters();
+selectView('open');
+</script></body></html>

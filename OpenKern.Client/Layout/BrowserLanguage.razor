@@ -1,0 +1,65 @@
+@using Microsoft.JSInterop
+@inject IJSRuntime Js
+
+<BbPopover Open="_open" OpenChanged="OpenChanged" RestoreFocusOnClose="true">
+    <BbPopoverTrigger AsChild="false" class="toolbar-button" aria-label='@UiText.Get("Language")'>
+        <StateIcon Resting="languages" Active="x"/><span>@UiText.Get("Language")</span>
+    </BbPopoverTrigger>
+    <BbPopoverContent Class="preference-picker" Align="PopoverAlign.End" aria-labelledby="language-picker-title"
+                      aria-describedby="language-picker-hint">
+        <header class="preference-heading">
+            <h2 id="language-picker-title">@UiText.Get("Language")</h2>
+            <button type="button" class="toolbar-button icon-button" aria-label='@UiText.Get("Close")' @onclick="() => _open = false"><LucideIcon Name="x" Size="16"/></button>
+        </header>
+        <div class="language-options" role="group" aria-labelledby="language-picker-title">
+            @foreach (var (tag, name) in Languages)
+            {
+                <button type="button" lang="@tag" aria-pressed="@(tag == _current ? "true" : "false")"
+                        @onclick="() => ChangeAsync(tag)">
+                    @(tag is null ? UiText.Get(name) : name)
+                    @if (tag == _current)
+                    {
+                        <LucideIcon Name="check" Size="16"/>
+                    }
+                </button>
+            }
+        </div>
+        <p id="language-picker-hint">@UiText.Get("This page will reload. Your choice applies to this browser.")</p>
+        @if (_storageError)
+        {
+            <p role="alert">@UiText.Get("Couldn’t save your language. Check your browser’s storage settings.")</p>
+        }
+    </BbPopoverContent>
+</BbPopover>
+
+@code {
+    private static readonly (string? Tag, string Name)[] Languages =
+        [(null, "Browser default"), ("en", "English"), ("de", "Deutsch")];
+    private string? _current;
+    private bool _open, _storageError;
+
+    private async Task OpenChanged(bool open)
+    {
+        _open = open;
+        _storageError = false;
+        if (open) _current = await Js.InvokeAsync<string?>("openKernLanguage.current");
+    }
+
+    private async Task ChangeAsync(string? tag)
+    {
+        if (tag == _current)
+        {
+            _open = false;
+            return;
+        }
+
+        try
+        {
+            await Js.InvokeVoidAsync("openKernLanguage.change", tag);
+        }
+        catch (JSException)
+        {
+            _storageError = true;
+        }
+    }
+}

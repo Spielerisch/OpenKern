@@ -1,0 +1,18 @@
+@page "/workspaces/{WorkspaceId:guid}/records/new"
+@page "/workspaces/{WorkspaceId:guid}/records/{DocumentId:guid}/edit"
+@layout WorkspaceLayout
+@using OpenKern.Client.Components.DocumentsAndRelationships.Documents.Components
+
+<DocumentEditorForm @key="(WorkspaceId, DocumentId, Type, Source, SubjectField, Parent, Field)"
+                    WorkspaceId="WorkspaceId" DocumentId="DocumentId"
+                    TypeId="@Type" Source="@Source" SubjectField="@SubjectField" Parent="Parent" ParentField="@Field"/>
+
+@code {
+    [Parameter] public Guid WorkspaceId { get; set; }
+    [Parameter] public Guid? DocumentId { get; set; }
+    [SupplyParameterFromQuery] public string? Type { get; set; }
+    [SupplyParameterFromQuery] public string? Source { get; set; }
+    [SupplyParameterFromQuery] public string? SubjectField { get; set; }
+    [SupplyParameterFromQuery] public string? Field { get; set; }
+    [SupplyParameterFromQuery] public Guid? Parent { get; set; }
+}

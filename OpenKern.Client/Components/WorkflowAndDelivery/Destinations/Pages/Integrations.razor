@@ -1,0 +1,192 @@
+@page "/workspaces/{WorkspaceId:guid}/integrations"
+@layout WorkspaceLayout
+@using System.Net
+@using OpenKern.Client.Components.WorkflowAndDelivery.Destinations.DataAccess
+@using OpenKern.Client.Components.WorkspacesAndDefinitions.DefinitionProposals.Components
+@using OpenKern.Components.WorkflowAndDelivery.Destinations.Contracts
+@inject DestinationClient Connections
+@implements IDisposable
+
+<PageTitle>@UiText.Get("Integrations") · OpenKern</PageTitle>
+<main class="board-main installation-appearance occasional-action">
+    <div class="collection-heading">
+        <h1 tabindex="-1">@UiText.Get("Integrations")</h1>
+        @if (_rows is not null && Shell.Workspace is { } workspace && workspace.WorkspaceId == WorkspaceId &&
+             workspace.WorkspaceActions.Contains("readDefinition"))
+        {
+            <WorkspaceOpenApiDownload @key="WorkspaceId" WorkspaceId="@WorkspaceId"/>
+        }
+    </div>
+    @if (_rows is not null)
+    {
+        <p class="view-summary">@UiText.Get("Workflows use these destination names to send checks and notifications.")</p>
+        <section class="setup-panel setup-form">
+            <label>@UiText.Get("Destination")
+                <select aria-label='@UiText.Get("Destination")' value="@(_selected?.Name ?? "")" @onchange="SelectDestination" disabled="@_busy">
+                    @foreach (var row in _rows)
+                    {
+                        <option value="@row.Name">@row.Name</option>
+                    }
+                    <option value="">@UiText.Get("Add a destination…")</option>
+                </select>
+            </label>
+            <form class="setup-form" @onsubmit="Save" @onsubmit:preventDefault>
+                <fieldset disabled="@(_busy || _conflict)">
+                    <legend>@UiText.Get("Connection settings")</legend>
+                    @if (_selected is null)
+                    {
+                        <label>@UiText.Get("Destination name")<input required @bind="_name" /></label>
+                    }
+                    <label>@UiText.Get("Service URL")<input type="url" required @bind="_endpoint" /></label>
+                    <label>@UiText.Get("Receiver subject")<input @bind="_subject" /></label>
+                    <label>@UiText.Get("Receiver issuer (optional)")<input @bind="_issuer" /></label>
+                    <label>@UiText.Get("Webhook token")
+                        <select aria-label='@UiText.Get("Webhook token")' @bind="_action">
+                            <option value="keep">@UiText.Get(_selected?.HasToken == true ? "Keep saved token" : "No token configured")</option>
+                            <option value="replace">@UiText.Get("Set a new token")</option>
+                            <option value="remove">@UiText.Get("Send without a token")</option>
+                        </select>
+                    </label>
+                    @if (_action == "replace")
+                    {
+                        <label>@UiText.Get("New webhook token")<input type="password" autocomplete="new-password" required @bind="_token" /></label>
+                    }
+                    else if (MovingToken)
+                    {
+                        <p role="status">@UiText.Get("Choose a new token or send without a token for the new URL.")</p>
+                    }
+                </fieldset>
+                <div><button class="studio-primary" type="submit" disabled="@(_busy || _conflict || MovingToken)">@UiText.Get("Save connection")</button></div>
+            </form>
+            @if (_selected?.Customized == true)
+            {
+                @if (_confirmReset)
+                {
+                    <p>@UiText.Get("Restore the installation connection? A destination without an installation binding will be removed.")</p>
+                    <div>
+                        <button class="studio-secondary" disabled="@(_busy || _conflict)" @onclick="Reset">@UiText.Get("Confirm restore")</button>
+                        <button class="studio-secondary" disabled="@_busy" @onclick="() => _confirmReset = false">@UiText.Get("Cancel")</button>
+                    </div>
+                }
+                else
+                {
+                    <div><button class="studio-secondary" disabled="@(_busy || _conflict)" @onclick="() => _confirmReset = true">@UiText.Get("Restore installation settings")</button></div>
+                }
+            }
+        </section>
+    }
+    else if (_error is null) { <LoadingStatus/> }
+    @if (_notice is not null) { <StatusNotice Confirmed="true">@UiText.Get(_notice)</StatusNotice> }
+    @if (_error is not null)
+    {
+        <p role="alert">@UiText.Get(_error)</p>
+        <button class="studio-secondary" disabled="@_busy" @onclick="Reload">@UiText.Get("Reload connections")</button>
+    }
+</main>
+
+@code {
+    [Parameter] public Guid WorkspaceId { get; set; }
+    [CascadingParameter] private WorkspaceLayout Shell { get; set; } = null!;
+    private Guid? _workspace;
+    private readonly CancellationTokenSource _lifetime = new();
+    private DestinationConnection[]? _rows;
+    private DestinationConnection? _selected;
+    private string _name = "", _endpoint = "", _subject = "", _issuer = "", _token = "", _action = "keep";
+    private string? _notice, _error;
+    private bool _busy, _confirmReset, _conflict;
+    private bool MovingToken => _selected?.HasToken == true && _action == "keep" && _selected.Endpoint != _endpoint;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (_workspace == WorkspaceId) return;
+        _workspace = WorkspaceId;
+        _rows = null;
+        Edit(null);
+        await Reload();
+    }
+
+    private void Edit(DestinationConnection? row)
+    {
+        _selected = row;
+        _name = row?.Name ?? "";
+        _endpoint = row?.Endpoint ?? "";
+        _subject = row?.ReceiverSubject ?? "";
+        _issuer = row?.ReceiverIssuer ?? "";
+        _action = "keep";
+        _token = "";
+        _confirmReset = _conflict = false;
+        _notice = _error = null;
+    }
+
+    private void SelectDestination(ChangeEventArgs args) =>
+        Edit(_rows?.FirstOrDefault(row => row.Name == args.Value?.ToString()));
+
+    private Task Reload() => Run(async (workspace, ct) =>
+    {
+        var rows = await Connections.ReadAsync(workspace, ct);
+        if (ct.IsCancellationRequested || workspace != WorkspaceId) return;
+        _rows = rows;
+        Edit(rows.FirstOrDefault(row => row.Name == _name) ?? rows.FirstOrDefault());
+    });
+
+    private Task Save() => Run(async (workspace, ct) =>
+    {
+        if (_selected is null && _rows!.Any(row => row.Name == _name))
+        {
+            _error = "A destination with this name already exists.";
+            return;
+        }
+        var input = new SaveConnection(_name, _selected?.Revision, _endpoint, _subject, _issuer,
+            _action, _action == "replace" ? _token : null);
+        var saved = await Connections.SaveAsync(workspace, input, ct);
+        if (ct.IsCancellationRequested || workspace != WorkspaceId) return;
+        _rows = _rows!.Where(row => row.Name != saved.Name).Append(saved).OrderBy(row => row.Name, StringComparer.Ordinal).ToArray();
+        Edit(saved);
+        _notice = "Connection saved.";
+    });
+
+    private Task Reset() => Run(async (workspace, ct) =>
+    {
+        if (_selected?.Revision is not { } revision) return;
+        await Connections.ResetAsync(workspace, new(_selected.Name, revision), ct);
+        var rows = await Connections.ReadAsync(workspace, ct);
+        if (ct.IsCancellationRequested || workspace != WorkspaceId) return;
+        _rows = rows;
+        Edit(rows.FirstOrDefault(row => row.Name == _name) ?? rows.FirstOrDefault());
+        _notice = "Installation settings restored.";
+    });
+
+    private async Task Run(Func<Guid, CancellationToken, Task> action)
+    {
+        if (_busy) return;
+        var workspace = WorkspaceId;
+        _busy = true;
+        _error = _notice = null;
+        try { await action(workspace, _lifetime.Token); }
+        catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException or System.Text.Json.JsonException)
+        {
+            if (_lifetime.IsCancellationRequested || workspace != WorkspaceId) return;
+            if (ex is HttpRequestException { StatusCode: HttpStatusCode.Forbidden or HttpStatusCode.Unauthorized or HttpStatusCode.NotFound })
+            {
+                _rows = null;
+                Edit(null);
+                _error = "You do not have access to these connections.";
+            }
+            else if (ex is HttpRequestException { StatusCode: HttpStatusCode.Conflict })
+            {
+                _conflict = true;
+                _error = "This connection changed. Reload before saving.";
+            }
+            else if (ex is HttpRequestException { StatusCode: HttpStatusCode.UnprocessableEntity or HttpStatusCode.BadRequest })
+                _error = "Check the destination name, URL, receiver identity and token. Remote URLs require HTTPS.";
+            else _error = "Could not reach the integrations service.";
+        }
+        finally { _busy = false; }
+    }
+
+    public void Dispose()
+    {
+        _lifetime.Cancel();
+        _lifetime.Dispose();
+    }
+}

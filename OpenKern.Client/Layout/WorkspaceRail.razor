@@ -1,0 +1,55 @@
+@implements IDisposable
+@inject NavigationManager Navigation
+
+<SectionContent SectionName="mobile-navigation">
+    <button type="button" class="rail-toggle toolbar-button" @ref="_toggle" aria-expanded="@(_expanded ? "true" : "false")"
+            aria-label='@UiText.Get("Navigation")' aria-controls="workspace-navigation" @onkeydown="HandleKey"
+            @onclick="Toggle">
+        <StateIcon Resting="menu" Active="x"/><span>@UiText.Get("Navigation")</span>
+    </button>
+</SectionContent>
+<aside class="board-rail" aria-label="@Label" @onkeydown="HandleKey">
+    <div id="workspace-navigation" tabindex="-1" @ref="_panel" class="rail-content @(_expanded ? "expanded" : null)">
+        @ChildContent
+    </div>
+</aside>
+
+@code {
+    [Parameter][EditorRequired] public string Label { get; set; } = "";
+    [Parameter][EditorRequired] public RenderFragment ChildContent { get; set; } = null!;
+    private bool _expanded;
+    private ElementReference _toggle;
+    private ElementReference _panel;
+    private bool _focusPanel;
+
+    private void Toggle()
+    {
+        _expanded = !_expanded;
+        _focusPanel = _expanded;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!_focusPanel) return;
+        _focusPanel = false;
+        if (_expanded) await _panel.FocusAsync(preventScroll: true);
+    }
+
+    protected override void OnInitialized() => Navigation.LocationChanged += CloseMenu;
+
+    private void CloseMenu(object? sender, LocationChangedEventArgs args)
+    {
+        if (!_expanded) return;
+        _expanded = false;
+        _ = InvokeAsync(StateHasChanged);
+    }
+
+    private async Task HandleKey(KeyboardEventArgs args)
+    {
+        if (args.Key != "Escape" || !_expanded) return;
+        _expanded = false;
+        await _toggle.FocusAsync();
+    }
+
+    public void Dispose() => Navigation.LocationChanged -= CloseMenu;
+}

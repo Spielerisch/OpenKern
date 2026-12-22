@@ -1,0 +1,140 @@
+@using OpenKern.Client.Components.DocumentsAndRelationships.Documents.Components
+@using OpenKern.Client.Components.QueriesAndExport.Search.Components
+@using OpenKern.Client.Components.QueriesAndExport.Search.DataAccess
+@implements IDisposable
+
+<PageTitle>@UiText.Get("Workspace search") · OpenKern</PageTitle>
+<SectionContent SectionName="page-context">
+    <nav class="crumb-bar" aria-label='@UiText.Get("Breadcrumb")'>
+        <a href="@($"workspaces/{WorkspaceId:D}")">@Shell.Workspace?.Label</a><span aria-hidden="true">/</span>
+        <span>@UiText.Get("Search")</span>
+    </nav>
+</SectionContent>
+<main class="board-main workspace-search">
+    <h1 tabindex="-1">@UiText.Get("Workspace search")</h1>
+    <form role="search" @onsubmit="SubmitAsync" @onsubmit:preventDefault>
+        <div class="workspace-search-input">
+            <LucideIcon Name="search" Size="20"/>
+            <input type="search" aria-label='@UiText.Get("Phrase or document number")' aria-describedby="search-hint"
+                   placeholder='@UiText.Get("Enter a phrase or document number")' @bind="_draft" @bind:event="oninput"/>
+            <button type="submit" class="studio-primary">@UiText.Get("Search")</button>
+        </div>
+        <details class="disclosure search-options" open="@(!string.IsNullOrEmpty(TypeId) || EffectiveScope != "active")">
+            <summary>
+                <span class="disclosure-caption">@UiText.Get("Filters")
+                    @if (!string.IsNullOrEmpty(TypeId)) { <small>@TypeLabel(TypeId)</small> }
+                    @if (EffectiveScope != "active") { <small>@UiText.Get(EffectiveScope == "both" ? "Active and archived" : "Archived records")</small> }
+                </span>
+            </summary>
+            <div class="workspace-search-filters">
+                <label>@UiText.Get("Document type")
+                    <select value="@TypeId" @onchange="ChangeTypeAsync">
+                        <option value="">@UiText.Get("All types")</option>
+                        @foreach (var type in Shell.Types.Where(t => t.CanBrowse))
+                        {
+                            <option value="@type.TypeId">@type.Label</option>
+                        }
+                    </select>
+                </label>
+                <label>@UiText.Get("Scope")
+                    <select value="@EffectiveScope" @onchange="ChangeScopeAsync">
+                        <option value="active">@UiText.Get("Active records")</option>
+                        <option value="archived">@UiText.Get("Archived records")</option>
+                        <option value="both">@UiText.Get("Active and archived")</option>
+                    </select>
+                </label>
+            </div>
+        </details>
+        <p id="search-hint">@UiText.Get("Search by text or document number, such as ISS-1.")</p>
+    </form>
+    @if (_error is not null)
+    {
+        <p role="alert">@UiText.Get(_error)</p>
+        <button type="button" class="toolbar-button" @onclick="LoadAsync">@UiText.Get("Try again")</button>
+    }
+    else if (string.IsNullOrEmpty(Query))
+    {
+        <p class="search-empty">@UiText.Get("Enter a phrase or document number")</p>
+    }
+    else if (_results is null)
+    {
+        <LoadingStatus/>
+    }
+    else
+    {
+        <div class="workspace-search-columns @(Selected == _preview?.DocumentId && Selected.HasValue ? "show-preview" : null)">
+            <section class="search-matches" aria-labelledby="results-heading">
+                <h2 tabindex="-1" id="results-heading" @ref="_resultsHeading">@UiText.Get("Search results") <span class="search-total">@_results.Total</span></h2>
+                @if (_results.Total == 0)
+                {
+                    <div class="search-empty"><strong>@UiText.Get("No matching records")</strong><p>@UiText.Get("Try another phrase, document number, or filter.")</p></div>
+                }
+                else
+                {
+                    <ul class="search-hit-list">
+                        @foreach (var hit in _results.Items)
+                        {
+                            var label = string.IsNullOrWhiteSpace(hit.Label) ? hit.Number ?? hit.DocumentId.ToString("D") : hit.Label;
+                            <li @key="hit.DocumentId"><a href="@Url(Query, TypeId, EffectiveScope, Page, hit.DocumentId)"
+                                aria-current="@(hit.DocumentId == _preview?.DocumentId ? "true" : null)">
+                                <span class="record-type-mark"><LucideIcon Name="file-text" Size="16"/></span>
+                                <span class="search-hit-text">
+                                    <small>
+                                        @if (hit.Number is { } number)
+                                        {
+                                            <HighlightedText Text="@number" Query="@Query"/><span> · </span>
+                                        }
+                                        @TypeLabel(hit.TypeId) @(hit.Archived ? " · " + UiText.Get("Archived") : "")
+                                    </small>
+                                    <strong><HighlightedText Text="@label" Query="@Query"/></strong>
+                                    <small>@(hit.Field is null ? UiText.Get(string.Equals(hit.Number, Query, StringComparison.OrdinalIgnoreCase) ? "Exact number match" : "Document number match") : UiText.Format("Match in {0}", hit.FieldLabel ?? hit.Field))</small>
+                                    @if (hit.Excerpt is { } excerpt && !label.Contains(excerpt, StringComparison.Ordinal))
+                                    {
+                                        <span class="search-excerpt"><HighlightedText Text="@excerpt" Query="@Query"/></span>
+                                    }
+                                </span>
+                            </a></li>
+                        }
+                    </ul>
+                    @if (Page > 1 || _results.Total > WorkspaceSearchClient.PageSize)
+                    {
+                        <nav class="search-pages" aria-label='@UiText.Get("Pagination")'>
+                            @if (Page > 1) { <a href="@Url(Query, TypeId, EffectiveScope, Page - 1)">@UiText.Get("Previous")</a> }
+                            <span>@UiText.Format("Page {0}", Page)</span>
+                            @if ((long)Page * WorkspaceSearchClient.PageSize < _results.Total)
+                            {
+                                <a href="@Url(Query, TypeId, EffectiveScope, Page + 1)">@UiText.Get("Next")</a>
+                            }
+                        </nav>
+                    }
+                }
+                <p class="view-summary" role="status">@(_results.Total == 1 ? UiText.Format("1 match for “{0}”", Query) : UiText.Format("{0} matches for “{1}”", _results.Total, Query))</p>
+            </section>
+            @if (_preview is { } record)
+            {
+                var title = RecordHeader.Label(record);
+                <aside class="search-preview" aria-label='@UiText.Get("Record preview")'>
+                    <header><LucideIcon Name="panel-right" Size="16"/>@UiText.Get("Record preview")
+                        <a class="search-back" href="@Url(Query, TypeId, EffectiveScope, Page)">@UiText.Get("Back to results")</a>
+                    </header>
+                    <div class="search-preview-body">
+                        <RecordHeading Record="record" Title="@title"><h2 tabindex="-1" @ref="_previewHeading">@title</h2></RecordHeading>
+                        <dl class="issue-facts record-properties">
+                            @foreach (var field in record.Fields.EnumerateObject().Where(f => f.Name != record.DisplayField))
+                            {
+                                <div class="record-property"><dt>@(record.FieldLabels?.GetValueOrDefault(field.Name) ??
+                                    record.FieldSchema?.FirstOrDefault(f => f.FieldId == field.Name)?.Label ?? field.Name)</dt>
+                                    <dd><HighlightedText Text="@PreviewValue(record, field)" Query="@Query"/></dd></div>
+                            }
+                        </dl>
+                        <a class="studio-primary" href="@RecordUrl(record.DocumentId)">@UiText.Get("Open record") <LucideIcon Name="arrow-right" Size="15"/></a>
+                    </div>
+                </aside>
+            }
+            else if (_pending is not null && _results.Items.Count > 0)
+            {
+                <LoadingStatus Message="Loading record…"/>
+            }
+        </div>
+    }
+</main>

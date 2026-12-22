@@ -1,0 +1,12 @@
+<p class="transition-notice" role="status">
+    @if (Confirmed)
+    {
+        <span class="confirmation-mark" aria-hidden="true"><LucideIcon Name="check" Size="14"/></span>
+    }
+    @ChildContent
+</p>
+
+@code {
+    [Parameter] public bool Confirmed { get; set; }
+    [Parameter, EditorRequired] public RenderFragment ChildContent { get; set; } = null!;
+}

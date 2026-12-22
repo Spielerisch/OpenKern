@@ -1,0 +1,123 @@
+@inherits LayoutComponentBase
+@layout MainLayout
+@using Microsoft.AspNetCore.Components.WebAssembly.Authentication
+@using OpenKern.Client.Components.QueriesAndExport.Views.Components
+@inject NavigationManager Navigation
+
+<OpenKern.Client.Components.WorkspacesAndDefinitions.Themes.Components.WorkspaceTheme Palette="Workspace?.Theme"/>
+@if (Catalog?.CanManageTheme == true)
+{
+    <SectionContent SectionName="manage-installation-theme">
+        <NavLink class="workspace-back" href="appearance">@UiText.Get("Manage OpenKern theme") <LucideIcon Name="arrow-right" Size="14"/></NavLink>
+    </SectionContent>
+}
+
+<div class="board-frame">
+    <WorkspaceRail Label='@UiText.Get("Workspace navigation")'>
+        <nav class="workspace-menu" aria-label='@UiText.Get("Workspaces")'>
+            @if (Catalog is { Workspaces.Count: > 0 })
+            {
+                <details class="workspace-picker" @key='(WorkspaceId, "picker")'>
+                    <summary>
+                        <span class="space-mark" style="@(BoardDisplay.Color(Workspace?.Appearance) is { } color ? $"--tone:{color}" : null)" aria-hidden="true">
+                            <AppearanceGlyph Appearance="Workspace?.Appearance" Fallback="@(Workspace is null ? "▦" : BoardDisplay.Initials(Workspace.Label))"/>
+                        </span>
+                        <span>@(Workspace?.Label ?? UiText.Get("All workspaces"))</span>
+                    </summary>
+                    <a class="rail-link" href="./" aria-current="@(WorkspaceId is null ? "page" : null)">@UiText.Get("All workspaces")</a>
+                    @foreach (var entry in Catalog.Workspaces)
+                    {
+                        <a class="rail-link" href="@($"workspaces/{entry.WorkspaceId:D}" + (Configuring && entry.WorkspaceActions.Contains("readDefinition") ? "/setup" : ""))"
+                           aria-current="@(Workspace == entry ? "true" : null)">@entry.Label</a>
+                    }
+                </details>
+            }
+            else
+            {
+                <a class="rail-link" href="./">@UiText.Get("All workspaces")</a>
+            }
+            @if (Workspace is not null)
+            {
+                @if (Types.Any(t => t.CanBrowse))
+                {
+                    <a class="rail-link configuration-link" href="@(WorkspacePath + "?section=search")"
+                       aria-current="@(Browsing && Section == "search" ? "page" : null)">
+                        <LucideIcon Name="search" Size="16"/>@UiText.Get("Workspace search")
+                    </a>
+                }
+                <details class="rail-group" @key='(WorkspaceId, "documents")' open="@(!Configuring)">
+                    <summary><LucideIcon Name="files" Size="16"/>@UiText.Get("Documents")</summary>
+                    @foreach (var type in Types)
+                    {
+                        <a class="rail-link" href="@TypeUrl(type)"
+                           aria-current="@(Browsing && Section != "search" && Scope != "archive" && (Type ?? Views.FirstOrDefault(v => v.ViewId == View)?.TypeId ?? SelectedPrivateType) == type.TypeId ? "page" : null)">
+                            @(type.CanBrowse ? type.Label : UiText.Format("New {0}", type.Label))
+                        </a>
+                    }
+                    @if (Types.Any(t => t.CanBrowse))
+                    {
+                        <a class="rail-link" href="@(WorkspacePath + "?scope=archive")"
+                           aria-current="@(Browsing && Scope == "archive" ? "page" : null)">@UiText.Get("Archive section")</a>
+                    }
+                </details>
+                @if (CanManageViews)
+                {
+                    <a class="rail-link configuration-link" href="@(WorkspacePath + "/views/manage")" aria-current="@(Route.PageType == typeof(OpenKern.Client.Components.QueriesAndExport.Views.Pages.TeamViews) ? "page" : null)">
+                        <LucideIcon Name="users" Size="16"/>@UiText.Get("Team views")
+                    </a>
+                }
+                @if (Catalog?.CanManageConnections == true && Workspace.WorkspaceActions.Contains("manageDestinations"))
+                {
+                    <a class="rail-link configuration-link" href="@(WorkspacePath + "/integrations")" aria-current="@(Route.PageType == typeof(OpenKern.Client.Components.WorkflowAndDelivery.Destinations.Pages.Integrations) ? "page" : null)">
+                        <LucideIcon Name="plug" Size="16"/>@UiText.Get("Integrations")
+                    </a>
+                }
+                @if (Workspace.WorkspaceActions.Contains("readDefinition"))
+                {
+                    <a class="rail-link configuration-link" href="@(WorkspacePath + "/setup")" aria-current="@(Configuring ? "page" : null)">
+                        <LucideIcon Name="settings" Size="16"/>@UiText.Get("Configuration")
+                    </a>
+                }
+            }
+            <SectionOutlet SectionId="ConfigurationNavigation"/>
+            @if (_error is not null && !Browsing && !Configuring)
+            {
+                <p role="alert">@UiText.Get(_error)</p>
+                <button type="button" class="rail-link" @onclick="ReloadAsync">@UiText.Get("Try again")</button>
+            }
+        </nav>
+        @if (Account is { } account)
+        {
+            <div class="rail-account">
+                <span class="avatar" aria-hidden="true">@BoardDisplay.Initials(account)</span>
+                <div><strong>@account</strong>
+                    <button type="button" @onclick='() => Navigation.NavigateToLogout("authentication/logout")'>@UiText.Get("Sign out")</button>
+                </div>
+            </div>
+        }
+    </WorkspaceRail>
+    <div class="board-body">
+        @if ((Browsing || Route.PageType == typeof(OpenKern.Client.Components.WorkflowAndDelivery.Destinations.Pages.Integrations) ||
+              Route.PageType == typeof(OpenKern.Client.Components.QueriesAndExport.Views.Pages.TeamViews) ||
+              Route.PageType == typeof(OpenKern.Client.Components.WorkspacesAndDefinitions.Themes.Pages.InstallationAppearance)) && (_pending is not null || _error is not null))
+        {
+            
+            <main class="board-main">
+                <h1 tabindex="-1">@UiText.Get("Workspaces")</h1>
+                @if (_error is null)
+                {
+                    <LoadingStatus/>
+                }
+                else
+                {
+                    <p role="alert">@UiText.Get(_error)</p>
+                    <BbButton Variant="ButtonVariant.Outline" OnClick="ReloadAsync">@UiText.Get("Try again")</BbButton>
+                }
+            </main>
+        }
+        else
+        {
+            <CascadingValue Value="this" IsFixed="true">@Body</CascadingValue>
+        }
+    </div>
+</div>

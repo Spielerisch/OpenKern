@@ -1,0 +1,441 @@
+@inject DocumentWorkspaceClient Documents
+@inject NavigationManager Navigation
+@inject IJSRuntime Js
+@using System.Net
+@using System.Security.Claims
+@using System.Text.Json
+@using System.Web
+@using Microsoft.JSInterop
+@using OpenKern.Client.Components.DocumentsAndRelationships.Documents.DataAccess
+@using OpenKern.Components.AccessAndAdministrativeHistory.Authorization.Contracts
+@using OpenKern.Components.DocumentsAndRelationships.Documents.Contracts
+@using OpenKern.Components.DocumentsAndRelationships.DocumentValidation.Contracts
+@using OpenKern.Components.WorkspacesAndDefinitions.DefinitionExchange.Contracts
+@implements IDisposable
+
+<PageTitle>@Heading · OpenKern</PageTitle>
+<NavigationLock ConfirmExternalNavigation="@Dirty" OnBeforeInternalNavigation="BeforeLeave"/>
+@if (DialogReturnUrl is not null)
+{
+    <BbDialog Open="true" OpenChanged="open => { if (!open && !_busy) Navigation.NavigateTo(CancelUrl, replace: true); }">
+        <BbDialogContent Class="issue-detail record-form-dialog">
+            <BbDialogHeader><BbDialogTitle>@Heading</BbDialogTitle></BbDialogHeader>
+            @Editor()
+        </BbDialogContent>
+    </BbDialog>
+}
+else
+{
+<SectionContent SectionName="page-context">
+    <nav class="crumb-bar" aria-label='@UiText.Get("Breadcrumb")'><a
+            href="@CancelUrl">@UiText.Get("Back")</a><span>/</span><strong>@Heading</strong></nav>
+</SectionContent>
+<main class="board-main document-editor">
+    <h1 tabindex="-1">@Heading</h1>
+    @Editor()
+</main>
+}
+@code {
+    [Parameter] public string? DialogReturnUrl { get; set; }
+    private RenderFragment Editor() => @<div class="record-editor-body">
+    @if (_loading)
+    {
+        <LoadingStatus/>
+    }
+    else if (_ready)
+    {
+        <form class="setup-panel document-form" @onsubmit="SaveAsync" @onsubmit:preventDefault>
+            @if (_original is { } record)
+            {
+                <p>@(record.Number ?? record.TypeLabel) · @UiText.Format("Revision {0}", record.Revision)</p>
+            }
+            else if (_form?.InitialStateLabel is { } initial)
+            {
+                <p>@UiText.Get("Starting state") · <strong>@initial</strong></p>
+            }
+            <fieldset disabled="@(_busy || _retry)">
+                @foreach (var field in _fields)
+                {
+                    var editable = CanEdit(field);
+                    var requireEntry = RequireEntry(field);
+                    var id = "doc-" + Uri.EscapeDataString(field.FieldId);
+                    <div class="transition-field" @key="field.FieldId">
+                        <label
+                            for="@id">@field.Label <small>@UiText.Get(!editable ? "Read only" : field.Required ? "Required" : "Optional")</small></label>
+                        @if (!editable)
+                        {
+                            <output id="@id">@DisplayOriginal(field)</output>
+                        }
+                        else if (field.TargetType is not null)
+                        {
+                            <ReferenceInput @key="(field.FieldId, _original?.Revision)" Id="@id"
+                                            WorkspaceId="WorkspaceId" Field="field" Required="@requireEntry" Disabled="@(_busy || _retry)"
+                                            ExistingLabels="_referenceLabels" Value="@Text(field)"
+                                            ValueChanged="v => ChangeAsync(field, v)"/>
+                        }
+                        else if (field.SubjectChoices is not null)
+                        {
+                            <SubjectInput Id="@id" Field="field" Value="@Text(field)" Required="@requireEntry"
+                                          Disabled="@(_busy || _retry)" ValueChanged="v => ChangeAsync(field, v)"/>
+                        }
+                        else if (field.Type == "boolean")
+                        {
+                            <select id="@id" required="@requireEntry" value="@Text(field)"
+                                    @onchange="e => ChangeAsync(field, e.Value?.ToString())">
+                                <option value="">@UiText.Get("Not set")</option>
+                                <option value="true">@UiText.Get("Yes")</option>
+                                <option value="false">@UiText.Get("No")</option>
+                            </select>
+                        }
+                        else
+                        {
+                            <input id="@id"
+                                   type="@(field.Type == "date" ? "date" : "text")"
+                                   inputmode="@(field.Type == "quantity" ? "decimal" : null)"
+                                   required="@requireEntry" value="@Text(field)"
+                                   @oninput="e => ChangeText(field, e.Value?.ToString())"
+                                   @onchange="RefreshConditionalAsync"/>
+                        }
+                        @if (_conflict && _edits.ContainsKey(field.FieldId))
+                        {
+                            <small>@UiText.Get("Current value") · @DisplayOriginal(field)</small>
+                        }
+                    </div>
+                }
+            </fieldset>
+            @if (_error is not null)
+            {
+                <p role="alert" tabindex="-1" @ref="_alert">@_error</p>
+            }
+            <div class="transition-buttons">
+                <button type="button" class="studio-secondary" disabled="@_busy"
+                        @onclick="Cancel">@UiText.Get("Cancel")</button>
+                <button type="submit" class="studio-primary"
+                        disabled="@(_busy || (DocumentId.HasValue && _edits.Count == 0))">
+                    @(_busy ? UiText.Get("Saving…") : _retry ? UiText.Get("Retry request") : DocumentId.HasValue ? UiText.Get("Save changes") : UiText.Format("Create {0}", _label ?? UiText.Get("Document")))
+                </button>
+            </div>
+        </form>
+    }
+    else
+    {
+        <p role="alert">@_error</p>
+        <button type="button" class="studio-secondary" @onclick="LoadAsync">@UiText.Get("Try again")</button>
+    }
+</div>;
+
+
+
+    [Parameter] public Guid WorkspaceId { get; set; }
+    [Parameter] public Guid? DocumentId { get; set; }
+    [Parameter] public string? TypeId { get; set; }
+    [Parameter] public string? Source { get; set; }
+    [Parameter] public string? SubjectField { get; set; }
+    [Parameter] public string? ParentField { get; set; }
+    [Parameter] public Guid? Parent { get; set; }
+    [CascadingParameter] private ClaimsPrincipal? User { get; set; }
+
+    private readonly CancellationTokenSource _life = new();
+    private readonly Dictionary<string, string> _edits = [];
+    private DocumentView? _original;
+    private DocumentCreateForm? _form;
+    private List<ReadableField> _fields = [];
+    private Dictionary<Guid, string> _referenceLabels = [];
+    private string? _label, _error;
+    private ElementReference _alert;
+    private bool _focusError, _ready, _loading, _busy, _retry, _leave, _conflict;
+    private Guid _key;
+    private JsonElement _command;
+    private string Heading => UiText.Format(DocumentId.HasValue ? "Edit {0}" : "New {0}", _label ?? UiText.Get("Document"));
+    private string WorkspaceUrl => $"workspaces/{WorkspaceId:D}";
+    private string ReturnQuery => Source?.StartsWith('?') == true ? Source : "";
+
+    private string DetailsUrl(Guid id)
+    {
+        if (DialogReturnUrl is not null) return DialogReturnUrl;
+        return DocumentId.HasValue && Guid.TryParse(HttpUtility.ParseQueryString(ReturnQuery)["issue"], out var issue) && issue == id
+            ? WorkspaceUrl + ReturnQuery
+            : $"{WorkspaceUrl}/records/{id:D}?source={Uri.EscapeDataString(ReturnQuery)}";
+    }
+
+    private string CancelUrl => DocumentId is { } id
+        ? DetailsUrl(id)
+        : Parent is { } parent && ParentField is not null && TypeId is not null
+            ? $"{WorkspaceUrl}/records/{parent:D}?ownerType={Uri.EscapeDataString(TypeId)}&field={Uri.EscapeDataString(ParentField)}&source={Uri.EscapeDataString(ReturnQuery)}"
+            : WorkspaceUrl + ReturnQuery;
+
+    private bool Dirty => !_leave && (_edits.Count > 0 || _busy);
+    protected override Task OnInitializedAsync()
+    {
+        return LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        _ready = false;
+        _loading = true;
+        _error = null;
+        _edits.Clear();
+        try
+        {
+            if (DocumentId is { } id) await ReadOriginalAsync(id);
+            else
+            {
+                if (TypeId is null) throw new HttpRequestException("Missing document type.");
+                await ReadFormAsync();
+                if (_fields.FirstOrDefault(f => f.FieldId == SubjectField && f.Type == "text") is { } assignee && CanEdit(assignee)
+                                                                                                              && User?.FindFirst("sub")?.Value is { } me) _edits[assignee.FieldId] = me;
+                if (Parent is { } parent && _fields.FirstOrDefault(f => f.FieldId == ParentField && f.TargetType is not null) is { } reference && CanEdit(reference))
+                {
+                    var target = await Documents.OpenAsync(WorkspaceId, parent, _life.Token);
+                    if (target.TypeId == reference.TargetType && !target.Archived && (reference.EligibleStates.Count == 0 || reference.EligibleStates.Contains(target.State)))
+                    {
+                        _edits[reference.FieldId] = parent.ToString("D");
+                        _referenceLabels[parent] = RecordHeader.Label(target);
+                    }
+                }
+
+                if (_edits.Count > 0 && _form!.HasConditionalInputs) await ReadFormAsync();
+            }
+
+            _ready = true;
+        }
+        catch (Exception ex) when (IsReadFailure(ex))
+        {
+            Unavailable(ex);
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private async Task ReadOriginalAsync(Guid id)
+    {
+        var record = await Documents.OpenAsync(WorkspaceId, id, _life.Token);
+        if (!record.HasEditableFields) throw new HttpRequestException(null, null, HttpStatusCode.Forbidden);
+        _original = record;
+        _referenceLabels = ReferenceInput.LabelsFor(record);
+        _label = record.TypeLabel ?? record.TypeId;
+        _fields = (record.FieldSchema ?? []).ToList();
+    }
+
+    private async Task ReadFormAsync()
+    {
+        var proposed = Patch(false);
+        _form = await Documents.FormAsync(WorkspaceId, TypeId!, proposed, _life.Token);
+        _label = _form.Label;
+        _fields = _form.Fields.ToList();
+        foreach (var key in _edits.Keys.Except(_form.EditableFields).ToArray()) _edits.Remove(key);
+    }
+
+    private static bool IsReadFailure(Exception ex)
+    {
+        return ex is HttpRequestException or JsonException or OperationCanceledException;
+    }
+
+    private void Unavailable(Exception ex)
+    {
+        _ready = false;
+        _edits.Clear();
+        _fields = [];
+        _original = null;
+        _form = null;
+        _label = null;
+        _referenceLabels.Clear();
+        _command = default;
+        _error = UiText.Get(ex is HttpRequestException { StatusCode: HttpStatusCode.Forbidden or HttpStatusCode.NotFound }
+            ? "This document form is unavailable to you."
+            : "Couldn’t load the document form.");
+    }
+
+    private bool CanEdit(ReadableField f)
+    {
+        return _original is null ? _form?.EditableFields.Contains(f.FieldId) == true : _original.Capabilities!.EditableFields.Contains(f.FieldId) && f.CanReplaceSet;
+    }
+
+    // A readable reference field can have an omitted value when the target is restricted.
+    // Leaving that field untouched must allow an unrelated edit to preserve the stored link.
+    private bool RequireEntry(ReadableField field)
+    {
+        return field.Required &&
+               (_original is null || _edits.ContainsKey(field.FieldId) || _original.Fields.TryGetProperty(field.FieldId, out _));
+    }
+
+    private string Original(ReadableField field)
+    {
+        if (_original is null || !_original.Fields.TryGetProperty(field.FieldId, out var value)) return "";
+        return value.ValueKind switch
+        {
+            JsonValueKind.Array => string.Join(',', value.EnumerateArray().Select(v => v.GetString())),
+            JsonValueKind.True => "true", JsonValueKind.False => "false", _ => value.ToString()
+        };
+    }
+
+    private string Text(ReadableField field)
+    {
+        return _edits.GetValueOrDefault(field.FieldId) ?? Original(field);
+    }
+
+    private string DisplayOriginal(ReadableField field)
+    {
+        var text = Original(field);
+        if (text.Length == 0) return UiText.Get("Not set");
+        if (field.TargetType is not null)
+            return string.Join(", ", text.Split(',').Select(id => _referenceLabels.GetValueOrDefault(Guid.Parse(id)) ?? id));
+        return field.SubjectLabel ?? (field.Type == "boolean" ? UiText.Get(text == "true" ? "Yes" : "No") : text);
+    }
+
+    private void ChangeText(ReadableField field, string? value)
+    {
+        if (_busy || _retry || !CanEdit(field)) return;
+        if ((value ?? "") == Original(field)) _edits.Remove(field.FieldId);
+        else _edits[field.FieldId] = value ?? "";
+    }
+
+    private async Task ChangeAsync(ReadableField field, string? value)
+    {
+        ChangeText(field, value);
+        await RefreshConditionalAsync();
+    }
+
+    private async Task RefreshConditionalAsync()
+    {
+        if (_busy || _retry || _form?.HasConditionalInputs != true) return;
+        _busy = true;
+        try
+        {
+            await ReadFormAsync();
+        }
+        catch (FormatException ex)
+        {
+            Error(ex.Message);
+        }
+        catch (Exception ex) when (IsReadFailure(ex))
+        {
+            Unavailable(ex);
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private JsonElement Patch(bool validateRequired)
+    {
+        var patch = new Dictionary<string, JsonElement>();
+        foreach (var f in _fields.Where(CanEdit))
+        {
+            var text = Text(f);
+            if (validateRequired && RequireEntry(f) && string.IsNullOrWhiteSpace(text))
+                throw new FormatException(UiText.Format("Enter {0} to continue.", f.Label));
+            if (!_edits.ContainsKey(f.FieldId)) continue;
+            JsonElement value;
+            if (text.Length == 0) value = JsonSerializer.SerializeToElement(null, DocumentJson.Default.String!);
+            else if (f.Type == "quantity") value = QuantityInput.Parse(text);
+            else if (f.Type == "boolean" && text is "true" or "false") value = JsonElement.Parse(text);
+            else if (f.Multiple) value = JsonSerializer.SerializeToElement(text.Split(','), DocumentJson.Default.StringArray);
+            else value = JsonSerializer.SerializeToElement(text, DocumentJson.Default.String);
+
+            if (value.ValueKind != JsonValueKind.Null && !FieldValues.TryNormalize(f.FieldId,
+                    new FieldDefinition(f.Label, f.Type) { Multiple = f.Multiple }, value, out value, out _))
+                throw new FormatException(UiText.Format("Enter a valid value for {0}.", f.Label));
+            patch.Add(f.FieldId, value);
+        }
+
+        return JsonSerializer.SerializeToElement(patch, DocumentJson.Default.DictionaryStringJsonElement);
+    }
+
+    private void Error(string message)
+    {
+        _error = message;
+        _focusError = true;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_focusError && _ready)
+        {
+            _focusError = false;
+            await _alert.FocusAsync();
+        }
+    }
+
+    private async Task SaveAsync()
+    {
+        if (_busy || !_ready || (DocumentId.HasValue && _edits.Count == 0)) return;
+        _busy = true;
+        _error = null;
+        try
+        {
+            if (!_retry)
+            {
+                _command = Patch(true);
+                _key = Guid.NewGuid();
+            }
+
+            var receipt = await Documents.SaveAsync(WorkspaceId, _original?.TypeId ?? TypeId!, _original, _command, _key, _life.Token);
+            if (_life.IsCancellationRequested) return;
+            _leave = true;
+            Navigation.NavigateTo(DetailsUrl(receipt.DocumentId), new NavigationOptions
+            {
+                ReplaceHistoryEntry = true, HistoryEntryState = "saved/" + receipt.DocumentId.ToString("D")
+            });
+        }
+        catch (FormatException ex)
+        {
+            Error(ex.Message);
+        }
+        catch (DocumentRequestException ex) when ((int?)ex.StatusCode < 500)
+        {
+            _retry = false;
+            if (ex.StatusCode is HttpStatusCode.Forbidden or HttpStatusCode.NotFound) Unavailable(ex);
+            else if (ex.Code is "stale_revision" or "transition_pending" or "document_archived")
+            {
+                try
+                {
+                    await ReadOriginalAsync(DocumentId!.Value);
+                    foreach (var key in _edits.Keys.Where(k => !_fields.Any(f => f.FieldId == k && CanEdit(f))).ToArray()) _edits.Remove(key);
+                    _conflict = true;
+                    Error(UiText.Get("This record changed. Review the current values before saving your changes."));
+                }
+                catch (Exception readError) when (IsReadFailure(readError))
+                {
+                    Unavailable(readError);
+                }
+            }
+            else Error(ex.Message + (ex.TraceId is null ? "" : $" ({ex.TraceId})"));
+        }
+        catch (Exception ex) when (IsReadFailure(ex) && !_life.IsCancellationRequested)
+        {
+            _retry = true;
+            Error(UiText.Get("Couldn’t confirm the result. Retry to check the same request."));
+        }
+        catch (OperationCanceledException) when (_life.IsCancellationRequested)
+        {
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private async Task BeforeLeave(LocationChangingContext context)
+    {
+        if ((_busy && !_leave) || (Dirty && !await Js.InvokeAsync<bool>("confirm", UiText.Get("Discard unsaved document changes?"))))
+            context.PreventNavigation();
+    }
+
+    private void Cancel()
+    {
+        _leave = true;
+        Navigation.NavigateTo(CancelUrl, replace: true);
+    }
+
+    public void Dispose()
+    {
+        _life.Cancel();
+        _life.Dispose();
+    }
+
+}

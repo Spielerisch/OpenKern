@@ -1,0 +1,196 @@
+<div class="studio-layout">
+    <section class="setup-panel">
+        <div class="panel-heading"><h2>@UiText.Get("Reusable conditions")</h2>
+            @if (Eligible.Any())
+            {
+                <button type="button" class="setup-text"
+                        @onclick='() => Choose("")'>@UiText.Get("New condition")</button>
+            }
+        </div>
+        @if (Conditions.Count > 0)
+        {
+            <div class="studio-sheet">
+                <table>
+                    <thead>
+                    <tr>
+                        <th>@UiText.Get("Condition")</th>
+                        <th>@UiText.Get("Document type")</th>
+                        <th>@UiText.Get("Used by")</th>
+                    </tr>
+                    </thead>
+                    <tbody>@foreach (var (id, c) in Conditions)
+                    {
+                        <tr class="@(_showEditor && _edit == id ? "selected-row" : null)">
+                            <td>
+                                <button type="button" class="row-link" aria-pressed="@(_edit == id ? "true" : "false")"
+                                        @onclick="() => Choose(id)">@(c!["label"])</button>
+                                <small>@SetupJson.Label(Fields, SetupJson.Text(c, "field")) @(SetupJson.Text(c, "operator") == "equals" ? "=" : "≠") @(c["actor"] is null ? c["value"]?.ToString() : UiText.Get("Current user"))</small>
+                            </td>
+                            <td>@(Type["label"])</td>
+                            <td>@string.Join(" · ", Uses(id).DefaultIfEmpty(UiText.Get("Unused")))</td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        }
+        else
+        {
+            <p>@UiText.Get("No reusable conditions yet.")</p>
+        }
+        @if (!Eligible.Any())
+        {
+            <p>@UiText.Get("Add a text or Boolean field to build a condition.")</p>
+        }
+    </section>
+    @if (_showEditor && Eligible.Any())
+    {
+        <section class="setup-panel">
+            <div class="panel-heading"><h2>@UiText.Get(_edit == "" ? "New condition" : "Edit condition")</h2>
+            </div>
+            <fieldset @key="_generation" class="setup-form" disabled="@(Locked || !Edits.CanEdit)"
+                      @oninput="Edits.Mark">
+                <ElementIdentity LabelCaption="Condition name" Collection="Conditions" @bind-Label="_name"
+                                 @bind-Id="_id" Creating="@(_edit == string.Empty)"/>
+                <div class="expression-row"><label>@UiText.Get("Field")<select @bind="_field"
+                                                                               @bind:after="ResetOperand">@foreach (var (id, f) in Eligible)
+                            {
+                                <option value="@id">@(f!["label"])</option>
+                            }</select></label>
+                    <label>@UiText.Get("Operator")<select @bind="_op">
+                            <option value="equals">@UiText.Get("Equals")</option>
+                            <option value="notEquals">@UiText.Get("Does not equal")</option>
+                        </select></label>
+                    @if (Boolean)
+                    {
+                        <label>@UiText.Get("Value")<select @bind="_value">
+                                <option value="true">@UiText.Get("True")</option>
+                                <option value="false">@UiText.Get("False")</option>
+                            </select></label>
+                    }
+                    else
+                    {
+                        <label class="setup-check"><input type="checkbox" @bind="_actor"/>@UiText.Get("Current user")
+                        </label>
+                        @if (!_actor)
+                        {
+                            <label>@UiText.Get("Value")<input @bind="_value"/></label>
+                        }
+                    }
+                </div>
+                <p>Matches
+                    when @SetupJson.Label(Fields, _field) @(_op == "equals" ? "equals" : "does not equal") @(_actor ? "the current user" : _value).</p>
+                <button type="button" @onclick="() => Edit(_edit)">Revert edits</button>
+                <BbButton OnClick="Save"
+                          Disabled="@(string.IsNullOrWhiteSpace(_id) || string.IsNullOrWhiteSpace(_name) || (_edit == "" && Conditions.ContainsKey(_id.Trim())))">@(_edit == "" ? "Add condition to draft" : "Save changes")</BbButton>
+            </fieldset>
+            @if (Locked)
+            {
+                <p>Managing a condition used for access requires Manage roles.</p>
+            }
+        </section>
+    }
+</div>
+
+@code {
+    [Parameter][EditorRequired] public JsonObject Definition { get; set; } = null!;
+    [Parameter][EditorRequired] public string TypeId { get; set; } = "";
+    [Parameter] public bool ManageRoles { get; set; }
+    [Parameter] public EventCallback Changed { get; set; }
+    private JsonNode Type => Definition["documentTypes"]![TypeId]!;
+    private JsonObject Conditions => SetupJson.Map(Type, "conditions");
+    private JsonObject Fields => SetupJson.Map(Type, "fields");
+    private IEnumerable<KeyValuePair<string, JsonNode?>> Eligible => Fields.Where(p => SetupJson.Text(p.Value, "type") is "boolean" or "text" && (bool?)p.Value!["multiple"] != true);
+    private string _edit = "", _id = "", _name = "", _field = "", _op = "equals", _value = "";
+    private bool _actor, _showEditor;
+    private bool Boolean => SetupJson.Text(Fields[_field], "type") == "boolean";
+
+    protected override void OnInitialized()
+    {
+        Edit(Conditions.FirstOrDefault().Key ?? "");
+    }
+
+    private IEnumerable<string> Uses(string id)
+    {
+        foreach (var (f, v) in Fields)
+            if (SetupJson.Text(v, "editWhen") == id)
+                yield return $"Edit {SetupJson.Label(Fields, f)}";
+        foreach (var (_, t) in SetupJson.Map(Type["workflow"], "transitions"))
+        {
+            if (SetupJson.Text(t, "runWhen") == id)
+                yield return $"Run {t!["label"]}";
+            foreach (var (f, c) in SetupJson.Map(t, "requiredFieldsWhen"))
+                if (c!.ToString() == id)
+                    yield return $"{t!["label"]} requires {SetupJson.Label(Fields, f)}";
+        }
+
+        foreach (var (role, r) in SetupJson.Map(Definition, "roles"))
+        {
+            var g = r?["documents"]?[TypeId];
+            if (g?["readWhen"] is JsonArray reads && reads.Any(x => SetupJson.Text(x, "condition") == id))
+                yield return $"{role} · Read";
+            foreach (var (t, c) in SetupJson.Map(g, "conditionalTransitions"))
+                if (c!.ToString() == id)
+                    yield return $"{role} · Run {t}";
+        }
+    }
+
+    private bool Locked => !ManageRoles && _edit.Length > 0 && (
+        Fields.Any(f => SetupJson.Text(f.Value, "editWhen") == _edit) ||
+        SetupJson.Map(Type["workflow"], "transitions").Any(t => SetupJson.Text(t.Value, "runWhen") == _edit) ||
+        SetupJson.Map(Definition, "roles").Any(r => RoleUses(r.Value?["documents"]?[TypeId], _edit)));
+
+    private static bool RoleUses(JsonNode? grant, string condition)
+    {
+        return (grant?["readWhen"] is JsonArray reads && reads.Any(r => SetupJson.Text(r, "condition") == condition)) ||
+               SetupJson.Map(grant, "conditionalTransitions").Any(t => t.Value?.ToString() == condition);
+    }
+
+    private void ResetOperand()
+    {
+        _actor = false;
+        _value = Boolean ? "true" : "";
+    }
+
+    [CascadingParameter] private StudioEditSession Edits { get; set; } = new();
+    private int _generation;
+
+    private async Task Choose(string id)
+    {
+        if (await Edits.LeaveAsync()) Edit(id);
+    }
+
+    private void Edit(string id)
+    {
+        Edits.Clear();
+        _generation++;
+        _showEditor = true;
+        _edit = _id = id;
+        var c = Conditions[id];
+        _name = SetupJson.Text(c, "label");
+        _field = (string?)c?["field"] ?? Eligible.FirstOrDefault().Key ?? "";
+        _op = (string?)c?["operator"] ?? "equals";
+        ResetOperand();
+        _actor = SetupJson.Text(c, "actor") == "subject";
+        if (c?["value"] is { } value)
+            _value = Boolean ? value.GetValue<bool>() ? "true" : "false" : value.ToString();
+    }
+
+    private async Task Save()
+    {
+        if (Locked)
+            return;
+        var c = new JsonObject { ["label"] = _name.Trim(), ["field"] = _field, ["operator"] = _op };
+        if (_actor)
+            c["actor"] = "subject";
+        else if (Boolean)
+            c["value"] = _value == "true";
+        else
+            c["value"] = _value;
+        var id = _edit == "" ? _id.Trim() : _edit;
+        SetupJson.Ensure(Type, "conditions")[id] = c;
+        Edit(id);
+        await Changed.InvokeAsync();
+    }
+
+}

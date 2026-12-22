@@ -1,0 +1,157 @@
+@using System.Text.Json
+@inject IJSRuntime Js
+
+<section class="setup-panel palette-editor">
+    <div class="palette-editor-heading">
+        <h2>@UiText.Get("Color palette")</h2>
+        <div class="theme-mode" role="group" aria-label='@UiText.Get("Edit palette for")'>
+            <button type="button" aria-pressed="@(!_dark ? "true" : "false")" @onclick="() => Switch(false)">@UiText.Get("Light")</button>
+            <button type="button" aria-pressed="@(_dark ? "true" : "false")" @onclick="() => Switch(true)">@UiText.Get("Dark")</button>
+        </div>
+    </div>
+    <div class="theme-sample @(_dark ? "dark" : "light")" data-base-color="stone" data-primary-color="emerald" style="@SampleStyle" @ref="_sample">
+        <span class="sample-marker"><LucideIcon Name="layers" Size="20"/></span>
+        <div><strong>@UiText.Get("Workspace preview")</strong><small>@UiText.Get("Secondary text")</small></div>
+        <span class="sample-action">@UiText.Get("Primary action")</span>
+    </div>
+    <fieldset disabled="@(!CanEdit || Busy)">
+        @if (Installation)
+        {
+            <label class="palette-preset">@UiText.Get("Preset")
+                <select value="" @onchange="Preset"><option value="">@UiText.Get("Choose a preset")</option>
+                    @foreach (var name in new[] { "OpenKern", "Blue", "Violet" }) { <option value="@name">@UiText.Get(name)</option> }
+                </select>
+            </label>
+        }
+        <div class="core-tokens">
+            @foreach (var (token, label) in Core)
+            {
+                <ThemeTokenField @key="token" Token="@token" Label="@UiText.Get(label)" Value="@Tokens.GetValueOrDefault(token)"
+                                 Fallback="@_resolved.GetValueOrDefault(token)" ValueChanged="v => Change(token,v)"/>
+            }
+        </div>
+        <details class="disclosure">
+            <summary>@UiText.Get("Advanced tokens")</summary>
+            <select aria-label='@UiText.Get("Theme token")' @bind="_token">
+                @foreach (var t in ThemeTokens.Colors.Concat(ThemeTokens.Dimensions)) { <option value="@t">--@t</option> }
+            </select>
+            <ThemeTokenField @key="_token" Token="@_token" Label="@($"--{_token}")" Value="@Tokens.GetValueOrDefault(_token)"
+                             Fallback="@_resolved.GetValueOrDefault(_token)" ValueChanged="v => Change(_token,v)"/>
+        </details>
+        <details class="disclosure">
+            <summary>@UiText.Get("Import shadcn theme")</summary>
+            <p>@UiText.Get("Colors, font families and corner radius are imported for both modes.")</p>
+            <label>@UiText.Get("Paste tweakcn CSS or shadcn registry JSON")
+                <textarea rows="5" spellcheck="false" @bind="_source" @bind:event="oninput"></textarea></label>
+            <button class="studio-secondary" disabled="@string.IsNullOrWhiteSpace(_source)" @onclick="Import">@UiText.Get("Import into preview")</button>
+            @if (_importError is not null) { <p role="alert">@_importError</p> }
+        </details>
+        @if (_draft.InvalidTokens().FirstOrDefault() is { Token: not null } error)
+        {
+            <p role="alert">@UiText.Format("Invalid value for {0} in {1}.", "--" + error.Token, UiText.Get(error.Mode == "dark" ? "Dark" : "Light"))</p>
+        }
+        @if (CanEdit)
+        {
+            <div class="inspector-actions">
+                <button class="studio-secondary" disabled="@(!_dirty)" @onclick="Revert">@UiText.Get("Revert edits")</button>
+                <button class="studio-primary" disabled="@(!_dirty || _draft.InvalidTokens().Any())" @onclick="() => Saved.InvokeAsync(_draft.Copy())">
+                    @UiText.Get(Installation ? "Publish OpenKern theme" : "Save to draft")
+                </button>
+            </div>
+        }
+    </fieldset>
+</section>
+
+@code {
+    [Parameter, EditorRequired] public ThemePalette Value { get; set; } = new();
+    [Parameter] public ThemePalette? Inherited { get; set; }
+    [Parameter] public bool Installation { get; set; }
+    [Parameter] public bool CanEdit { get; set; } = true;
+    [Parameter] public bool Busy { get; set; }
+    [Parameter] public EventCallback<bool> DirtyChanged { get; set; }
+    [Parameter] public EventCallback<ThemePalette> Saved { get; set; }
+
+    private static readonly (string Token, string Label)[] Core = [
+        ("primary","Primary action"), ("primary-foreground","Primary action text"),
+        ("background","Page background"), ("foreground","Page text"), ("secondary","Secondary action"), ("accent","Hover background")];
+    private ThemePalette _draft = new();
+    private ThemePalette? _loaded;
+    private Dictionary<string,string> _resolved = [];
+    private bool _dark, _dirty, _measure = true;
+    private string _token = "accent", _source = "";
+    private string? _importError;
+    private ElementReference _sample;
+    private Dictionary<string,string> Tokens => _dark ? _draft.Dark : _draft.Light;
+    private string SampleStyle => WorkspaceTheme.Declarations((_dark ? Inherited?.Dark : Inherited?.Light) ?? []) + ";" + WorkspaceTheme.Declarations(Tokens);
+
+    protected override void OnParametersSet()
+    {
+        if (ReferenceEquals(_loaded, Value)) return;
+        _loaded = Value;
+        _draft = Value.Copy();
+        _dirty = false;
+        _measure = true;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!_measure) return;
+        _measure = false;
+        _resolved = await Js.InvokeAsync<Dictionary<string,string>>("openKernColors.inspect", _sample, ThemeTokens.Colors.Concat(ThemeTokens.Dimensions).ToArray());
+        StateHasChanged();
+    }
+
+    private void Switch(bool dark) { _dark = dark; _measure = true; }
+
+    private async Task Change(string key, string value)
+    {
+        if (value.Length == 0) Tokens.Remove(key);
+        else Tokens[key] = value;
+        await Edited();
+    }
+
+    private async Task Edited()
+    {
+        _dirty = true;
+        _measure = true;
+        await DirtyChanged.InvokeAsync(true);
+    }
+
+    private async Task Revert()
+    {
+        _draft = Value.Copy();
+        _dirty = false;
+        _source = "";
+        _importError = null;
+        _measure = true;
+        await DirtyChanged.InvokeAsync(false);
+    }
+
+    private async Task Import()
+    {
+        try { _draft = ThemeImport.Read(_source); }
+        catch (Exception ex) when (ex is FormatException or JsonException)
+        {
+            _importError = UiText.Get("Import failed") + " · " + ex.Message;
+            return;
+        }
+        _source = "";
+        _importError = null;
+        await Edited();
+    }
+
+    private async Task Preset(ChangeEventArgs args)
+    {
+        var name = args.Value?.ToString();
+        if (name is not ("OpenKern" or "Blue" or "Violet")) return;
+        _draft = new();
+        if (name != "OpenKern")
+        {
+            _draft.Light["primary"] = name == "Blue" ? "#235bb9" : "#7543af";
+            _draft.Light["primary-foreground"] = "#ffffff";
+            _draft.Dark["primary"] = name == "Blue" ? "#8cb6ff" : "#caa4fb";
+            _draft.Dark["primary-foreground"] = "#171822";
+        }
+        await Edited();
+    }
+}

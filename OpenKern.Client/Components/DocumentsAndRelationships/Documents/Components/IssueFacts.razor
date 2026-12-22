@@ -1,0 +1,167 @@
+@using System.Text.Json
+@using OpenKern.Client.Components.QueriesAndExport.Views.Components
+@using OpenKern.Components.AccessAndAdministrativeHistory.Authorization.Contracts
+@using OpenKern.Components.DocumentsAndRelationships.Documents.Contracts
+@using OpenKern.Components.QueriesAndExport.Views.Contracts
+@using OpenKern.Components.WorkflowAndDelivery.TransitionAttempts.Contracts
+@using OpenKern.Components.WorkspacesAndDefinitions.DefinitionExchange.Contracts
+
+@if (Document.Capabilities?.Pending == true)
+{
+    var look = Appearance?.Badges.GetValueOrDefault("pending");
+    <section class="pending-panel" aria-label='@UiText.Get("Check pending")' role="status">
+        <BbBadge Class="pending-badge"><span aria-hidden="true" style="color:@BoardDisplay.Color(look)"><AppearanceGlyph
+                    Appearance="@(look)" Fallback="@("◷")"/></span> @UiText.Get("Check pending")</BbBadge>
+        @if (Move is { } move)
+        {
+            <p>
+                <strong>@move.Label</strong> @UiText.Get("is waiting for an external check. This record stays locked in") <strong>@move.SourceLabel</strong> @UiText.Get("until the check finishes.")
+            </p>
+            <dl class="proposed-facts">
+                <dt>@UiText.Get("Requested transition")</dt>
+                <dd>@move.SourceLabel → @move.TargetLabel</dd>
+                @foreach (var field in Fields)
+                {
+                    if (move.ProposedChanges.TryGetValue(field.FieldId, out var value))
+                    {
+                        <dt>@UiText.Format("Proposed {0}", field.Label)</dt>
+                        <dd>@Display(field, value, true)</dd>
+                    }
+                }
+            </dl>
+            <p class="check-outcome">@UiText.Get("Approval applies the move and its proposed changes. A declined or cancelled check keeps the current values.")</p>
+            @if (move.CanCancel)
+            {
+                <div class="transition-buttons">
+                    @if (_confirm == move.AttemptId)
+                    {
+                        <button class="studio-secondary" disabled="@_busy" @onclick="() => _confirm = null">@UiText.Get("Keep waiting")</button>
+                        <button class="studio-danger" disabled="@_busy" @onclick="() => CancelAsync(move.AttemptId)">
+                            @UiText.Get("Confirm cancellation")
+                        </button>
+                    }
+                    else
+                    {
+                        <button class="studio-secondary" @onclick="() => _confirm = move.AttemptId">@UiText.Get("Cancel request")</button>
+                    }
+                </div>
+            }
+        }
+        else
+        {
+            <p>@UiText.Get("Checking the latest transition status…")</p>
+        }
+    </section>
+}
+@if (Document.Capabilities is { Pending: false, Transitions.Count: > 0 } capabilities)
+{
+    <section class="available-actions preview-transitions">
+        <h3 class="record-section-heading"><LucideIcon Name="workflow" Size="17"/>@UiText.Get("Available actions")</h3>
+        <RecordTransitions Actions="capabilities.Transitions" OnSelect="OnSelectTransition"/>
+    </section>
+}
+else if (Document is { Archived: false, State: not null, Capabilities: { Pending: false, Transitions.Count: 0 } })
+{
+    <p class="view-summary">@UiText.Get("No transitions are available to you from this state.")</p>
+}
+
+@{ var visibleFields = Fields.Where(IsDetailField).ToArray(); }
+@if (visibleFields.Length > 0)
+{
+    <section class="record-preview-fields">
+        <h3 class="record-section-heading"><LucideIcon Name="list" Size="17"/>@UiText.Get("Document fields")</h3>
+        <dl class="issue-facts record-properties">
+            @foreach (var field in visibleFields)
+            {
+                var present = Document.Fields.TryGetProperty(field.FieldId, out var value) && value.ValueKind != JsonValueKind.Null;
+                <div class="record-property">
+                    <dt>@field.Label</dt>
+                    <dd class="@(!present ? "unset-value" : null)">
+                        @if (present && field.TargetType is not null && WorkspaceId != Guid.Empty)
+                        {
+                            var links = value.ValueKind == JsonValueKind.Array ? value.EnumerateArray().ToArray() : [value];
+                            @foreach (var link in links)
+                            {
+                                var label = Display(field, link, false);
+                                if (link.ValueKind == JsonValueKind.String && link.TryGetGuid(out var id) &&
+                                    Document.RestrictedReferences?.GetValueOrDefault(field.FieldId)?.Contains(id) != true &&
+                                    Document.DeletedReferenceIds?.GetValueOrDefault(field.FieldId)?.Contains(id) != true)
+                                {
+                                    <a class="record-link"
+                                       href="@($"workspaces/{WorkspaceId:D}/records/{id:D}?ownerType={Uri.EscapeDataString(Document.TypeId)}&field={Uri.EscapeDataString(field.FieldId)}{SourceSuffix}")"><LucideIcon Name="link" Size="13"/>@label</a>
+                                }
+                                else
+                                {
+                                    <span>@label</span>
+                                }
+                            }
+                        }
+                        else
+                        {
+                            @(present ? Display(field, value, false) : UiText.Get("Not set"))
+                        }
+                    </dd>
+                </div>
+            }
+        </dl>
+    </section>
+}
+
+@code {
+    [Parameter][EditorRequired] public DocumentView Document { get; set; } = null!;
+    [Parameter] public string? SourceQuery { get; set; }
+    private string SourceSuffix => string.IsNullOrEmpty(SourceQuery) ? "" : "&source=" + Uri.EscapeDataString(SourceQuery);
+    [Parameter] public Guid WorkspaceId { get; set; }
+    [Parameter] public EventCallback<string> OnSelectTransition { get; set; }
+    [Parameter] public EventCallback<Guid> OnCancelRequest { get; set; }
+    private Guid? _confirm;
+    private bool _busy;
+
+    private async Task CancelAsync(Guid attempt)
+    {
+        if (_busy || _confirm != attempt || Move is not { CanCancel: true } || Move.AttemptId != attempt) return;
+        _busy = true;
+        try { await OnCancelRequest.InvokeAsync(attempt); }
+        finally { _confirm = null; _busy = false; }
+    }
+
+    [Parameter] public PendingMove? Move { get; set; }
+    [Parameter] public ViewPresentation? Presentation { get; set; }
+    [Parameter] public WorkspaceAppearance? Appearance { get; set; }
+
+    private string? TitleField => Presentation?.TypeId == Document.TypeId ? Presentation.Card.GetValueOrDefault("title")?.FieldId : Document.DisplayField;
+
+    private IEnumerable<ReadableField> Fields => Document.FieldSchema ?? Document.Fields.EnumerateObject()
+        .Select(p => new ReadableField(p.Name, Document.FieldLabels?.GetValueOrDefault(p.Name) ?? p.Name, "", false, null)).ToArray();
+
+    private bool IsDetailField(ReadableField field)
+    {
+        if (!Document.Fields.TryGetProperty(field.FieldId, out var value)) return field.TargetType is null;
+        return field.FieldId != TitleField || value.ValueKind != JsonValueKind.String || string.IsNullOrWhiteSpace(value.GetString());
+    }
+
+    private string Display(ReadableField field, JsonElement value, bool proposed)
+    {
+        if (value.ValueKind is JsonValueKind.Null or JsonValueKind.Undefined) return proposed ? UiText.Get("Clear value") : UiText.Get("Not set");
+        var restricted = (proposed ? Move?.RestrictedReferences : Document.RestrictedReferences)?.GetValueOrDefault(field.FieldId);
+        var deleted = (proposed ? Move?.DeletedReferenceIds : Document.DeletedReferenceIds)?.GetValueOrDefault(field.FieldId);
+        if (field.TargetType is not null || restricted is not null || deleted is not null)
+        {
+            string Reference(JsonElement item)
+            {
+                if (item.ValueKind != JsonValueKind.String || !item.TryGetGuid(out var id)) return UiText.Get("Linked record");
+                if (deleted?.Contains(id) == true) return UiText.Get("Deleted");
+                if (restricted?.Contains(id) == true) return UiText.Get("Restricted");
+                return Document.ReferenceLabels?.GetValueOrDefault(id) ?? Presentation?.ReferenceLabels.GetValueOrDefault(id) ?? id.ToString("D");
+            }
+
+            return value.ValueKind == JsonValueKind.Array ? string.Join(", ", value.EnumerateArray().Select(Reference)) : Reference(value);
+        }
+
+        if (value.ValueKind == JsonValueKind.String && field.SubjectLabel is { } person &&
+            Document.Fields.TryGetProperty(field.FieldId, out var current) && JsonElement.DeepEquals(current, value))
+            return person;
+        return value.ValueKind switch { JsonValueKind.True => UiText.Get("Yes"), JsonValueKind.False => UiText.Get("No"), _ => value.ToString() };
+    }
+
+}

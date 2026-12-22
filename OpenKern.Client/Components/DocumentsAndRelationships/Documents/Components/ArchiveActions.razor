@@ -1,0 +1,290 @@
+@inject DocumentWorkspaceClient Documents
+@using System.Net
+@using System.Text.Json
+@using OpenKern.Client.Components.DocumentsAndRelationships.Documents.DataAccess
+@using OpenKern.Components.AccessAndAdministrativeHistory.Authorization.Contracts
+@using OpenKern.Components.DocumentsAndRelationships.Documents.Contracts
+@implements IDisposable
+
+@if (Record.Archived)
+{
+    <button class="studio-primary" type="button" @onclick="BeginAsync">@UiText.Get("Restore document")</button>
+}
+else
+{
+    <ActionMenu Label='@UiText.Get("Record actions")'>
+        <button type="button" @onclick="BeginAsync">@UiText.Get("Archive document")</button>
+    </ActionMenu>
+}
+@if (_confirming)
+{
+    <BbDialog Open="true" OpenChanged="open => { if (!open && !_busy) Cancel(); }">
+    <BbDialogContent Class="issue-detail record-form-dialog occasional-action">
+    <BbDialogHeader><BbDialogTitle>@UiText.Format(Record.Archived ? "Restore {0}?" : "Archive {0}?", Identifier)</BbDialogTitle></BbDialogHeader>
+    <form class="setup-form" @onsubmit="SubmitAsync" @onsubmit:preventDefault>
+        <p>@UiText.Format("Revision {0}", Record.Revision) · @UiText.Get(Record.Archived
+                                                                     ? "The document will return to active collections with its revision history."
+                                                                     : "The document will move to the archive with its revision history.")</p>
+        @if (Record.Archived && _form is { } form)
+        {
+            <fieldset disabled="@(_busy || _retry)"
+                      hidden="@(form.States.Count == 0 && form.CorrectionFields.Count == 0)">
+                @if (form.States.Count > 0)
+                {
+                    <label for="restore-state">@UiText.Get("Destination state")</label>
+                    <select id="restore-state" required value="@(form.SelectedState ?? "")"
+                            @onchange="SelectStateAsync">
+                        <option value="" disabled>@UiText.Get("Choose a state")</option>
+                        @foreach (var state in form.States)
+                        {
+                            <option value="@state.Key">@state.Value</option>
+                        }
+                    </select>
+                }
+                @if (form.CorrectionFields.Count > 0)
+                {
+                    <details class="disclosure">
+                        <summary>@UiText.Get("Correct fields on restore")</summary>
+                        @foreach (var field in form.CorrectionFields)
+                        {
+                            var id = "restore-" + field.FieldId;
+                            var correcting = _changes.TryGetValue(field.FieldId, out var value);
+                            <div class="archive-correction" @key="field.FieldId">
+                                <label class="setup-check"><input type="checkbox" checked="@correcting"
+                                                                  @onchange="() => Toggle(field)"/>@UiText.Format("Change {0}", field.Label)
+                                </label>
+                                @if (correcting)
+                                {
+                                    <label for="@id">@field.Label</label>
+                                    @if (field.TargetType is not null)
+                                    {
+                                        <ReferenceInput Id="@id" WorkspaceId="WorkspaceId" Field="field"
+                                                        Required="@field.Required" Disabled="@(_busy || _retry)"
+                                                        ExistingLabels="ReferenceInput.LabelsFor(Record)"
+                                                        Value="@(value ?? "")"
+                                                        ValueChanged="v => _changes[field.FieldId] = v"/>
+                                    }
+                                    else if (field.SubjectChoices is not null)
+                                    {
+                                        <SubjectInput Id="@id" Field="field" Value="@(value ?? "")"
+                                                      Required="@field.Required" Disabled="@(_busy || _retry)"
+                                                      ValueChanged="v => _changes[field.FieldId] = v"/>
+                                    }
+                                    else if (field.Type == "boolean")
+                                    {
+                                        <select id="@id" required="@field.Required" @bind="_changes[field.FieldId]">
+                                            <option value="">@UiText.Get("Not set")</option>
+                                            <option value="true">@UiText.Get("Yes")</option>
+                                            <option value="false">@UiText.Get("No")</option>
+                                        </select>
+                                    }
+                                    else
+                                    {
+                                        <input id="@id"
+                                               type="@(field.Type == "quantity" ? "number" : field.Type == "date" ? "date" : "text")"
+                                               required="@field.Required" step="any" value="@value"
+                                               @oninput="e => _changes[field.FieldId] = e.Value?.ToString() ?? string.Empty"/>
+                                    }
+                                }
+                            </div>
+                        }
+                    </details>
+                }
+            </fieldset>
+        }
+        @if (_error is not null)
+        {
+            <p role="alert">@_error</p>
+        }
+        <div class="transition-buttons">
+            <button type="button" class="studio-secondary" disabled="@_busy"
+                    @onclick="Cancel">@UiText.Get("Cancel")</button>
+            @if (Record.Archived && _form is null)
+            {
+                @if (_busy)
+                {
+                    <LoadingStatus/>
+                }
+                else
+                {
+                    <button type="button" class="studio-secondary"
+                            @onclick="BeginAsync">@UiText.Get("Try again")</button>
+                }
+            }
+            else
+            {
+                <button type="submit" class="@(Record.Archived ? "studio-primary" : "studio-danger")"
+                        disabled="@(_busy || _form is { States.Count: > 0, SelectedState: null })">
+                    @UiText.Get(_busy ? "Saving…" : _retry ? "Retry request" : Record.Archived ? "Confirm restore" : "Confirm archive")
+                </button>
+            }
+        </div>
+    </form>
+    </BbDialogContent>
+    </BbDialog>
+}
+
+@code {
+    [Parameter] public bool InitiallyOpen { get; set; }
+    [Parameter] public Guid WorkspaceId { get; set; }
+    [Parameter][EditorRequired] public DocumentView Record { get; set; } = null!;
+    [Parameter][EditorRequired] public string Identifier { get; set; } = "";
+    [Parameter] public EventCallback<string> OnRefresh { get; set; }
+    private readonly CancellationTokenSource _life = new();
+    private readonly Dictionary<string, string> _changes = [];
+    private DocumentRestoreForm? _form;
+    private RestoreDocument? _command;
+    private Guid _key;
+    private string? _error;
+    private bool _confirming, _busy, _retry;
+
+    protected override Task OnInitializedAsync()
+    {
+        return InitiallyOpen ? BeginAsync() : Task.CompletedTask;
+    }
+
+    private async Task BeginAsync()
+    {
+        _confirming = true;
+        _error = null;
+        if (Record.Archived) await LoadFormAsync(null);
+    }
+
+    private Task SelectStateAsync(ChangeEventArgs args)
+    {
+        return LoadFormAsync(args.Value?.ToString());
+    }
+
+    private async Task LoadFormAsync(string? state)
+    {
+        _busy = true;
+        _error = null;
+        try
+        {
+            var form = await Documents.RestoreFormAsync(WorkspaceId, Record.DocumentId, state, _life.Token);
+            if (_life.IsCancellationRequested) return;
+            if (form.Revision != Record.Revision)
+            {
+                await RefreshChangedAsync();
+                return;
+            }
+
+            _form = form;
+            foreach (var key in _changes.Keys.Where(k => !form.CorrectionFields.Any(f => f.FieldId == k)).ToArray()) _changes.Remove(key);
+        }
+        catch (HttpRequestException ex) when (ex.StatusCode is HttpStatusCode.Forbidden or HttpStatusCode.NotFound or HttpStatusCode.Conflict)
+        {
+            if (!_life.IsCancellationRequested) await RefreshChangedAsync();
+        }
+        catch (Exception ex) when (ex is HttpRequestException or JsonException or OperationCanceledException)
+        {
+            _form = null;
+            _error = UiText.Get("Couldn’t load the restore form.");
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private void Toggle(ReadableField field)
+    {
+        if (_changes.Remove(field.FieldId)) return;
+        _changes[field.FieldId] = Record.Fields.TryGetProperty(field.FieldId, out var v)
+            ? v.ValueKind switch
+            {
+                JsonValueKind.Array => string.Join(',', v.EnumerateArray().Select(e => e.GetString())),
+                JsonValueKind.True => "true", JsonValueKind.False => "false", _ => v.ToString()
+            }
+            : "";
+    }
+
+    private RestoreDocument RestoreRequest()
+    {
+        var patch = new Dictionary<string, JsonElement>();
+        foreach (var field in _form!.CorrectionFields)
+        {
+            if (!_changes.TryGetValue(field.FieldId, out var value)) continue;
+            if (field.Required && value.Length == 0)
+                throw new FormatException(UiText.Format("Enter {0} to continue.", field.Label));
+            if (value.Length == 0) patch[field.FieldId] = JsonSerializer.SerializeToElement(null, DocumentJson.Default.String!);
+            else if (field.Multiple) patch[field.FieldId] = JsonSerializer.SerializeToElement(value.Split(','), DocumentJson.Default.StringArray);
+            else if (field.Type is "quantity" or "boolean")
+            {
+                try
+                {
+                    using var parsed = JsonDocument.Parse(value);
+                    patch[field.FieldId] = parsed.RootElement.Clone();
+                }
+                catch (JsonException)
+                {
+                    throw new FormatException(UiText.Format("Enter a valid value for {0}.", field.Label));
+                }
+            }
+            else patch[field.FieldId] = JsonSerializer.SerializeToElement(value, DocumentJson.Default.String);
+        }
+
+        return new RestoreDocument(_form.SelectedState, JsonSerializer.SerializeToElement(patch, DocumentJson.Default.DictionaryStringJsonElement), Record.Revision);
+    }
+
+    private async Task SubmitAsync()
+    {
+        if (_busy || !_confirming || (Record.Archived && (_form is null || _form is { States.Count: > 0, SelectedState: null }))) return;
+        _busy = true;
+        _error = null;
+        try
+        {
+            if (!_retry)
+            {
+                _command = Record.Archived ? RestoreRequest() : null;
+                _key = Guid.NewGuid();
+            }
+
+            if (_command is not null) await Documents.RestoreAsync(WorkspaceId, Record.DocumentId, _command, _key, _life.Token);
+            else await Documents.ArchiveAsync(WorkspaceId, Record.DocumentId, Record.Revision, _key, _life.Token);
+            if (!_life.IsCancellationRequested) await OnRefresh.InvokeAsync(Record.Archived ? "Document restored." : "Document archived.");
+        }
+        catch (FormatException ex)
+        {
+            _error = ex.Message;
+        }
+        catch (DocumentRequestException ex) when ((int?)ex.StatusCode < 500)
+        {
+            if (_life.IsCancellationRequested) return;
+            _retry = false;
+            if (ex.StatusCode is HttpStatusCode.Forbidden or HttpStatusCode.NotFound ||
+                ex.Code is "stale_revision" or "document_active" or "document_archived" or "transition_pending" or "invalid_restore_state")
+                await RefreshChangedAsync();
+            else _error = ex.TraceId is { } trace ? $"{ex.Message} ({trace})" : ex.Message;
+        }
+        catch (Exception ex) when (ex is HttpRequestException or JsonException or OperationCanceledException)
+        {
+            _retry = true;
+            _error = UiText.Get("Couldn’t confirm the result. Retry to check the same request.");
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private Task RefreshChangedAsync()
+    {
+        return OnRefresh.InvokeAsync("The record or your permissions changed. Review the current document.");
+    }
+
+    private void Cancel()
+    {
+        _confirming = _retry = false;
+        _changes.Clear();
+        _form = null;
+        _error = null;
+    }
+
+    public void Dispose()
+    {
+        _life.Cancel();
+        _life.Dispose();
+    }
+
+}

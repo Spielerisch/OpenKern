@@ -1,0 +1,63 @@
+<nav aria-label='@UiText.Get("Configuration")' class="studio-navigation">
+    @foreach (var (group, links) in Groups)
+    {
+        <div><h2 class="rail-label">@UiText.Get(group)</h2>
+            @foreach (var (key, label, icon) in links)
+            {
+                <a class="rail-link" href="@SectionUrl(key)" aria-current="@(Selected == label ? "page" : null)">
+                    <LucideIcon Name="@icon" Size="16"/>@UiText.Get(label)</a>
+            }
+        </div>
+    }
+    @if (Selected is null || Selected == "Review")
+    {
+        <a class="rail-link" href='@SectionUrl("review")'
+           aria-current="@(Selected == "Review" ? "page" : null)">@UiText.Get("Review changes")</a>
+    }
+</nav>
+
+@code {
+    [Parameter][EditorRequired] public string BasePath { get; set; } = "";
+    [Parameter] public bool CanEdit { get; set; }
+    [Parameter] public string? Selected { get; set; }
+    [Parameter] public string? SelectedType { get; set; }
+
+    [Parameter] public bool Guided { get; set; }
+
+    private static readonly (string Group, (string Key, string Label, string Icon)[] Links)[] Groups =
+    [
+        ("Workspace", [("general", "General", "sliders-horizontal"), ("appearance", "Appearance", "palette"), ("translations", "Translations", "languages")]),
+        ("Document model", [("types", "Document types", "box"), ("fields", "Fields", "table-properties"), ("rules", "Field rules", "list-checks"), ("workflow", "Workflow", "workflow"), ("conditions", "Condition library", "git-fork")]),
+        ("Access", [("access", "Roles & permissions", "users-round")])
+    ];
+
+    private string SectionUrl(string key)
+    {
+        return $"{BasePath}?section={key}" +
+                                                    (SelectedType is null ? "" : $"&type={Uri.EscapeDataString(SelectedType)}");
+    }
+
+
+    internal static readonly (string Key, string Label)[] Destinations = Groups.SelectMany(g => g.Links).Select(l => (l.Key, l.Label)).ToArray();
+    internal static readonly string[] TypePages = ["Document types", "Fields", "Workflow", "Field rules"];
+
+    internal static string? Section(string? key)
+    {
+        return key switch
+        {
+            "fields" => "Fields", "workflow" => "Workflow", "rules" => "Field rules", "review" => "Review",
+            _ => Destinations.FirstOrDefault(entry => entry.Key == key).Label
+        };
+    }
+
+    internal static string Key(string section)
+    {
+        return section switch
+        {
+            "Fields" => "fields", "Workflow" => "workflow", "Field rules" => "rules", "Review" => "review",
+            _ => Destinations.First(entry => entry.Label == section).Key
+        };
+    }
+
+
+}

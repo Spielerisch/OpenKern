@@ -1,0 +1,19 @@
+@page "/authentication/{Action}"
+@using Microsoft.AspNetCore.Components.WebAssembly.Authentication
+@inject ApiSession Session
+
+<PageTitle>@UiText.Get("Sign in · OpenKern")</PageTitle>
+
+<main class="entry-page">
+    <h1>@UiText.Get("OpenKern account")</h1>
+    <RemoteAuthenticatorView Action="@Action" OnLogInSucceeded="_ => Session.SetSignInRequired(false)">
+        <LogOutSucceeded>
+            <p>@UiText.Get("You’re signed out.")</p>
+            <a href="./">@UiText.Get("Return to workspaces")</a>
+        </LogOutSucceeded>
+    </RemoteAuthenticatorView>
+</main>
+
+@code {
+    [Parameter] public string Action { get; set; } = "";
+}

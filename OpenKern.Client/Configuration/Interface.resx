@@ -1,0 +1,983 @@
+<?xml version='1.0' encoding='utf-8'?>
+<root>
+    <data name="Choose a person"><value>Choose a person</value></data>
+    <data name="Search people"><value>Search people</value></data>
+    <data name="Search by name or number"><value>Search by name or number</value></data>
+    <data name="No matching people."><value>No matching people.</value></data>
+    <resheader name="resmimetype">
+        <value>text/microsoft-resx</value>
+    </resheader>
+    <resheader name="version">
+        <value>2.0</value>
+    </resheader>
+    <resheader name="reader">
+        <value>System.Resources.ResXResourceReader, System.Windows.Forms</value>
+    </resheader>
+    <resheader name="writer">
+        <value>System.Resources.ResXResourceWriter, System.Windows.Forms</value>
+    </resheader>
+    <data name="More views" xml:space="preserve"><value>More views</value></data>
+    <data name="Shadow color" xml:space="preserve"><value>Shadow color</value></data>
+    <data name="Dialog backdrop" xml:space="preserve"><value>Dialog backdrop</value></data>
+    <data name="Selection text" xml:space="preserve"><value>Selection text</value></data>
+    <data name="View options" xml:space="preserve"><value>View options</value></data>
+    <data name="Record actions" xml:space="preserve"><value>Record actions</value></data>
+    <data name="Details" xml:space="preserve"><value>Details</value></data>
+    <data name="Draft" xml:space="preserve"><value>Draft</value></data>
+    <data name="Save to draft" xml:space="preserve"><value>Save to draft</value></data>
+    <data name="New team view" xml:space="preserve"><value>New team view</value></data>
+    <data name="Unsaved form edits" xml:space="preserve"><value>Unsaved form edits</value></data>
+    <data name="Active version {0}" xml:space="preserve"><value>Active version {0}</value></data>
+    <data name="Views" xml:space="preserve"><value>Views</value></data>
+    <data name="Archive section" xml:space="preserve"><value>Archive</value></data>
+    <data name="Revision" xml:space="preserve"><value>Revision</value></data>
+    <data name="Review changes" xml:space="preserve"><value>Review changes</value></data>
+    <data name="Proposed version {0}" xml:space="preserve"><value>Proposed version {0}</value></data>
+    <data name="Add view" xml:space="preserve"><value>Add view</value></data>
+    <data name="Discard unapplied edits?" xml:space="preserve"><value>Discard unapplied edits?</value></data>
+    <data name="Interface language code" xml:space="preserve"><value>en</value></data>
+    <data name="Language"><value>Language</value></data>
+    <data name="Use a well-formed BCP 47 language tag."><value>Use a well-formed BCP 47 language tag.</value></data>
+    <data name="Browser default"><value>Browser default</value></data>
+    <data name="This page will reload. Your choice applies to this browser."><value>This page will reload. Your choice applies to this browser.</value></data>
+    <data name="Couldn’t save your language. Check your browser’s storage settings."><value>Couldn’t save your language. Check your browser’s storage settings.</value></data>
+    <data name="Back to workspace" xml:space="preserve"><value>Back to workspace</value></data>
+    <data name="Back to workspaces" xml:space="preserve"><value>Back to workspaces</value></data>
+    <data name="Appearance for this browser." xml:space="preserve"><value>Appearance for this browser.</value></data>
+    <data name="Color mode" xml:space="preserve"><value>Color mode</value></data>
+    <data name="Light" xml:space="preserve"><value>Light</value></data>
+    <data name="Dark" xml:space="preserve"><value>Dark</value></data>
+    <data name="Preset" xml:space="preserve"><value>Preset</value></data>
+    <data name="Custom" xml:space="preserve"><value>Custom</value></data>
+    <data name="Base palette" xml:space="preserve"><value>Base palette</value></data>
+    <data name="Accent color" xml:space="preserve"><value>Accent color</value></data>
+    <data name="Custom colors" xml:space="preserve"><value>Custom colors</value></data>
+    <data name="Interface element" xml:space="preserve"><value>Interface element</value></data>
+    <data name="Hex color" xml:space="preserve"><value>Hex color</value></data>
+    <data name="Enter # followed by six hexadecimal digits." xml:space="preserve"><value>Enter # followed by six hexadecimal digits.</value></data>
+    <data name="Reset color" xml:space="preserve"><value>Reset color</value></data>
+    <data name="Reset palette" xml:space="preserve"><value>Reset palette</value></data>
+    <data name="Design options" xml:space="preserve"><value>Design options</value></data>
+    <data name="Corners" xml:space="preserve"><value>Corners</value></data>
+    <data name="Density" xml:space="preserve"><value>Density</value></data>
+    <data name="Font" xml:space="preserve"><value>Font</value></data>
+    <data name="Surface" xml:space="preserve"><value>Surface</value></data>
+    <data name="Menu color" xml:space="preserve"><value>Menu color</value></data>
+    <data name="Menu accent" xml:space="preserve"><value>Menu accent</value></data>
+    <data name="Surfaces" xml:space="preserve"><value>Surfaces</value></data>
+    <data name="Page background" xml:space="preserve"><value>Page background</value></data>
+    <data name="Page text" xml:space="preserve"><value>Page text</value></data>
+    <data name="Panel background" xml:space="preserve"><value>Panel background</value></data>
+    <data name="Panel text" xml:space="preserve"><value>Panel text</value></data>
+    <data name="Menu background" xml:space="preserve"><value>Menu background</value></data>
+    <data name="Menu text" xml:space="preserve"><value>Menu text</value></data>
+    <data name="Muted surface" xml:space="preserve"><value>Muted surface</value></data>
+    <data name="Secondary text" xml:space="preserve"><value>Secondary text</value></data>
+    <data name="Controls" xml:space="preserve"><value>Controls</value></data>
+    <data name="Primary action" xml:space="preserve"><value>Primary action</value></data>
+    <data name="Primary action text" xml:space="preserve"><value>Primary action text</value></data>
+    <data name="Secondary action" xml:space="preserve"><value>Secondary action</value></data>
+    <data name="Secondary action text" xml:space="preserve"><value>Secondary action text</value></data>
+    <data name="Hover background" xml:space="preserve"><value>Hover background</value></data>
+    <data name="Hover text" xml:space="preserve"><value>Hover text</value></data>
+    <data name="Links" xml:space="preserve"><value>Links</value></data>
+    <data name="Border" xml:space="preserve"><value>Border</value></data>
+    <data name="Input border" xml:space="preserve"><value>Input border</value></data>
+    <data name="Focus ring" xml:space="preserve"><value>Focus ring</value></data>
+    <data name="Selection background" xml:space="preserve"><value>Selection background</value></data>
+    <data name="Selection outline" xml:space="preserve"><value>Selection outline</value></data>
+    <data name="Sidebar background" xml:space="preserve"><value>Sidebar background</value></data>
+    <data name="Sidebar text" xml:space="preserve"><value>Sidebar text</value></data>
+    <data name="Sidebar accent" xml:space="preserve"><value>Sidebar accent</value></data>
+    <data name="Selected navigation" xml:space="preserve"><value>Selected navigation</value></data>
+    <data name="Selected navigation text" xml:space="preserve"><value>Selected navigation text</value></data>
+    <data name="Sidebar border" xml:space="preserve"><value>Sidebar border</value></data>
+    <data name="Sidebar focus" xml:space="preserve"><value>Sidebar focus</value></data>
+    <data name="Status and charts" xml:space="preserve"><value>Status and charts</value></data>
+    <data name="Destructive action" xml:space="preserve"><value>Destructive action</value></data>
+    <data name="Destructive action text" xml:space="preserve"><value>Destructive action text</value></data>
+    <data name="Pending background" xml:space="preserve"><value>Pending background</value></data>
+    <data name="Pending text" xml:space="preserve"><value>Pending text</value></data>
+    <data name="Pending border" xml:space="preserve"><value>Pending border</value></data>
+    <data name="Chart color 1" xml:space="preserve"><value>Chart color 1</value></data>
+    <data name="Chart color 2" xml:space="preserve"><value>Chart color 2</value></data>
+    <data name="Chart color 3" xml:space="preserve"><value>Chart color 3</value></data>
+    <data name="Chart color 4" xml:space="preserve"><value>Chart color 4</value></data>
+    <data name="Chart color 5" xml:space="preserve"><value>Chart color 5</value></data>
+    <data name="Standard" xml:space="preserve"><value>Standard</value></data>
+    <data name="Balanced" xml:space="preserve"><value>Balanced</value></data>
+    <data name="Compact" xml:space="preserve"><value>Compact</value></data>
+    <data name="Spacious" xml:space="preserve"><value>Spacious</value></data>
+    <data name="Sharp" xml:space="preserve"><value>Sharp</value></data>
+    <data name="Dense" xml:space="preserve"><value>Dense</value></data>
+    <data name="Glass" xml:space="preserve"><value>Glass</value></data>
+    <data name="Flat" xml:space="preserve"><value>Flat</value></data>
+    <data name="Elevated" xml:space="preserve"><value>Elevated</value></data>
+    <data name="System" xml:space="preserve"><value>System</value></data>
+    <data name="Serif" xml:space="preserve"><value>Serif</value></data>
+    <data name="Mono" xml:space="preserve"><value>Mono</value></data>
+    <data name="NunitoSans" xml:space="preserve"><value>NunitoSans</value></data>
+    <data name="Default" xml:space="preserve"><value>Default</value></data>
+    <data name="Muted" xml:space="preserve"><value>Muted</value></data>
+    <data name="Primary" xml:space="preserve"><value>Primary</value></data>
+    <data name="Inverse" xml:space="preserve"><value>Inverse</value></data>
+    <data name="Subtle" xml:space="preserve"><value>Subtle</value></data>
+    <data name="Zinc" xml:space="preserve"><value>Zinc</value></data>
+    <data name="Slate" xml:space="preserve"><value>Slate</value></data>
+    <data name="Gray" xml:space="preserve"><value>Gray</value></data>
+    <data name="Neutral" xml:space="preserve"><value>Neutral</value></data>
+    <data name="Stone" xml:space="preserve"><value>Stone</value></data>
+    <data name="Blue" xml:space="preserve"><value>Blue</value></data>
+    <data name="Violet" xml:space="preserve"><value>Violet</value></data>
+    <data name="Purple" xml:space="preserve"><value>Purple</value></data>
+    <data name="Rose" xml:space="preserve"><value>Rose</value></data>
+    <data name="Red" xml:space="preserve"><value>Red</value></data>
+    <data name="Orange" xml:space="preserve"><value>Orange</value></data>
+    <data name="Amber" xml:space="preserve"><value>Amber</value></data>
+    <data name="Yellow" xml:space="preserve"><value>Yellow</value></data>
+    <data name="Lime" xml:space="preserve"><value>Lime</value></data>
+    <data name="Green" xml:space="preserve"><value>Green</value></data>
+    <data name="Emerald" xml:space="preserve"><value>Emerald</value></data>
+    <data name="Teal" xml:space="preserve"><value>Teal</value></data>
+    <data name="Cyan" xml:space="preserve"><value>Cyan</value></data>
+    <data name="Sky" xml:space="preserve"><value>Sky</value></data>
+    <data name="Indigo" xml:space="preserve"><value>Indigo</value></data>
+    <data name="Fuchsia" xml:space="preserve"><value>Fuchsia</value></data>
+    <data name="Pink" xml:space="preserve"><value>Pink</value></data>
+    <data name="Manage OpenKern theme" xml:space="preserve"><value>Manage OpenKern theme</value></data>
+    <data name="OpenKern appearance" xml:space="preserve"><value>OpenKern appearance</value></data>
+    <data name="Workspace theme" xml:space="preserve"><value>Workspace theme</value></data>
+    <data name="Color palette" xml:space="preserve"><value>Color palette</value></data>
+    <data name="Edit palette for" xml:space="preserve"><value>Edit palette for</value></data>
+    <data name="Workspace preview" xml:space="preserve"><value>Workspace preview</value></data>
+    <data name="Advanced tokens" xml:space="preserve"><value>Advanced tokens</value></data>
+    <data name="Theme token" xml:space="preserve"><value>Theme token</value></data>
+    <data name="Choose a preset" xml:space="preserve"><value>Choose a preset</value></data>
+    <data name="Import shadcn theme" xml:space="preserve"><value>Import shadcn theme</value></data>
+    <data name="Paste tweakcn CSS or shadcn registry JSON" xml:space="preserve"><value>Paste tweakcn CSS or shadcn registry JSON</value></data>
+    <data name="Import into preview" xml:space="preserve"><value>Import into preview</value></data>
+    <data name="Inherit color or value" xml:space="preserve"><value>Inherit color or value</value></data>
+    <data name="Reset" xml:space="preserve"><value>Reset</value></data>
+    <data name="Invalid value for {0} in {1}." xml:space="preserve"><value>Invalid value for {0} in {1}.</value></data>
+    <data name="Import failed" xml:space="preserve"><value>Import failed</value></data>
+    <data name="Publish OpenKern theme" xml:space="preserve"><value>Publish OpenKern theme</value></data>
+    <data name="Published colors apply across OpenKern. Workspaces inherit them unless they set an override." xml:space="preserve"><value>Published colors apply across OpenKern. Workspaces inherit them unless they set an override.</value></data>
+    <data name="Theme published" xml:space="preserve"><value>Theme published</value></data>
+    <data name="Reload published theme" xml:space="preserve"><value>Reload published theme</value></data>
+    <data name="The installation theme manager role is required." xml:space="preserve"><value>The installation theme manager role is required.</value></data>
+    <data name="Could not load the installation theme." xml:space="preserve"><value>Could not load the installation theme.</value></data>
+    <data name="Someone published a newer theme. Reload it before publishing again." xml:space="preserve"><value>Someone published a newer theme. Reload it before publishing again.</value></data>
+    <data name="Could not publish the installation theme." xml:space="preserve"><value>Could not publish the installation theme.</value></data>
+    <data name="Colors, font families and corner radius are imported for both modes." xml:space="preserve"><value>Colors, font families and corner radius are imported for both modes.</value></data>
+    <data name="Discard unpublished changes?" xml:space="preserve"><value>Discard unpublished changes?</value></data>
+    <data name="Workspace search" xml:space="preserve"><value>Workspace search</value></data>
+    <data name="Search" xml:space="preserve"><value>Search</value></data>
+    <data name="Phrase or document number" xml:space="preserve"><value>Phrase or document number</value></data>
+    <data name="Enter a phrase or document number" xml:space="preserve"><value>Enter a phrase or document number</value></data>
+    <data name="All types" xml:space="preserve"><value>All types</value></data>
+    <data name="Scope" xml:space="preserve"><value>Scope</value></data>
+    <data name="Active records" xml:space="preserve"><value>Active records</value></data>
+    <data name="Archived records" xml:space="preserve"><value>Archived records</value></data>
+    <data name="Active and archived" xml:space="preserve"><value>Active and archived</value></data>
+    <data name="Search by text or document number, such as ISS-1." xml:space="preserve"><value>Search by text or document number, such as ISS-1.</value></data>
+    <data name="Search results" xml:space="preserve"><value>Search results</value></data>
+    <data name="No matching records" xml:space="preserve"><value>No matching records</value></data>
+    <data name="Try another phrase, document number, or filter." xml:space="preserve"><value>Try another phrase, document number, or filter.</value></data>
+    <data name="Document number match" xml:space="preserve"><value>Document number match</value></data>
+    <data name="Exact number match" xml:space="preserve"><value>Exact number match</value></data>
+    <data name="Match in {0}" xml:space="preserve"><value>Match in {0}</value></data>
+    <data name="Page {0}" xml:space="preserve"><value>Page {0}</value></data>
+    <data name="{0} matches for “{1}”" xml:space="preserve"><value>{0} matches for “{1}”</value></data>
+    <data name="Record preview" xml:space="preserve"><value>Record preview</value></data>
+    <data name="Back to results" xml:space="preserve"><value>Back to results</value></data>
+    <data name="Open record" xml:space="preserve"><value>Open record</value></data>
+    <data name="Return to search" xml:space="preserve"><value>Return to search</value></data>
+    <data name="Couldn’t load search results." xml:space="preserve"><value>Couldn’t load search results.</value></data>
+    <data name="Pagination" xml:space="preserve"><value>Pagination</value></data>
+    <data name="1 match for “{0}”" xml:space="preserve"><value>1 match for “{0}”</value></data>
+  <data name="Integrations" xml:space="preserve"><value>Integrations</value></data>
+  <data name="Workflows use these destination names to send checks and notifications." xml:space="preserve"><value>Workflows use these destination names to send checks and notifications.</value></data>
+  <data name="Destination" xml:space="preserve"><value>Destination</value></data>
+  <data name="Add a destination…" xml:space="preserve"><value>Add a destination…</value></data>
+  <data name="Connection settings" xml:space="preserve"><value>Connection settings</value></data>
+  <data name="Destination name" xml:space="preserve"><value>Destination name</value></data>
+  <data name="Service URL" xml:space="preserve"><value>Service URL</value></data>
+  <data name="Receiver subject" xml:space="preserve"><value>Receiver subject</value></data>
+  <data name="Receiver issuer (optional)" xml:space="preserve"><value>Receiver issuer (optional)</value></data>
+  <data name="Webhook token" xml:space="preserve"><value>Webhook token</value></data>
+  <data name="Keep saved token" xml:space="preserve"><value>Keep saved token</value></data>
+  <data name="No token configured" xml:space="preserve"><value>No token configured</value></data>
+  <data name="Set a new token" xml:space="preserve"><value>Set a new token</value></data>
+  <data name="Send without a token" xml:space="preserve"><value>Send without a token</value></data>
+  <data name="New webhook token" xml:space="preserve"><value>New webhook token</value></data>
+  <data name="Choose a new token or send without a token for the new URL." xml:space="preserve"><value>Choose a new token or send without a token for the new URL.</value></data>
+  <data name="Save connection" xml:space="preserve"><value>Save connection</value></data>
+  <data name="Restore the installation connection? A destination without an installation binding will be removed." xml:space="preserve"><value>Restore the installation connection? A destination without an installation binding will be removed.</value></data>
+  <data name="Confirm restore" xml:space="preserve"><value>Confirm restore</value></data>
+  <data name="Restore installation settings" xml:space="preserve"><value>Restore installation settings</value></data>
+  <data name="Reload connections" xml:space="preserve"><value>Reload connections</value></data>
+  <data name="A destination with this name already exists." xml:space="preserve"><value>A destination with this name already exists.</value></data>
+  <data name="Connection saved." xml:space="preserve"><value>Connection saved.</value></data>
+  <data name="Installation settings restored." xml:space="preserve"><value>Installation settings restored.</value></data>
+  <data name="You do not have access to these connections." xml:space="preserve"><value>You do not have access to these connections.</value></data>
+  <data name="This connection changed. Reload before saving." xml:space="preserve"><value>This connection changed. Reload before saving.</value></data>
+  <data name="Check the destination name, URL, receiver identity and token. Remote URLs require HTTPS." xml:space="preserve"><value>Check the destination name, URL, receiver identity and token. Remote URLs require HTTPS.</value></data>
+  <data name="Could not reach the integrations service." xml:space="preserve"><value>Could not reach the integrations service.</value></data>
+  <data name="Private view saved." xml:space="preserve"><value>Private view saved.</value></data>
+  <data name="Private view deleted." xml:space="preserve"><value>Private view deleted.</value></data>
+  <data name="More transitions ({0})" xml:space="preserve"><value>More transitions ({0})</value></data>
+  <data name="Download OpenAPI JSON"><value>Download OpenAPI JSON</value></data>
+  <data name="Couldn’t download the active workspace contract. Check your access and try again."><value>Couldn’t download the active workspace contract. Check your access and try again.</value></data>
+    <data name="Your account needs edit access to this field on the affected records." xml:space="preserve"><value>Your account needs edit access to this field on the affected records.</value></data>
+    <data name="Activation requires read access to the source values and edit access to every affected record and destination field." xml:space="preserve"><value>Activation requires read access to the source values and edit access to every affected record and destination field.</value></data>
+    <data name="Your current roles do not allow you to activate this proposal." xml:space="preserve"><value>Your current roles do not allow you to activate this proposal.</value></data>
+    <data name="You don’t have access to this workspace or proposal." xml:space="preserve"><value>You don’t have access to this workspace or proposal.</value></data>
+    <data name="Proposal is blocked" xml:space="preserve"><value>Proposal is blocked</value></data>
+    <data name="Copy {0} to {1}." xml:space="preserve"><value>Copy {0} to {1}.</value></data>
+    <data name="Fill missing {0}." xml:space="preserve"><value>Fill missing {0}.</value></data>
+    <data name="No draft changes" xml:space="preserve"><value>No draft changes</value></data>
+    <data name="1 draft change" xml:space="preserve"><value>1 draft change</value></data>
+    <data name="{0} draft changes" xml:space="preserve"><value>{0} draft changes</value></data>
+    <data name="The draft matches its base definition." xml:space="preserve"><value>The draft matches its base definition.</value></data>
+    <data name="Added" xml:space="preserve"><value>Added</value></data>
+    <data name="Changed" xml:space="preserve"><value>Changed</value></data>
+    <data name="Removed" xml:space="preserve"><value>Removed</value></data>
+    <data name="Data administrator" xml:space="preserve"><value>Data administrator</value></data>
+    <data name="Can read all workspace records and their history, edit any field on active records, and prepare and apply migrations." xml:space="preserve"><value>Can read all workspace records and their history, edit any field on active records, and prepare and apply migrations.</value></data>
+    <data name="Granted by data administration" xml:space="preserve"><value>Granted by data administration</value></data>
+    <data name="Administer data" xml:space="preserve"><value>Administer data</value></data>
+    <data name="Configure data access in a separate proposal" xml:space="preserve"><value>Configure data access in a separate proposal</value></data>
+    <data name="Roles and claim mappings" xml:space="preserve"><value>Roles and claim mappings</value></data>
+    <data name="Permissions" xml:space="preserve"><value>Permissions</value></data>
+    <data name="New role" xml:space="preserve"><value>New role</value></data>
+    <data name="Add role to draft" xml:space="preserve"><value>Add role to draft</value></data>
+    <data name="New claim mapping" xml:space="preserve"><value>New claim mapping</value></data>
+    <data name="Edit claim mapping" xml:space="preserve"><value>Edit claim mapping</value></data>
+    <data name="Add mapping to draft" xml:space="preserve"><value>Add mapping to draft</value></data>
+    <data name="Search this collection"><value>Search this collection</value></data>
+    <data name="Clear search"><value>Clear search</value></data>
+    <data name="No matching records."><value>No matching records.</value></data>
+    <data name="Exporting…"><value>Exporting…</value></data>
+    <data name="Export CSV"><value>Export CSV</value></data>
+    <data name="Export is no longer available for this view."><value>Export is no longer available for this view.</value></data>
+    <data name="Couldn’t download the CSV. Try again."><value>Couldn’t download the CSV. Try again.</value></data>
+    <data name="Keep waiting"><value>Keep waiting</value></data>
+    <data name="Confirm cancellation"><value>Confirm cancellation</value></data>
+    <data name="Cancel request"><value>Cancel request</value></data>
+    <data name="This request has already finished."><value>This request has already finished.</value></data>
+    <data name="Couldn’t confirm cancellation. Check the latest status."><value>Couldn’t confirm cancellation. Check the latest status.</value></data>
+    <data name="Show linked records"><value>Show linked records</value></data>
+    <data name="Link existing…"><value>Link existing…</value></data>
+    <data name="Record linked."><value>Record linked.</value></data>
+    <data name="Link removed."><value>Link removed.</value></data>
+    <data name="Choose a record to link through {0}."><value>Choose a record to link through {0}.</value></data>
+    <data name="Link {0}"><value>Link {0}</value></data>
+    <data name="Remove link to {0}"><value>Remove link to {0}</value></data>
+    <data name="Link…"><value>Link…</value></data>
+    <data name="Remove link…"><value>Remove link…</value></data>
+    <data name="Link {0} to this record?"><value>Link {0} to this record?</value></data>
+    <data name="Remove this link from {0}?"><value>Remove this link from {0}?</value></data>
+    <data name="Other links will stay unchanged."><value>Other links will stay unchanged.</value></data>
+    <data name="Link record"><value>Link record</value></data>
+    <data name="Remove link"><value>Remove link</value></data>
+    <data name="Saving…"><value>Saving…</value></data>
+    <data name="The record or your access changed. Review the refreshed list."><value>The record or your access changed. Review the refreshed list.</value></data>
+    <data name="A sign-in claim must grant both Manage roles and Assign roles."><value>A sign-in claim must grant both Manage roles and Assign roles.</value></data>
+    <data name="Action"><value>Action</value></data>
+    <data name="Action label"><value>Action label</value></data>
+    <data name="Activation blocked"><value>Activation blocked</value></data>
+    <data name="Active records only"><value>Active records only</value></data>
+    <data name="Active state"><value>Active state</value></data>
+    <data name="Add a document type first."><value>Add a document type first.</value></data>
+    <data name="Add a role and a transition to try the policy."><value>Add a role and a transition to try the policy.</value></data>
+    <data name="Add a starting state first."><value>Add a starting state first.</value></data>
+    <data name="Add a text or Boolean field to build a condition."><value>Add a text or Boolean field to build a condition.</value></data>
+    <data name="Add comparison"><value>Add comparison</value></data>
+    <data name="Add field"><value>Add field</value></data>
+    <data name="Add mapping"><value>Add mapping</value></data>
+    <data name="Add role"><value>Add role</value></data>
+    <data name="Add shared view"><value>Add shared view</value></data>
+    <data name="Add type"><value>Add type</value></data>
+    <data name="Add uniqueness rule"><value>Add uniqueness rule</value></data>
+    <data name="Administrator mapping"><value>Administrator mapping</value></data>
+    <data name="After publishing ·"><value>After publishing ·</value></data>
+    <data name="All records"><value>All records</value></data>
+    <data name="All roles with document permission"><value>All roles with document permission</value></data>
+    <data name="All workspaces"><value>All workspaces</value></data>
+    <data name="Allow multiple targets"><value>Allow multiple targets</value></data>
+    <data name="Always"><value>Always</value></data>
+    <data name="Always required"><value>Always required</value></data>
+    <data name="An authorized operator can activate a ready proposal."><value>An authorized operator can activate a ready proposal.</value></data>
+    <data name="Appearance"><value>Appearance</value></data>
+    <data name="Apply to preview"><value>Apply to preview</value></data>
+    <data name="Approval applies the move and its proposed changes. A declined or cancelled check keeps the current values."><value>Approval applies the move and its proposed changes. A declined or cancelled check keeps the current values.</value></data>
+    <data name="Ascending"><value>Ascending</value></data>
+    <data name="Available actions"><value>Available actions</value></data>
+    <data name="Back"><value>Back</value></data>
+    <data name="Back to record"><value>Back to record</value></data>
+    <data name="Blank workspace"><value>Blank workspace</value></data>
+    <data name="Board"><value>Board</value></data>
+    <data name="Board card fields"><value>Board card fields</value></data>
+    <data name="Boolean"><value>Boolean</value></data>
+    <data name="Breadcrumb"><value>Breadcrumb</value></data>
+    <data name="Caller subject"><value>Caller subject</value></data>
+    <data name="Can read and edit the definition, apply migrations, manage roles and assign roles."><value>Can read and edit the definition, apply migrations, manage roles and assign roles.</value></data>
+    <data name="Can read documents"><value>Can read documents</value></data>
+    <data name="Cancel"><value>Cancel</value></data>
+    <data name="Check approved"><value>Check approved</value></data>
+    <data name="Check declined"><value>Check declined</value></data>
+    <data name="Check destinations"><value>Check destinations</value></data>
+    <data name="Check expired"><value>Check expired</value></data>
+    <data name="Check pending"><value>Check pending</value></data>
+    <data name="Check timeout in seconds"><value>Check timeout in seconds</value></data>
+    <data name="Checking sign-in…"><value>Checking sign-in…</value></data>
+    <data name="Checking the latest transition status…"><value>Checking the latest transition status…</value></data>
+    <data name="Choose a role"><value>Choose a role</value></data>
+    <data name="Choose a transition."><value>Choose a transition.</value></data>
+    <data name="Choose a type"><value>Choose a type</value></data>
+    <data name="Choose a view."><value>Choose a view.</value></data>
+    <data name="Choose a workspace to open its shared views."><value>Choose a workspace to open its shared views.</value></data>
+    <data name="Claim"><value>Claim</value></data>
+    <data name="Claim mappings"><value>Claim mappings</value></data>
+    <data name="Claim value"><value>Claim value</value></data>
+    <data name="Clear value"><value>Clear value</value></data>
+    <data name="Color"><value>Color</value></data>
+    <data name="Compare active records only for all uniqueness rules"><value>Compare active records only for all uniqueness rules</value></data>
+    <data name="Compare roles"><value>Compare roles</value></data>
+    <data name="Compared with"><value>Compared with</value></data>
+    <data name="Condition ID"><value>Condition ID</value></data>
+    <data name="Condition library"><value>Condition library</value></data>
+    <data name="Condition name"><value>Condition name</value></data>
+    <data name="Confirm mappings"><value>Confirm mappings</value></data>
+    <data name="Continue"><value>Continue</value></data>
+    <data name="Create draft"><value>Create draft</value></data>
+    <data name="Created by"><value>Created by</value></data>
+    <data name="Created by caller"><value>Created by caller</value></data>
+    <data name="Current"><value>Current</value></data>
+    <data name="Current user"><value>Current user</value></data>
+    <data name="Date"><value>Date</value></data>
+    <data name="Default icon"><value>Default icon</value></data>
+    <data name="Delete private view"><value>Delete private view</value></data>
+    <data name="Deleted"><value>Deleted</value></data>
+    <data name="Descending"><value>Descending</value></data>
+    <data name="Direct document read grant"><value>Direct document read grant</value></data>
+    <data name="Discard draft"><value>Discard draft</value></data>
+    <data name="Discard local draft"><value>Discard local draft</value></data>
+    <data name="Display label"><value>Display label</value></data>
+    <data name="Document number prefix"><value>Document number prefix</value></data>
+    <data name="Document type"><value>Document type</value></data>
+    <data name="Document types"><value>Document types</value></data>
+    <data name="Documents"><value>Documents</value></data>
+    <data name="Does not equal"><value>Does not equal</value></data>
+    <data name="Edit only when"><value>Edit only when</value></data>
+    <data name="Edit private view"><value>Edit private view</value></data>
+    <data name="Edit wording"><value>Edit wording</value></data>
+    <data name="Element"><value>Element</value></data>
+    <data name="Eligible target states"><value>Eligible target states</value></data>
+    <data name="Equals"><value>Equals</value></data>
+    <data name="False"><value>False</value></data>
+    <data name="Field"><value>Field</value></data>
+    <data name="Field ID"><value>Field ID</value></data>
+    <data name="Field access"><value>Field access</value></data>
+    <data name="Field comparisons"><value>Field comparisons</value></data>
+    <data name="Field label"><value>Field label</value></data>
+    <data name="Field settings"><value>Field settings</value></data>
+    <data name="Field type"><value>Field type</value></data>
+    <data name="Fields &amp; rules"><value>Fields &amp; rules</value></data>
+    <data name="Filter field"><value>Filter field</value></data>
+    <data name="Filter value"><value>Filter value</value></data>
+    <data name="Fix administrator mapping"><value>Fix administrator mapping</value></data>
+    <data name="Follow shared view"><value>Follow shared view</value></data>
+    <data name="From state"><value>From state</value></data>
+    <data name="Granted"><value>Granted</value></data>
+    <data name="Icon"><value>Icon</value></data>
+    <data name="Impact"><value>Impact</value></data>
+    <data name="Incoming records"><value>Incoming records</value></data>
+    <data name="Initial proposal"><value>Initial proposal</value></data>
+    <data name="Keep a deleted link"><value>Keep a deleted link</value></data>
+    <data name="Keep editing"><value>Keep editing</value></data>
+    <data name="Label"><value>Label</value></data>
+    <data name="Layout"><value>Layout</value></data>
+    <data name="Linked record"><value>Linked record</value></data>
+    <data name="Loading record…"><value>Loading record…</value></data>
+    <data name="Loading workspace setup…"><value>Loading workspace setup…</value></data>
+    <data name="Loading…"><value>Loading…</value></data>
+    <data name="Local draft"><value>Local draft</value></data>
+    <data name="Map a sign-in claim to a role. Activation requires a claim that grants both Manage roles and Assign roles."><value>Map a sign-in claim to a role. Activation requires a claim that grants both Manage roles and Assign roles.</value></data>
+    <data name="Mapped role"><value>Mapped role</value></data>
+    <data name="Move to"><value>Move to</value></data>
+    <data name="Move…"><value>Move…</value></data>
+    <data name="Name"><value>Name</value></data>
+    <data name="New condition"><value>New condition</value></data>
+    <data name="New state"><value>New state</value></data>
+    <data name="New transition"><value>New transition</value></data>
+    <data name="New type"><value>New type</value></data>
+    <data name="New workspace"><value>New workspace</value></data>
+    <data name="Next"><value>Next</value></data>
+    <data name="Next setup step"><value>Next setup step</value></data>
+    <data name="No"><value>No</value></data>
+    <data name="No cards on this page"><value>No cards on this page</value></data>
+    <data name="No changes."><value>No changes.</value></data>
+    <data name="No fields yet."><value>No fields yet.</value></data>
+    <data name="No grant"><value>No grant</value></data>
+    <data name="No incoming records."><value>No incoming records.</value></data>
+    <data name="No matching records on this page."><value>No matching records on this page.</value></data>
+    <data name="No matching {0}"><value>No matching {0}</value></data>
+    <data name="No moves are currently available."><value>No moves are currently available.</value></data>
+    <data name="No workspace actions"><value>No workspace actions</value></data>
+    <data name="None"><value>None</value></data>
+    <data name="Not set"><value>Not set</value></data>
+    <data name="Notification destinations"><value>Notification destinations</value></data>
+    <data name="Number"><value>Number</value></data>
+    <data name="On the board now"><value>On the board now</value></data>
+    <data name="Only missing"><value>Only missing</value></data>
+    <data name="OpenKern account"><value>OpenKern account</value></data>
+    <data name="Operator"><value>Operator</value></data>
+    <data name="Optional"><value>Optional</value></data>
+    <data name="Page unavailable"><value>Page unavailable</value></data>
+    <data name="Page unavailable · OpenKern"><value>Page unavailable · OpenKern</value></data>
+    <data name="Pending proposals"><value>Pending proposals</value></data>
+    <data name="Permission"><value>Permission</value></data>
+    <data name="Press Escape to return to the view."><value>Press Escape to return to the view.</value></data>
+    <data name="Preview role"><value>Preview role</value></data>
+    <data name="Previous"><value>Previous</value></data>
+    <data name="Private"><value>Private</value></data>
+    <data name="Private view"><value>Private view</value></data>
+    <data name="Private views"><value>Private views</value></data>
+    <data name="Proposed"><value>Proposed</value></data>
+    <data name="Proposed state"><value>Proposed state</value></data>
+    <data name="Quantity"><value>Quantity</value></data>
+    <data name="Read only"><value>Read only</value></data>
+    <data name="Ready for activation"><value>Ready for activation</value></data>
+    <data name="Record"><value>Record</value></data>
+    <data name="Reference"><value>Reference</value></data>
+    <data name="Reload saved proposal"><value>Reload saved proposal</value></data>
+    <data name="Remove"><value>Remove</value></data>
+    <data name="Remove comparison"><value>Remove comparison</value></data>
+    <data name="Remove mapping"><value>Remove mapping</value></data>
+    <data name="Remove rule"><value>Remove rule</value></data>
+    <data name="Remove view"><value>Remove view</value></data>
+    <data name="Request cancelled"><value>Request cancelled</value></data>
+    <data name="Request {0}"><value>Request {0}</value></data>
+    <data name="Requested transition"><value>Requested transition</value></data>
+    <data name="Require a value on save"><value>Require a value on save</value></data>
+    <data name="Require unlinking first"><value>Require unlinking first</value></data>
+    <data name="Required"><value>Required</value></data>
+    <data name="Required inputs"><value>Required inputs</value></data>
+    <data name="Reset sample"><value>Reset sample</value></data>
+    <data name="Restricted"><value>Restricted</value></data>
+    <data name="Result pages"><value>Result pages</value></data>
+    <data name="Retry request"><value>Retry request</value></data>
+    <data name="Return to OpenKern"><value>Return to OpenKern</value></data>
+    <data name="Return to workspace"><value>Return to workspace</value></data>
+    <data name="Return to workspaces"><value>Return to workspaces</value></data>
+    <data name="Reusable conditions"><value>Reusable conditions</value></data>
+    <data name="Review"><value>Review</value></data>
+    <data name="Review translation"><value>Review translation</value></data>
+    <data name="Role ID"><value>Role ID</value></data>
+    <data name="Role to configure"><value>Role to configure</value></data>
+    <data name="Roles"><value>Roles</value></data>
+    <data name="Roles &amp; permissions"><value>Roles &amp; permissions</value></data>
+    <data name="Run only when"><value>Run only when</value></data>
+    <data name="Sample inputs"><value>Sample inputs</value></data>
+    <data name="Save"><value>Save</value></data>
+    <data name="Save comparison"><value>Save comparison</value></data>
+    <data name="Save condition"><value>Save condition</value></data>
+    <data name="Save corrections"><value>Save corrections</value></data>
+    <data name="Save field"><value>Save field</value></data>
+    <data name="Save name"><value>Save name</value></data>
+    <data name="Save private view"><value>Save private view</value></data>
+    <data name="Save reviewed label"><value>Save reviewed label</value></data>
+    <data name="Save state"><value>Save state</value></data>
+    <data name="Save transition"><value>Save transition</value></data>
+    <data name="Save type settings"><value>Save type settings</value></data>
+    <data name="Select one of two date fields or two quantity fields to compare them."><value>Select one of two date fields or two quantity fields to compare them.</value></data>
+    <data name="Selected roles"><value>Selected roles</value></data>
+    <data name="Separate destination names with commas."><value>Separate destination names with commas.</value></data>
+    <data name="Set mapping"><value>Set mapping</value></data>
+    <data name="Setting"><value>Setting</value></data>
+    <data name="Setup steps"><value>Setup steps</value></data>
+    <data name="Shared view"><value>Shared view</value></data>
+    <data name="Shared views"><value>Shared views</value></data>
+    <data name="Show more impact"><value>Show more impact</value></data>
+    <data name="Sign in"><value>Sign in</value></data>
+    <data name="Sign in again to continue."><value>Sign in again to continue.</value></data>
+    <data name="Sign in to open your workspaces."><value>Sign in to open your workspaces.</value></data>
+    <data name="Sign in · OpenKern"><value>Sign in · OpenKern</value></data>
+    <data name="Sign out"><value>Sign out</value></data>
+    <data name="Sign-in is unavailable. Ask your administrator to configure OpenKern’s identity provider."><value>Sign-in is unavailable. Ask your administrator to configure OpenKern’s identity provider.</value></data>
+    <data name="Signed in"><value>Signed in</value></data>
+    <data name="Sort direction"><value>Sort direction</value></data>
+    <data name="Sort field"><value>Sort field</value></data>
+    <data name="Source"><value>Source</value></data>
+    <data name="Stable type ID"><value>Stable type ID</value></data>
+    <data name="Stage changes"><value>Stage changes</value></data>
+    <data name="Stage first proposal"><value>Stage first proposal</value></data>
+    <data name="Stage the current wording to request a suggestion for it."><value>Stage the current wording to request a suggestion for it.</value></data>
+    <data name="Staged proposal"><value>Staged proposal</value></data>
+    <data name="Start a board with a To do lane"><value>Start a board with a To do lane</value></data>
+    <data name="Starting point"><value>Starting point</value></data>
+    <data name="Starting state"><value>Starting state</value></data>
+    <data name="State"><value>State</value></data>
+    <data name="State ID"><value>State ID</value></data>
+    <data name="State label"><value>State label</value></data>
+    <data name="State mapping"><value>State mapping</value></data>
+    <data name="State mappings"><value>State mappings</value></data>
+    <data name="Submitting…"><value>Submitting…</value></data>
+    <data name="Table"><value>Table</value></data>
+    <data name="Table columns"><value>Table columns</value></data>
+    <data name="Target"><value>Target</value></data>
+    <data name="Target language"><value>Target language</value></data>
+    <data name="Target type"><value>Target type</value></data>
+    <data name="Text"><value>Text</value></data>
+    <data name="That move is no longer available."><value>That move is no longer available.</value></data>
+    <data name="The record stays in its current state while the external check runs."><value>The record stays in its current state while the external check runs.</value></data>
+    <data name="The proposed changes were discarded."><value>The proposed changes were discarded.</value></data>
+    <data name="The proposed move and field changes were discarded."><value>The proposed move and field changes were discarded.</value></data>
+    <data name="The transition and its proposed changes were committed."><value>The transition and its proposed changes were committed.</value></data>
+    <data name="There are no shared views available to you here."><value>There are no shared views available to you here.</value></data>
+    <data name="This record is unavailable."><value>This record is unavailable.</value></data>
+    <data name="This view excludes this state."><value>This view excludes this state.</value></data>
+    <data name="To state"><value>To state</value></data>
+    <data name="Transition ID"><value>Transition ID</value></data>
+    <data name="Transitions"><value>Transitions</value></data>
+    <data name="Translate action"><value>Translate action</value></data>
+    <data name="Translated label"><value>Translated label</value></data>
+    <data name="Translations"><value>Translations</value></data>
+    <data name="True"><value>True</value></data>
+    <data name="Try again"><value>Try again</value></data>
+    <data name="Try on a sample record"><value>Try on a sample record</value></data>
+    <data name="Unique combination"><value>Unique combination</value></data>
+    <data name="Uniqueness"><value>Uniqueness</value></data>
+    <data name="Unstaged changes"><value>Unstaged changes</value></data>
+    <data name="Use default"><value>Use default</value></data>
+    <data name="Use suggestion"><value>Use suggestion</value></data>
+    <data name="Use the current user’s subject"><value>Use the current user’s subject</value></data>
+    <data name="Value"><value>Value</value></data>
+    <data name="View ID"><value>View ID</value></data>
+    <data name="View filters and sort"><value>View filters and sort</value></data>
+    <data name="View layout"><value>View layout</value></data>
+    <data name="View name"><value>View name</value></data>
+    <data name="View only · Ask a definition editor to change this proposal."><value>View only · Ask a definition editor to change this proposal.</value></data>
+    <data name="When target is deleted"><value>When target is deleted</value></data>
+    <data name="Workflow"><value>Workflow</value></data>
+    <data name="Workflow states"><value>Workflow states</value></data>
+    <data name="Workspace"><value>Workspace</value></data>
+    <data name="Workspace administrator"><value>Workspace administrator</value></data>
+    <data name="Workspace appearance"><value>Workspace appearance</value></data>
+    <data name="Workspace configuration"><value>Workspace configuration</value></data>
+    <data name="Workspace details"><value>Workspace details</value></data>
+    <data name="Workspace directory"><value>Workspace directory</value></data>
+    <data name="Workspace labels"><value>Workspace labels</value></data>
+    <data name="Workspace name"><value>Workspace name</value></data>
+    <data name="Workspace navigation"><value>Workspace navigation</value></data>
+    <data name="Workspace permissions"><value>Workspace permissions</value></data>
+    <data name="Workspace setup"><value>Workspace setup</value></data>
+    <data name="Workspaces"><value>Workspaces</value></data>
+    <data name="Yes"><value>Yes</value></data>
+    <data name="You don’t have access to any workspaces yet."><value>You don’t have access to any workspaces yet.</value></data>
+    <data name="You’re signed out."><value>You’re signed out.</value></data>
+    <data name="across {0} {1}"><value>across {0} {1}</value></data>
+    <data name="assigned to me"><value>assigned to me</value></data>
+    <data name="group"><value>group</value></data>
+    <data name="groups"><value>groups</value></data>
+    <data name="is waiting for an external check. This record stays locked in"><value>is waiting for an external check. This record stays locked in</value></data>
+    <data name="issue"><value>issue</value></data>
+    <data name="issues"><value>issues</value></data>
+    <data name="me"><value>me</value></data>
+    <data name="of"><value>of</value></data>
+    <data name="or"><value>or</value></data>
+    <data name="project"><value>project</value></data>
+    <data name="projects"><value>projects</value></data>
+    <data name="records"><value>records</value></data>
+    <data name="until the check finishes."><value>until the check finishes.</value></data>
+    <data name="Enter {0} to continue."><value>Enter {0} to continue.</value></data>
+    <data name="Ask an editor to fill in {0} before requesting {1}."><value>Ask an editor to fill in {0} before requesting {1}.</value></data>
+    <data name="Enter a valid value for {0}."><value>Enter a valid value for {0}.</value></data>
+    <data name="Enter document IDs separated by commas."><value>Enter document IDs separated by commas.</value></data>
+    <data name="Enter a document ID."><value>Enter a document ID.</value></data>
+    <data name="Proposed {0}"><value>Proposed {0}</value></data>
+    <data name="Sort by {0}"><value>Sort by {0}</value></data>
+    <data name="Saved for your account in this browser. Filters and permissions come from {0}."><value>Saved for your account in this browser. Filters and permissions come from {0}.</value></data>
+    <data name="Move {0}"><value>Move {0}</value></data>
+    <data name="Get suggestion from {0}"><value>Get suggestion from {0}</value></data>
+    <data name="Board preview · {0}"><value>Board preview · {0}</value></data>
+    <data name="Preview state"><value>Preview state</value></data>
+    <data name="Role"><value>Role</value></data>
+    <data name="Read"><value>Read</value></data>
+    <data name="Edit"><value>Edit</value></data>
+    <data name="Show IDs of restricted targets"><value>Show IDs of restricted targets</value></data>
+    <data name="Activate version {0}"><value>Activate version {0}</value></data>
+    <data name="Review proposal {0}"><value>Review proposal {0}</value></data>
+    <data name="Move submitted for review."><value>Move submitted for review.</value></data>
+    <data name="Move completed."><value>Move completed.</value></data>
+    <data name="Transition completed."><value>Transition completed.</value></data>
+    <data name="This workspace is unavailable to you."><value>This workspace is unavailable to you.</value></data>
+    <data name="This workspace or view is unavailable to you."><value>This workspace or view is unavailable to you.</value></data>
+    <data name="This private view is unavailable in this account and workspace."><value>This private view is unavailable in this account and workspace.</value></data>
+    <data name="This shared view is unavailable to you."><value>This shared view is unavailable to you.</value></data>
+    <data name="This record is unavailable to you."><value>This record is unavailable to you.</value></data>
+    <data name="Couldn’t load the latest record details."><value>Couldn’t load the latest record details.</value></data>
+    <data name="The record changed. Review its current state before trying again."><value>The record changed. Review its current state before trying again.</value></data>
+    <data name="Your access changed. The available actions have been refreshed."><value>Your access changed. The available actions have been refreshed.</value></data>
+    <data name="The request could not be applied. Ask an editor to check the requirements."><value>The request could not be applied. Ask an editor to check the requirements.</value></data>
+    <data name="Workflow state"><value>Workflow state</value></data>
+    <data name="Person"><value>Person</value></data>
+    <data name="Record marker"><value>Record marker</value></data>
+    <data name="Navigation"><value>Navigation</value></data>
+    <data name="Status badge"><value>Status badge</value></data>
+    <data name="circle"><value>circle</value></data>
+    <data name="diamond"><value>diamond</value></data>
+    <data name="flag"><value>flag</value></data>
+    <data name="star"><value>star</value></data>
+    <data name="check"><value>check</value></data>
+    <data name="square"><value>square</value></data>
+    <data name="triangle"><value>triangle</value></data>
+    <data name="Manage roles ({0})"><value>Manage roles ({0})</value></data>
+    <data name="Claim mappings ({0})"><value>Claim mappings ({0})</value></data>
+    <data name="Role permissions"><value>Role permissions</value></data>
+    <data name="Compare with"><value>Compare with</value></data>
+    <data name="No comparison"><value>No comparison</value></data>
+    <data name="{0} workspace actions · {1} document actions · {2} transition grants"><value>{0} workspace actions · {1} document actions · {2} transition grants</value></data>
+    <data name="Additional read grants · {0}"><value>Additional read grants · {0}</value></data>
+    <data name="This comparison already exists."><value>This comparison already exists.</value></data>
+    <data name="New comparison"><value>New comparison</value></data>
+    <data name="Target read required"><value>Target read required</value></data>
+    <data name="No matching labels."><value>No matching labels.</value></data>
+    <data name="Enter a valid language tag."><value>Enter a valid language tag.</value></data>
+    <data name="Return to record"><value>Return to record</value></data>
+    <data name="Read access"><value>Read access</value></data>
+    <data name="Edit access"><value>Edit access</value></data>
+    <data name="Readable states · any if empty"><value>Readable states · any if empty</value></data>
+    <data name="Editable states · any if empty"><value>Editable states · any if empty</value></data>
+    <data name="Read access to {0} is required to open the link."><value>Read access to {0} is required to open the link.</value></data>
+    <data name="Manage roles"><value>Manage roles</value></data>
+    <data name="Assign roles"><value>Assign roles</value></data>
+    <data name="Read definition"><value>Read definition</value></data>
+    <data name="Edit definition"><value>Edit definition</value></data>
+    <data name="Apply migration"><value>Apply migration</value></data>
+    <data name="Manage destinations"><value>Manage destinations</value></data>
+    <data name="Manage document grants"><value>Manage document grants</value></data>
+    <data name="Request field purge"><value>Request field purge</value></data>
+    <data name="Execute field purge"><value>Execute field purge</value></data>
+    <data name="Read workspace history"><value>Read workspace history</value></data>
+    <data name="Read deliveries"><value>Read deliveries</value></data>
+    <data name="Retry deliveries"><value>Retry deliveries</value></data>
+    <data name="Skip deliveries"><value>Skip deliveries</value></data>
+    <data name="Create"><value>Create</value></data>
+    <data name="Read history"><value>Read history</value></data>
+    <data name="Export"><value>Export</value></data>
+    <data name="Archive"><value>Archive</value></data>
+    <data name="Restore"><value>Restore</value></data>
+    <data name="Cancel transition"><value>Cancel transition</value></data>
+    <data name="Redact archived"><value>Redact archived</value></data>
+    <data name="Delete archived"><value>Delete archived</value></data>
+    <data name="Choose a distinct field label for this type."><value>Choose a distinct field label for this type.</value></data>
+    <data name="Changes from version {0}"><value>Changes from version {0}</value></data>
+    <data name="Workspace summary"><value>Workspace summary</value></data>
+    <data name="Add a field under Fields to configure its rules."><value>Add a field under Fields to configure its rules.</value></data>
+    <data name="Choose two single-value date or quantity fields of the same type."><value>Choose two single-value date or quantity fields of the same type.</value></data>
+    <data name="Condition"><value>Condition</value></data>
+    <data name="Configuration"><value>Configuration</value></data>
+    <data name="Configure field rules"><value>Configure field rules</value></data>
+    <data name="Configure fields"><value>Configure fields</value></data>
+    <data name="Configure the {0} workflow"><value>Configure the {0} workflow</value></data>
+    <data name="Define document types"><value>Define document types</value></data>
+    <data name="Dismiss"><value>Dismiss</value></data>
+    <data name="Draft version {0}"><value>Draft version {0}</value></data>
+    <data name="Edit field rules"><value>Edit field rules</value></data>
+    <data name="New field"><value>New field</value></data>
+    <data name="New field on {0}"><value>New field on {0}</value></data>
+    <data name="No document types yet."><value>No document types yet.</value></data>
+    <data name="No reusable conditions yet."><value>No reusable conditions yet.</value></data>
+    <data name="No transitions yet."><value>No transitions yet.</value></data>
+    <data name="Permission scope"><value>Permission scope</value></data>
+    <data name="Reference to {0}"><value>Reference to {0}</value></data>
+    <data name="Required on save"><value>Required on save</value></data>
+    <data name="Required on {0}"><value>Required on {0}</value></data>
+    <data name="Required on {0} when {1}"><value>Required on {0} when {1}</value></data>
+    <data name="Setup navigation"><value>Setup navigation</value></data>
+    <data name="Unique"><value>Unique</value></data>
+    <data name="Unused"><value>Unused</value></data>
+    <data name="Used by"><value>Used by</value></data>
+    <data name="Validation"><value>Validation</value></data>
+    <data name="{0} field rules"><value>{0} field rules</value></data>
+    <data name="{0} fields"><value>{0} fields</value></data>
+    <data name="{0} workflow"><value>{0} workflow</value></data>
+    <data name="Definition preview"><value>Definition preview</value></data>
+    <data name="Review the first definition"><value>Review the first definition</value></data>
+    <data name="Choose the fields and validation rules for each document type."><value>Choose the fields and validation rules for each document type.</value></data>
+    <data name="Choose a rule to see which values it accepts."><value>Choose a rule to see which values it accepts.</value></data>
+    <data name="Choose a starting state and the transitions between states."><value>Choose a starting state and the transitions between states.</value></data>
+    <data name="Choose a document type to configure its fields and workflow."><value>Choose a document type to configure its fields and workflow.</value></data>
+    <data name="Choose a role to see its grants by scope."><value>Choose a role to see its grants by scope.</value></data>
+    <data name="Editing a condition updates every draft policy that uses it."><value>Editing a condition updates every draft policy that uses it.</value></data>
+    <data name="Document actions"><value>Document actions</value></data>
+    <data name="Workspace actions"><value>Workspace actions</value></data>
+    <data name="State settings"><value>State settings</value></data>
+    <data name="Transition settings"><value>Transition settings</value></data>
+    <data name="Field rules"><value>Field rules</value></data>
+    <data name="Reference eligibility"><value>Reference eligibility</value></data>
+    <data name="Edit condition"><value>Edit condition</value></data>
+    <data name="When {0}"><value>When {0}</value></data>
+    <data name="Worked examples"><value>Worked examples</value></data>
+    <data name="Fails"><value>Fails</value></data>
+    <data name="Passes"><value>Passes</value></data>
+    <data name="Skipped"><value>Skipped</value></data>
+    <data name="Result"><value>Result</value></data>
+    <data name="Grant without a condition"><value>Grant without a condition</value></data>
+    <data name="Theme"><value>Theme</value></data>
+    <data name="Preview as role"><value>Preview as role</value></data>
+    <data name="Sample {0}"><value>Sample {0}</value></data>
+    <data name="Readable fields"><value>Readable fields</value></data>
+    <data name="Record unavailable for this role."><value>Record unavailable for this role.</value></data>
+    <data name="{0} sample record"><value>{0} sample record</value></data>
+    <data name="Waiting for {0}."><value>Waiting for {0}.</value></data>
+    <data name="Moved to {0}."><value>Moved to {0}.</value></data>
+    <data name="{0} is unavailable."><value>{0} is unavailable.</value></data>
+    <data name="{0} needs an unavailable input."><value>{0} needs an unavailable input.</value></data>
+    <data name="Enter {0} to run {1}."><value>Enter {0} to run {1}.</value></data>
+    <data name="{0} is read only. An editor must fill it before {1} can run."><value>{0} is read only. An editor must fill it before {1} can run.</value></data>
+    <data name="Ready to run {0}."><value>Ready to run {0}.</value></data>
+    <data name="{0} when {1}"><value>{0} when {1}</value></data>
+    <data name="{0} requires {1} and waits for {2} before moving to {3}."><value>{0} requires {1} and waits for {2} before moving to {3}.</value></data>
+    <data name="{0} requires {1} before moving to {2}."><value>{0} requires {1} before moving to {2}.</value></data>
+    <data name="{0} waits for {1} before moving to {2}."><value>{0} waits for {1} before moving to {2}.</value></data>
+    <data name="{0} moves the record to {1}."><value>{0} moves the record to {1}.</value></data>
+    <data name="It can run only when {0}."><value>It can run only when {0}.</value></data>
+    <data name="After the move, it notifies {0}."><value>After the move, it notifies {0}.</value></data>
+    <data name="warehouse"><value>warehouse</value></data>
+    <data name="warehouses"><value>warehouses</value></data>
+    <data name="Review invoice totals"><value>Review invoice totals</value></data>
+    <data name="Start a draft, add a document type, and set up administrator access. You choose when the workspace goes live."><value>Start a draft, add a document type, and set up administrator access. You choose when the workspace goes live.</value></data>
+    <data name="General"><value>General</value></data>
+    <data name="Document type settings"><value>Document type settings</value></data>
+    <data name="Workspace settings"><value>Workspace settings</value></data>
+    <data name="Setup guide"><value>Setup guide</value></data>
+    <data name="Add a document type"><value>Add a document type</value></data>
+    <data name="Set up administrator access"><value>Set up administrator access</value></data>
+    <data name="Review and activate"><value>Review and activate</value></data>
+    <data name="To do"><value>To do</value></data>
+    <data name="Complete"><value>Complete</value></data>
+    <data name="Draft saved in this tab"><value>Draft saved in this tab</value></data>
+    <data name="Browser storage unavailable. Keep this tab open."><value>Browser storage unavailable. Keep this tab open.</value></data>
+    <data name="Saving draft…"><value>Saving draft…</value></data>
+    <data name="Proposal saved on the server"><value>Proposal saved on the server</value></data>
+    <data name="Viewing live settings"><value>Viewing live settings</value></data>
+    <data name="This workspace goes live when version 1 is activated."><value>This workspace goes live when version 1 is activated.</value></data>
+    <data name="Version {0} is live."><value>Version {0} is live.</value></data>
+    <data name="Save proposal for review"><value>Save proposal for review</value></data>
+    <data name="Update saved proposal"><value>Update saved proposal</value></data>
+    <data name="Discard the changes saved in this tab?"><value>Discard the changes saved in this tab?</value></data>
+    <data name="Activated version {0}."><value>Activated version {0}.</value></data>
+    <data name="Untitled workspace"><value>Untitled workspace</value></data>
+    <data name="The local draft could not be read."><value>The local draft could not be read.</value></data>
+    <data name="More settings"><value>More settings</value></data>
+    <data name="State mappings need confirmation"><value>State mappings need confirmation</value></data>
+    <data name="Working…"><value>Working…</value></data>
+    <data name="Up next"><value>Up next</value></data>
+    <data name="New {0}"><value>New {0}</value></data>
+    <data name="Edit {0}"><value>Edit {0}</value></data>
+    <data name="Create {0}"><value>Create {0}</value></data>
+    <data name="Revision {0}"><value>Revision {0}</value></data>
+    <data name="Choose a record"><value>Choose a record</value></data>
+    <data name="No available records."><value>No available records.</value></data>
+    <data name="Couldn’t load reference choices."><value>Couldn’t load reference choices.</value></data>
+    <data name="Current value"><value>Current value</value></data>
+    <data name="Save changes"><value>Save changes</value></data>
+    <data name="This document form is unavailable to you."><value>This document form is unavailable to you.</value></data>
+    <data name="Couldn’t load the document form."><value>Couldn’t load the document form.</value></data>
+    <data name="This record changed. Review the current values before saving your changes."><value>This record changed. Review the current values before saving your changes.</value></data>
+    <data name="Discard unsaved document changes?"><value>Discard unsaved document changes?</value></data>
+    <data name="This collection is unavailable to you."><value>This collection is unavailable to you.</value></data>
+    <data name="No documents yet."><value>No documents yet.</value></data>
+    <data name="Choose a view or document type."><value>Choose a view or document type.</value></data>
+    <data name="Document saved."><value>Document saved.</value></data>
+    <data name="Edit document"><value>Edit document</value></data>
+    <data name="Document fields"><value>Document fields</value></data>
+    <data name="Document"><value>Document</value></data>
+    <data name="Archived"><value>Archived</value></data>
+    <data name="Return to collection"><value>Return to collection</value></data>
+    <data name="Related records"><value>Related records</value></data>
+    <data name="Relationship"><value>Relationship</value></data>
+    <data name="{0} records"><value>{0} records</value></data>
+    <data name="1 record"><value>1 record</value></data>
+    <data name="Open destination"><value>Open destination</value></data>
+    <data name="Move to another {0}"><value>Move to another {0}</value></data>
+    <data name="Moving…"><value>Moving…</value></data>
+    <data name="Move"><value>Move</value></data>
+    <data name="Couldn’t load related records."><value>Couldn’t load related records.</value></data>
+    <data name="Record moved."><value>Record moved.</value></data>
+    <data name="The record or your access changed. Review the refreshed list before moving it."><value>The record or your access changed. Review the refreshed list before moving it.</value></data>
+    <data name="This move would create a duplicate record at the destination."><value>This move would create a duplicate record at the destination.</value></data>
+    <data name="That destination is unavailable. Choose another record."><value>That destination is unavailable. Choose another record.</value></data>
+    <data name="Open document"><value>Open document</value></data>
+    <data name="Revision history"><value>Revision history</value></data>
+    <data name="View snapshot"><value>View snapshot</value></data>
+    <data name="Empty text"><value>Empty text</value></data>
+    <data name="Changes in revision {0}"><value>Changes in revision {0}</value></data>
+    <data name="From"><value>From</value></data>
+    <data name="To"><value>To</value></data>
+    <data name="Snapshot at revision {0}"><value>Snapshot at revision {0}</value></data>
+    <data name="Actor issuer"><value>Actor issuer</value></data>
+    <data name="Created"><value>Created</value></data>
+    <data name="Edited"><value>Edited</value></data>
+    <data name="Moved"><value>Moved</value></data>
+    <data name="Restored"><value>Restored</value></data>
+    <data name="Migrated"><value>Migrated</value></data>
+    <data name="Redacted"><value>Redacted</value></data>
+    <data name="Revision snapshot"><value>Revision snapshot</value></data>
+    <data name="No visible revisions."><value>No visible revisions.</value></data>
+    <data name="Latest revisions"><value>Latest revisions</value></data>
+    <data name="Older revisions"><value>Older revisions</value></data>
+    <data name="Back to document"><value>Back to document</value></data>
+    <data name="This revision history is unavailable."><value>This revision history is unavailable.</value></data>
+    <data name="Couldn’t load revision history."><value>Couldn’t load revision history.</value></data>
+    <data name="Archive document"><value>Archive document</value></data>
+    <data name="Restore document"><value>Restore document</value></data>
+    <data name="Restore {0}?"><value>Restore {0}?</value></data>
+    <data name="Archive {0}?"><value>Archive {0}?</value></data>
+    <data name="Confirm archive"><value>Confirm archive</value></data>
+    <data name="The document will return to active collections with its revision history."><value>The document will return to active collections with its revision history.</value></data>
+    <data name="The document will move to the archive with its revision history."><value>The document will move to the archive with its revision history.</value></data>
+    <data name="Destination state"><value>Destination state</value></data>
+    <data name="Choose a state"><value>Choose a state</value></data>
+    <data name="Correct fields on restore"><value>Correct fields on restore</value></data>
+    <data name="Change {0}"><value>Change {0}</value></data>
+    <data name="Couldn’t load the restore form."><value>Couldn’t load the restore form.</value></data>
+    <data name="The record or your permissions changed. Review the current document."><value>The record or your permissions changed. Review the current document.</value></data>
+    <data name="Document restored."><value>Document restored.</value></data>
+    <data name="Document archived."><value>Document archived.</value></data>
+    <data name="Open archive"><value>Open archive</value></data>
+    <data name="Return to archive"><value>Return to archive</value></data>
+    <data name="All document types"><value>All document types</value></data>
+    <data name="No archived documents."><value>No archived documents.</value></data>
+    <data name="{0} archived documents"><value>{0} archived documents</value></data>
+    <data name="1 archived document"><value>1 archived document</value></data>
+    <data name="Access"><value>Access</value></data>
+    <data name="Manage team views"><value>Manage team views</value></data>
+    <data name="View"><value>View</value></data>
+    <data name="All documents"><value>All documents</value></data>
+    <data name="Team views"><value>Team views</value></data>
+    <data name="Unsaved view"><value>Unsaved view</value></data>
+    <data name="Customize view"><value>Customize view</value></data>
+    <data name="Filters"><value>Filters</value></data>
+    <data name="Match"><value>Match</value></data>
+    <data name="All conditions"><value>All conditions</value></data>
+    <data name="Any condition"><value>Any condition</value></data>
+    <data name="Visible columns"><value>Visible columns</value></data>
+    <data name="Sort by"><value>Sort by</value></data>
+    <data name="Direction"><value>Direction</value></data>
+    <data name="Document ID"><value>Document ID</value></data>
+    <data name="Apply"><value>Apply</value></data>
+    <data name="Share with team"><value>Share with team</value></data>
+    <data name="Private view layout"><value>Private view layout</value></data>
+    <data name="Choose a sort field for the team view."><value>Choose a sort field for the team view.</value></data>
+    <data name="Review team view changes"><value>Review team view changes</value></data>
+    <data name="Publish changes"><value>Publish changes</value></data>
+    <data name="Back to team views"><value>Back to team views</value></data>
+    <data name="This proposal is waiting for review and activation."><value>This proposal is waiting for review and activation.</value></data>
+    <data name="Review proposal"><value>Review proposal</value></data>
+    <data name="Editing team views requires definition editing permission."><value>Editing team views requires definition editing permission.</value></data>
+    <data name="Couldn’t run this query. Check the selected fields and your workspace access."><value>Couldn’t run this query. Check the selected fields and your workspace access.</value></data>
+    <data name="This query uses a field or value that is no longer available."><value>This query uses a field or value that is no longer available.</value></data>
+    <data name="Enter a compatible value for each filter condition."><value>Enter a compatible value for each filter condition.</value></data>
+    <data name="Choose a workspace to browse its documents."><value>Choose a workspace to browse its documents.</value></data>
+    <data name="There are no documents available to you here."><value>There are no documents available to you here.</value></data>
+    <data name="Couldn’t remove this view. Check this browser’s storage settings."><value>Couldn’t remove this view. Check this browser’s storage settings.</value></data>
+    <data name="{0} is me"><value>{0} is me</value></data>
+    <data name="Length of {0}"><value>Length of {0}</value></data>
+    <data name="Choose an available field for each condition."><value>Choose an available field for each condition.</value></data>
+    <data name="Add a condition to the empty group or remove it."><value>Add a condition to the empty group or remove it.</value></data>
+    <data name="Upper bound for {0}"><value>Upper bound for {0}</value></data>
+    <data name="is empty"><value>is empty</value></data>
+    <data name="is not empty"><value>is not empty</value></data>
+    <data name="contains"><value>contains</value></data>
+    <data name="does not contain"><value>does not contain</value></data>
+    <data name="starts with"><value>starts with</value></data>
+    <data name="ends with"><value>ends with</value></data>
+    <data name="between"><value>between</value></data>
+    <data name="in"><value>in</value></data>
+    <data name="not in"><value>not in</value></data>
+    <data name="is"><value>is</value></data>
+    <data name="is not"><value>is not</value></data>
+    <data name="Past ranges include today (UTC). Choosing 7 days matches today and the 7 previous days, 8 dates in all."><value>Past ranges include today (UTC). Choosing 7 days matches today and the 7 previous days, 8 dates in all.</value></data>
+    <data name="{0} today (UTC) and the previous {1} {2}"><value>{0} today (UTC) and the previous {1} {2}</value></data>
+    <data name="day"><value>day</value></data>
+    <data name="days"><value>days</value></data>
+    <data name="week"><value>week</value></data>
+    <data name="weeks"><value>weeks</value></data>
+    <data name="month"><value>month</value></data>
+    <data name="months"><value>months</value></data>
+    <data name="hour"><value>hour</value></data>
+    <data name="hours"><value>hours</value></data>
+    <data name="minute"><value>minute</value></data>
+    <data name="minutes"><value>minutes</value></data>
+    <data name="second"><value>second</value></data>
+    <data name="seconds"><value>seconds</value></data>
+    <data name="in the next"><value>in the next</value></data>
+    <data name="Fields"><value>Fields</value></data>
+    <data name="Default language"><value>Default language</value></data>
+    <data name="Allow multiple links"><value>Allow multiple links</value></data>
+    <data name="Show restricted target IDs"><value>Show restricted target IDs</value></data>
+    <data name="Read and edit restrictions"><value>Read and edit restrictions</value></data>
+    <data name="Readable roles"><value>Readable roles</value></data>
+    <data name="Editable roles"><value>Editable roles</value></data>
+    <data name="Readable states"><value>Readable states</value></data>
+    <data name="Editable states"><value>Editable states</value></data>
+    <data name="Preserve a deleted link"><value>Preserve a deleted link</value></data>
+    <data name="Revert edits"><value>Revert edits</value></data>
+    <data name="Back to editor"><value>Back to editor</value></data>
+    <data name="Enter a valid language tag such as de-CH."><value>Enter a valid language tag such as de-CH.</value></data>
+    <data name="Discard edits"><value>Discard edits</value></data>
+    <data name="The current form has changes awaiting submission."><value>The current form has changes awaiting submission.</value></data>
+    <data name="Saved for this session"><value>Saved for this session</value></data>
+    <data name="View label"><value>View label</value></data>
+    <data name="Card fields"><value>Card fields</value></data>
+    <data name="title"><value>title</value></data>
+    <data name="assignee"><value>assignee</value></data>
+    <data name="flagged"><value>flagged</value></data>
+    <data name="Role access"><value>Role access</value></data>
+    <data name="A workspace role manager can change these grants."><value>A workspace role manager can change these grants.</value></data>
+    <data name="No role can run this transition."><value>No role can run this transition.</value></data>
+    <data name="Choose which roles can run this transition from its source state."><value>Choose which roles can run this transition from its source state.</value></data>
+    <data name="1 role"><value>1 role</value></data>
+    <data name="{0} roles"><value>{0} roles</value></data>
+    <data name="No transitions are available to you from this state."><value>No transitions are available to you from this state.</value></data>
+    <data name="Fill missing values"><value>Fill missing values</value></data>
+    <data name="Preview a value for active records that are missing a required field. Activation saves the changes."><value>Preview a value for active records that are missing a required field. Activation saves the changes.</value></data>
+    <data name="Visible records to fill: {0}"><value>Visible records to fill: {0}</value></data>
+    <data name="Backfill value"><value>Backfill value</value></data>
+    <data name="Choose a value"><value>Choose a value</value></data>
+    <data name="Preview backfill"><value>Preview backfill</value></data>
+    <data name="Saving corrections clears the saved backfill values. Preview them again before activation."><value>Saving corrections clears the saved backfill values. Preview them again before activation.</value></data>
+    <data name="Discard changes"><value>Discard changes</value></data>
+    <data name="Reload current revision"><value>Reload current revision</value></data>
+    <data name="Proposed change"><value>Proposed change</value></data>
+    <data name="Missing → {0}"><value>Missing → {0}</value></data>
+    <data name="Blocking fields"><value>Blocking fields</value></data>
+    <data name="Visible records: {0}"><value>Visible records: {0}</value></data>
+    <data name="Edit backfill"><value>Edit backfill</value></data>
+    <data name="Choose a value or copy a field from each active record. Activation fills the missing values."><value>Choose a value or copy a field from each active record. Activation fills the missing values.</value></data>
+    <data name="Fill with"><value>Fill with</value></data>
+    <data name="Fixed value"><value>Fixed value</value></data>
+    <data name="Copy from another field"><value>Copy from another field</value></data>
+    <data name="Source field"><value>Source field</value></data>
+    <data name="Choose a field"><value>Choose a field</value></data>
+    <data name="Copy from {0}"><value>Copy from {0}</value></data>
+    <data name="Remove field from draft"><value>Remove field from draft</value></data>
+    <data name="Proposal"><value>Proposal</value></data>
+    <data name="Issuer"><value>Issuer</value></data>
+    <data name="Subject"><value>Subject</value></data>
+    <data name="Review the full configuration proposal before activation."><value>Review the full configuration proposal before activation.</value></data>
+    <data name="Retiring fields"><value>Retiring fields</value></data>
+    <data name="These fields leave active use. Archived values and revision history keep their read restrictions. Field IDs stay reserved. Purging values requires a separate operation."><value>These fields leave active use. Archived values and revision history keep their read restrictions. Field IDs stay reserved. Purging values requires a separate operation.</value></data>
+    <data name="Role assignments to revoke"><value>Role assignments to revoke</value></data>
+    <data name="Activation removes these direct assignments. Assign a replacement role first if access should continue."><value>Activation removes these direct assignments. Assign a replacement role first if access should continue.</value></data>
+    <data name="Reload"><value>Reload</value></data>
+    <data name="The saved proposal changed. Reload it to review the latest changes."><value>The saved proposal changed. Reload it to review the latest changes.</value></data>
+    <data name="Review current revision"><value>Review current revision</value></data>
+    <data name="The active version changed while opening this proposal. Reload the review."><value>The active version changed while opening this proposal. Reload the review.</value></data>
+    <data name="The workspace has advanced. This tab retains your draft against its original version."><value>The workspace has advanced. This tab retains your draft against its original version.</value></data>
+    <data name="Review the differences from the current proposal revision before submitting your correction."><value>Review the differences from the current proposal revision before submitting your correction.</value></data>
+</root>

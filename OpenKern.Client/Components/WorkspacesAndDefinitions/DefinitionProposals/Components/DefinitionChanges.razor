@@ -1,0 +1,87 @@
+<section class="setup-panel">
+    <h2>@(changes.Count switch { 0 => UiText.Get("No draft changes"), 1 => UiText.Get("1 draft change"), _ => UiText.Format("{0} draft changes", changes.Count) })</h2>
+    @if (changes.Count == 0)
+    {
+        <p>@UiText.Get("The draft matches its base definition.")</p>
+    }
+    else
+    {
+        <div class="result-table review-table">
+            <table>
+                <thead>
+                <tr>
+                    <th>@UiText.Get("Setting")</th>
+                    <th>@(TeamViews ? UiText.Format("Active version {0}", Version) : UiText.Get("Current value"))</th>
+                    <th>@(TeamViews ? UiText.Format("Proposed version {0}", Version + 1) : UiText.Get("Proposed"))</th>
+                </tr>
+                </thead>
+                <tbody>@foreach (var row in changes)
+                {
+                    <tr>
+                        <th scope="row">@if (TeamViews && row.ViewLabel is { } viewLabel)
+                            {
+                                <small>@viewLabel</small><span>@row.Setting</span>
+                            }
+                            else { <small>@UiText.Get(row.Kind)</small><code>@row.Path</code> }</th>
+                        <td><span class="review-caption">@UiText.Get("Current value")</span><code>@row.Before</code></td>
+                        <td><span class="review-caption">@UiText.Get("Proposed")</span><code>@row.After</code></td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>
+
+@code {
+    [Parameter][EditorRequired] public JsonObject Active { get; set; } = null!;
+    [Parameter][EditorRequired] public JsonObject Draft { get; set; } = null!;
+    [Parameter] public int Version { get; set; }
+
+    [Parameter] public bool TeamViews { get; set; }
+    private sealed record Change(string Path, string Kind, string Before, string After, string? ViewLabel, string? Setting);
+
+    private readonly List<Change> changes = [];
+
+    protected override void OnParametersSet()
+    {
+        changes.Clear();
+        Compare([], Active, Draft);
+    }
+
+    private static string Display(JsonNode? value)
+    {
+        return value is JsonValue scalar ? scalar.ToString() : value?.ToString() ?? "—";
+    }
+
+    private void Compare(string[] path, JsonNode? before, JsonNode? after)
+    {
+        if (JsonNode.DeepEquals(before, after)) return;
+        // Count a new element once, even when its optional containing maps are also new.
+        var container = path is ["appearance"] or ["appearance", "theme"] or ["appearance", "theme", "light" or "dark"] or ["appearance", "states"] or ["appearance", "states", _] or
+            ["appearance", "documentTypes" or "people" or "records" or "navigation" or "layouts" or "badges"] or ["views"] or ["roles"] or ["documentTypes"];
+        if ((before is JsonObject && after is JsonObject) || container)
+        {
+            var left = before as JsonObject ?? new JsonObject();
+            var right = after as JsonObject ?? new JsonObject();
+            foreach (var key in left.Select(p => p.Key).Union(right.Select(p => p.Key)))
+                Compare([.. path, key], left[key], right[key]);
+            return;
+        }
+
+        string? viewLabel = null, setting = null;
+        if (TeamViews && path is ["views", var id, ..])
+        {
+            viewLabel = (Draft["views"]?[id]?["label"] ?? Active["views"]?[id]?["label"])?.ToString() ?? id;
+            setting = UiText.Get(path switch
+            {
+                [_, _, "label"] => "View label", [_, _, "columns"] => "Table columns",
+                [_, _, "typeId"] => "Document type", [_, _, "sort", "field"] => "Sort by",
+                [_, _, "sort", "direction"] => "Direction", [_, _, "filter"] => "Filters",
+                [_, _] => "View", _ => string.Join(" / ", path.Skip(2))
+            });
+        }
+        changes.Add(new Change(string.Join(" / ", path), before is null ? "Added" : after is null ? "Removed" : "Changed", Display(before), Display(after), viewLabel, setting));
+    }
+
+}

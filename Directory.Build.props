@@ -1,0 +1,9 @@
+<Project>
+  <PropertyGroup>
+    <VersionPrefix>0.1.0</VersionPrefix>
+    <VersionSuffix>rc.1</VersionSuffix>
+    <!-- Local files must stay out of SDK content globs, including browser assets. -->
+    <DefaultItemExcludes>$(DefaultItemExcludes);**/secrets.json;**/.env;**/.env.*;**/*.key;**/*.pem;**/*.pfx;**/*.p12</DefaultItemExcludes>
+    <DefaultItemExcludes>$(DefaultItemExcludes);**/appsettings.Local.json;**/appsettings.*.Local.json;**/appsettings.local.json;**/appsettings.*.local.json</DefaultItemExcludes>
+  </PropertyGroup>
+</Project>

@@ -1,0 +1,9 @@
+<Solution>
+    <Project Path="OpenKern/OpenKern.csproj"/>
+    <Project Path="OpenKern.Client/OpenKern.Client.csproj"/>
+    <Project Path="OpenKern.Shared/OpenKern.Shared.csproj"/>
+    <Project Path="OpenKern.Tests/OpenKern.Tests.csproj"/>
+    <Folder Name="/Tools/">
+        <Project Path="tools/BoardWalkthrough/BoardWalkthrough.csproj"/>
+    </Folder>
+</Solution>

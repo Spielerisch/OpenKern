@@ -1,0 +1,224 @@
+@page "/workspaces/{WorkspaceId:guid}/views/manage"
+@layout WorkspaceLayout
+@using System.Net
+@using System.Text.Json.Nodes
+@using OpenKern.Client.Components.WorkspacesAndDefinitions.DefinitionProposals.Components
+@using OpenKern.Client.Components.WorkspacesAndDefinitions.DefinitionProposals.DataAccess
+@using OpenKern.Components.WorkspacesAndDefinitions.DefinitionProposals.Contracts
+@inject InitialProposalClient Proposals
+@inject StudioDraftStorage LocalDrafts
+@using Microsoft.JSInterop
+@inject IJSRuntime Js
+@inject NavigationManager Navigation
+@implements IDisposable
+
+<NavigationLock ConfirmExternalNavigation="@_edits.Pending" OnBeforeInternalNavigation="BeforeNavigation"/>
+<PageTitle>@PageHeading · OpenKern</PageTitle>
+<SectionContent SectionName="page-context">
+    <nav class="crumb-bar" aria-label='@UiText.Get("Breadcrumb")'><a href="@WorkspacePath">@Shell.Workspace?.Label</a><span>/</span><a href="@ManagePath">@UiText.Get("Team views")</a></nav>
+</SectionContent>
+<main class="board-main team-view-editor occasional-action">
+    <div class="collection-heading"><h1 tabindex="-1">@PageHeading</h1>
+        @if (CanPublish)
+        {
+            <button class="studio-primary" disabled="@_busy" @onclick="PublishAsync">@UiText.Get("Publish changes")</button>
+        }
+    </div>
+    <div class="setup-tools">
+        @if (_draft is not null && _preview is null && Shell.CanManageViews)
+        {
+            <span class="studio-status" role="status">@DraftStatus</span>
+            @if (_dirty)
+            {
+                <button class="studio-primary" disabled="@(_busy || _edits.Pending)" @onclick="StageAsync">@UiText.Get("Review changes") <LucideIcon Name="arrow-right" Size="15"/></button>
+            }
+        }
+        else if (_preview is not null)
+        {
+            <a class="studio-secondary" href="@ManagePath">@UiText.Get("Back to team views")</a>
+        }
+    </div>
+    @if (_error is not null)
+    {
+        <p role="alert">@_error</p>
+        <button type="button" @onclick="LoadAsync">@UiText.Get("Reload")</button>
+    }
+    @if (_active is null && _error is null)
+    {
+        <LoadingStatus/>
+    }
+    else if (_preview is { } preview && _active is not null)
+    {
+        @if (_viewOnly)
+        {
+            <p class="review-context">@Shell.Workspace?.Label · @UiText.Format("Active version {0}", _version)</p>
+            <DefinitionChanges Active="_active" Draft="_draft!" Version="_version" TeamViews="true"/>
+        }
+        @if (preview.AppliedVersion.HasValue)
+        {
+            <StatusNotice Confirmed="true">@UiText.Format("Activated version {0}.", preview.AppliedVersion)</StatusNotice>
+        }
+        else if (!CanPublish)
+        {
+            <p role="status">@UiText.Get("Review the full configuration proposal before activation.")</p>
+            <a href="@(InitialProposalClient.Path(WorkspaceId, preview.ProposalId) + "/setup?section=review")">@UiText.Get("Review proposal")</a>
+        }
+
+    }
+    else if (_draft is not null && Shell.CanManageViews)
+    {
+        <fieldset disabled="@_busy">
+            <CascadingValue Value="_edits" IsFixed="true">
+                <DraftViews @key="_draft" Definition="_draft" Changed="SaveDraftAsync"/>
+            </CascadingValue>
+        </fieldset>
+    }
+</main>
+
+@code {
+    [Parameter] public Guid WorkspaceId { get; set; }
+    [SupplyParameterFromQuery] public Guid? Proposal { get; set; }
+    [CascadingParameter] private WorkspaceLayout Shell { get; set; } = null!;
+    private readonly StudioEditSession _edits = new();
+    private string PageHeading => UiText.Get(_preview is null ? "Team views" : "Review changes");
+    protected override void OnInitialized()
+    {
+        _edits.Changed += StateHasChanged;
+        _edits.Confirm = () => Js.InvokeAsync<bool>("confirm", UiText.Get("Discard unapplied edits?")).AsTask();
+    }
+
+    private async Task BeforeNavigation(LocationChangingContext context)
+    {
+        if (!await _edits.LeaveAsync()) context.PreventNavigation();
+    }
+    private string WorkspacePath => $"workspaces/{WorkspaceId:D}";
+    private string ManagePath => WorkspacePath + "/views/manage";
+    private JsonObject? _active, _draft;
+    private ProposalPreview? _preview;
+    private bool _viewOnly;
+    private bool CanPublish => _error is null && _viewOnly && _preview is { Ready: true, CanApply: true };
+    private int _version;
+    private bool _busy, _dirty;
+    private bool _storageAvailable;
+    private string? DraftKey => Shell.Actor is { } actor
+        ? $"openkern.team-views.v1/{Uri.EscapeDataString(actor.Issuer)}/{Uri.EscapeDataString(actor.Subject)}/{WorkspaceId:D}/{_version}"
+        : null;
+    private string DraftStatus => _edits.Pending ? UiText.Get("Unsaved form edits")
+        : !_dirty ? UiText.Format("Active version {0}", _version)
+        : UiText.Get(_storageAvailable ? "Draft saved in this tab" : "Saved for this session");
+    private string? _error;
+    private (Guid, Guid?)? _location;
+    private CancellationTokenSource? _request;
+
+    protected override Task OnParametersSetAsync()
+    {
+        if (_location == (WorkspaceId, Proposal)) return Task.CompletedTask;
+        _location = (WorkspaceId, Proposal);
+        return LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        _request?.Cancel();
+        var request = new CancellationTokenSource();
+        _request = request;
+        var ct = request.Token;
+        _edits.Clear();
+        _active = _draft = null;
+        _preview = null;
+        _error = null;
+        _busy = _dirty = _viewOnly = false;
+        try
+        {
+            var active = await Proposals.ActiveAsync(WorkspaceId, ct);
+            var preview = Proposal is { } id ? await Proposals.PreviewAsync(WorkspaceId, id, ct) : null;
+            ct.ThrowIfCancellationRequested();
+            _version = active.Version;
+            _active = SetupJson.ReadStudioDefinition(active.Definition);
+            _preview = preview;
+            _draft = preview is null ? _active.DeepClone().AsObject() : SetupJson.ReadStudioDefinition(preview.Definition);
+            // A direct link can open any proposal. Empty impact lists alone cannot prove its scope.
+            _viewOnly = preview is
+            {
+                AppliedVersion: null, HasAdminMapping: true, MissingDestinations.Count: 0,
+                Mappings.Count: 0, PreviousMappings.Count: 0, Backfills.Count: 0, BackfillPeople.Count: 0,
+                RetiringFields.Count: 0, AffectedAssignments.Count: 0, Diagnostics.Count: 0, DefinitionIssues.Count: 0
+            } && preview.ProposalId == Proposal && preview.BaseVersion == _version && preview.ActiveVersion == _version
+              && !string.IsNullOrWhiteSpace(preview.Revision) && SetupJson.OnlyViewChanges(_active, _draft);
+            if (preview is null && !Shell.CanManageViews) _error = UiText.Get("Editing team views requires definition editing permission.");
+            else if (preview is null && DraftKey is { } key)
+            {
+                var (saved, available) = await LocalDrafts.ReadAsync(key, ct);
+                ct.ThrowIfCancellationRequested();
+                _storageAvailable = available;
+                if (saved is not null)
+                {
+                    if (JsonNode.Parse(saved) is not JsonObject draft || draft["documentTypes"] is not JsonObject)
+                        throw new JsonException(UiText.Get("The local draft could not be read."));
+                    _draft = draft;
+                    _dirty = !JsonNode.DeepEquals(_active, _draft);
+                }
+            }
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested) { }
+        catch (Exception ex) when (ex is HttpRequestException or JsonException or OperationCanceledException)
+        {
+            if (!ct.IsCancellationRequested) _error = ex.Message;
+        }
+    }
+
+    private Task SaveDraftAsync() => WriteAsync(async ct =>
+    {
+        _dirty = !JsonNode.DeepEquals(_active, _draft);
+        _storageAvailable = DraftKey is { } key &&
+            await LocalDrafts.WriteAsync(key, _dirty ? _draft!.ToJsonString() : null, ct);
+    });
+
+    private Task StageAsync() => WriteAsync(async ct =>
+    {
+        var proposal = await Proposals.StageChangeAsync(WorkspaceId, _version, _draft!, ct);
+        ct.ThrowIfCancellationRequested();
+        if (DraftKey is { } key) await LocalDrafts.WriteAsync(key, null, ct);
+        ct.ThrowIfCancellationRequested();
+        Navigation.NavigateTo($"{ManagePath}?proposal={proposal.ProposalId:D}");
+    });
+
+    private async Task PublishAsync()
+    {
+        if (!CanPublish || _preview is not { } reviewed) return;
+        await WriteAsync(async ct =>
+        {
+            await Proposals.ApplyAsync(WorkspaceId, reviewed, ct);
+            ct.ThrowIfCancellationRequested();
+            await Shell.ReloadAsync();
+            if (!ct.IsCancellationRequested) await LoadAsync();
+        });
+    }
+
+    private async Task WriteAsync(Func<CancellationToken, Task> submit)
+    {
+        if (_busy || _request is null) return;
+        var ct = _request.Token;
+        _busy = true;
+        _error = null;
+        try { await submit(ct); }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested) { }
+        catch (HttpRequestException ex) when (ex.StatusCode == HttpStatusCode.PreconditionFailed)
+        {
+            if (!ct.IsCancellationRequested)
+                _error = UiText.Get("The saved proposal changed. Reload it to review the latest changes.");
+        }
+        catch (DraftValidationException ex) { if (!ct.IsCancellationRequested) _error = string.Join(" ", ex.Issues.Select(i => i.Message)); }
+        catch (Exception ex) when (ex is HttpRequestException or JsonException or OperationCanceledException)
+        {
+            if (!ct.IsCancellationRequested) _error = ex.Message;
+        }
+        finally { if (!ct.IsCancellationRequested) _busy = false; }
+    }
+
+    public void Dispose()
+    {
+        _edits.Changed -= StateHasChanged;
+        _request?.Cancel();
+    }
+}

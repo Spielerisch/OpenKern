@@ -1,0 +1,52 @@
+@using OpenKern.Components.WorkspacesAndDefinitions.DefinitionExchange.Contracts
+<section class="setup-panel setup-entry">
+    <h2>@UiText.Get("Workspace details")</h2>
+    <form class="setup-form" @onsubmit="Save" @onsubmit:preventDefault @oninput="Edits.Mark">
+        <div class="element-name-row"><label>@UiText.Get("Workspace name")<input required @bind="_name" @bind:event="oninput"/></label>
+            <AppearancePicker @key="_look" Value="_look" Name="@_name" DefaultIcon="layers" DefaultColor="var(--sidebar-primary)"
+                              Edited="Edits.Mark"/>
+        </div>
+        <label>@UiText.Get("Default language")<input @bind="_language" @bind:event="oninput" placeholder="en"/></label>
+        @if (!ValidLanguage)
+        {
+            <small role="alert">@UiText.Get("Enter a valid language tag such as de-CH.")</small>
+        }
+        <div class="inspector-actions">
+            <button type="button" @onclick="Read">@UiText.Get("Revert edits")</button>
+            <button type="submit" class="studio-primary" disabled="@(!Valid)">@UiText.Get("Save changes")</button>
+        </div>
+    </form>
+</section>
+
+@code {
+    [Parameter][EditorRequired] public JsonObject Definition { get; set; } = null!;
+    [Parameter] public EventCallback Changed { get; set; }
+    [CascadingParameter] private StudioEditSession Edits { get; set; } = new();
+    private StudioAppearance _look = new();
+    private string _name = "", _language = "";
+    private bool ValidLanguage => _language.Trim().Length == 0 || LanguageTag.IsValid(_language.Trim());
+    private bool Valid => !string.IsNullOrWhiteSpace(_name) && ValidLanguage && _look.Valid;
+    protected override void OnInitialized()
+    {
+        Read();
+    }
+
+    private void Read()
+    {
+        _look = StudioAppearance.Read(Definition, "workspace");
+        _name = SetupJson.Text(Definition, "label");
+        _language = SetupJson.Text(Definition, "defaultLanguage");
+        Edits.Clear();
+    }
+
+    private async Task Save()
+    {
+        if (!Valid) return;
+        Definition["label"] = _name.Trim();
+        SetupJson.Optional(Definition, "defaultLanguage", _language);
+        _look.Write(Definition, "workspace");
+        Read();
+        await Changed.InvokeAsync();
+    }
+
+}

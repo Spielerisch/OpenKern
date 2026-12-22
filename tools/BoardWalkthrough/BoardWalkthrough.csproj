@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+    <PropertyGroup>
+        <TargetFramework>net10.0</TargetFramework>
+        <RootNamespace>OpenKern.BoardWalkthrough</RootNamespace>
+        <Nullable>enable</Nullable>
+        <ImplicitUsings>enable</ImplicitUsings>
+        <IsPackable>false</IsPackable>
+        <IsPublishable>false</IsPublishable>
+    </PropertyGroup>
+    <ItemGroup>
+        <Content Update="Keycloak/openkern-realm.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="Never"/>
+        <Content Update="Workshop/reservations.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="Never"/>
+        <ProjectReference Include="../../OpenKern.Tests/OpenKern.Tests.csproj"/>
+    </ItemGroup>
+</Project>

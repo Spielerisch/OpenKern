@@ -1,0 +1,104 @@
+@using Microsoft.JSInterop
+@inject IJSRuntime Js
+@using System.Globalization
+<div class="studio-picker">
+    <button class="appearance-trigger" type="button" aria-expanded="@(_open ? "true" : "false")"
+            aria-label="@($"Edit color and icon for {Name}")" @onclick="ToggleAsync">
+        <span class="look-badge" style="--tone:@EffectiveColor"><LucideIcon Name="@EffectiveIcon"
+                                                                            Size="16"/>@Name</span>
+        <LucideIcon Name="chevron-down" Size="14"/>
+    </button>
+    @if (_open)
+    {
+        <div class="picker-body" data-default-color="@DefaultColor">
+            <label>Color<input type="color" data-use-default="@Pressed(!Value.Valid || Value.Color.Length == 0)" value="@(Value.Valid && Value.Color.Length > 0 ? Value.Color : _defaultHex)"
+                               @oninput="e => SetColor(e.Value?.ToString() ?? _defaultHex)"/></label>
+            <label>Hex color<input value="@Value.Color" placeholder="@_defaultHex"
+                                   aria-invalid="@(!Value.Valid ? "true" : "false")" aria-describedby="@_errorId"
+                                   @oninput="e => SetColor(e.Value?.ToString() ?? string.Empty)"/></label>
+            <small id="@_errorId"
+                   role="status">@(Value.Valid ? "" : "Enter # followed by six hexadecimal digits.")</small>
+            <div class="picker-presets">@foreach (var (name, hex) in Presets)
+                {
+                    <button type="button" aria-label="@name" title="@name"
+                            aria-pressed="@Pressed(Value.Color.Equals(hex, StringComparison.OrdinalIgnoreCase))"
+                            style="--tone:@hex" @onclick="() => SetColor(hex)"></button>
+                }
+            </div>
+            <button type="button" disabled="@(Value.Color.Length == 0)" @onclick='() => SetColor("")'>Use default
+                color
+            </button>
+            <label>Search all icons<input type="search" value="@_query" @oninput="Search"
+                                          @oninput:stopPropagation/></label>
+            <div class="icon-options">@foreach (var id in _matches.Skip(_page * 12).Take(12))
+                {
+                    <button type="button" aria-pressed="@Pressed(Value.Icon == id)" @onclick="() => SetIcon(id)">
+                        <LucideIcon Name="@id" Size="18"/>@Readable(id)</button>
+                }
+            </div>
+            <div class="picker-pages"><span
+                    role="status">@(_matches.Length == 0 ? "No matching icons" : $"{1 + _page * 12}–{Math.Min((_page + 1) * 12, _matches.Length)} of {_matches.Length:N0}")</span>
+                <button type="button" aria-label="Previous icons" disabled="@(_page == 0)" @onclick="() => _page--">‹
+                </button>
+                <button type="button" aria-label="Next icons" disabled="@((_page + 1) * 12 >= _matches.Length)"
+                        @onclick="() => _page++">›
+                </button>
+            </div>
+            <button type="button" disabled="@(Value.Icon.Length == 0)" @onclick='() => SetIcon("")'>Use default icon
+            </button>
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter][EditorRequired] public StudioAppearance Value { get; set; } = null!;
+    [Parameter] public string Name { get; set; } = "";
+    [Parameter] public string DefaultIcon { get; set; } = "circle";
+    [Parameter] public string DefaultColor { get; set; } = "var(--primary)";
+    [Parameter] public EventCallback Edited { get; set; }
+    private static readonly (string, string)[] Presets = [("Slate", "#536879"), ("Terracotta", "#ad503b"), ("Amber", "#96671d"), ("Green", "#327253"), ("Blue", "#346da1"), ("Violet", "#715192")];
+    private readonly string _errorId = "hex-" + Guid.NewGuid().ToString("N");
+    private bool _open;
+    private int _page;
+    private string _query = "";
+    private string[] _matches = StudioIcons.All;
+    private string EffectiveIcon => Value.Icon.Length > 0 ? Value.Icon : DefaultIcon;
+    private string _defaultHex = "";
+    private async Task ToggleAsync()
+    {
+        if (!_open) _defaultHex = await Js.InvokeAsync<string>("openKernColors.hex", DefaultColor);
+        _open = !_open;
+    }
+
+    private string EffectiveColor => Value.Valid && Value.Color.Length > 0 ? Value.Color : DefaultColor;
+    private static string Pressed(bool value)
+    {
+        return value ? "true" : "false";
+    }
+
+    private static string Readable(string id)
+    {
+        return CultureInfo.InvariantCulture.TextInfo.ToTitleCase(id.Replace('-', ' '));
+    }
+
+    private async Task SetColor(string value)
+    {
+        Value.Color = value;
+        if (!Value.Valid || value.Length == 0) _defaultHex = await Js.InvokeAsync<string>("openKernColors.hex", DefaultColor);
+        await Edited.InvokeAsync();
+    }
+
+    private Task SetIcon(string value)
+    {
+        Value.Icon = value;
+        return Edited.InvokeAsync();
+    }
+
+    private void Search(ChangeEventArgs e)
+    {
+        _query = e.Value?.ToString() ?? "";
+        _matches = StudioIcons.Search(_query);
+        _page = 0;
+    }
+
+}

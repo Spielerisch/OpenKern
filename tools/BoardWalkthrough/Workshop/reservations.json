@@ -1,0 +1,128 @@
+{
+  "label": "Workshop reservations",
+  "views": {
+    "myReservations": {
+      "label": "My reservations",
+      "typeId": "reservation",
+      "columns": ["purpose", "equipment", "start", "end"],
+      "filter": {
+        "match": "all",
+        "conditions": [{ "field": "requester", "operator": "equals", "actor": "subject" }]
+      },
+      "sort": { "field": "start", "direction": "asc" },
+      "card": { "title": "purpose", "group": "equipment" }
+    }
+  },
+  "documentTypes": {
+    "equipment": {
+      "label": "Equipment",
+      "numberPrefix": "EQ-",
+      "displayField": "name",
+      "fields": {
+        "name": { "label": "Name", "type": "text", "required": true },
+        "assetTag": { "label": "Asset tag", "type": "text", "required": true }
+      },
+      "unique": [["assetTag"]],
+      "workflow": {
+        "initialState": "available",
+        "states": { "available": "In service", "maintenance": "Under maintenance" },
+        "transitions": {
+          "withdraw": { "label": "Take out of service", "from": "available", "to": "maintenance" }
+        }
+      }
+    },
+    "reservation": {
+      "label": "Reservation",
+      "numberPrefix": "RES-",
+      "displayField": "purpose",
+      "fields": {
+        "purpose": { "label": "Purpose", "type": "text" },
+        "requester": { "label": "Requester", "type": "text", "required": true },
+        "equipment": {
+          "label": "Equipment", "type": "reference", "targetType": "equipment",
+          "eligibleStates": ["available"]
+        },
+        "start": { "label": "Start date", "type": "date" },
+        "end": { "label": "Return date (first available day)", "type": "date" }
+      },
+      "fieldRules": [{ "field": "end", "operator": "greaterThan", "otherField": "start" }],
+      "actionStates": { "edit": ["draft"] },
+      "workflow": {
+        "initialState": "draft",
+        "states": { "draft": "Draft", "confirmed": "Confirmed" },
+        "stateOrder": ["draft", "confirmed"],
+        "transitions": {
+          "confirm": {
+            "label": "Confirm booking", "from": "draft", "to": "confirmed",
+            "requiredFields": ["purpose", "equipment", "start", "end"],
+            "checks": ["booking"], "notifications": ["calendar"]
+          }
+        }
+      }
+    }
+  },
+  "roles": {
+    "admin": {
+      "workspaceActions": [
+        "manageRoles", "assignRoles", "readDefinition", "editDefinition", "applyMigration",
+        "administerData", "manageDestinations", "manageDocumentGrants", "readWorkspaceHistory",
+        "requestFieldPurge", "executeFieldPurge", "readDeliveries", "retryDeliveries", "skipDeliveries"
+      ],
+      "documents": {
+        "equipment": {
+          "actions": ["read", "readHistory", "create", "edit", "export", "archive", "restore", "redactArchived", "deleteArchived"],
+          "transitions": ["withdraw"]
+        },
+        "reservation": {
+          "actions": ["read", "readHistory", "create", "edit", "export", "archive", "restore", "cancelTransition", "redactArchived", "deleteArchived"],
+          "transitions": ["confirm"]
+        }
+      }
+    },
+    "editor": {
+      "documents": {
+        "equipment": {
+          "actions": ["read", "readHistory", "create", "edit", "export", "archive", "restore"],
+          "transitions": ["withdraw"]
+        },
+        "reservation": {
+          "actions": ["read", "readHistory", "create", "edit", "export", "archive", "restore", "cancelTransition"],
+          "transitions": ["confirm"]
+        }
+      }
+    },
+    "reader": {
+      "documents": {
+        "equipment": { "actions": ["read", "readHistory"] },
+        "reservation": { "actions": ["read", "readHistory"] }
+      }
+    },
+    "bootstrap": {
+      "documents": {
+        "equipment": { "actions": ["create", "read"] },
+        "reservation": { "actions": ["create"] }
+      }
+    },
+    "bookingService": {
+      "documents": {
+        "equipment": { "actions": ["read"] },
+        "reservation": { "actions": ["read", "readHistory"] }
+      }
+    },
+    "calendarService": {
+      "documents": {
+        "equipment": { "actions": ["read"] },
+        "reservation": { "actions": ["read", "readHistory"] }
+      }
+    }
+  },
+  "claimMappings": [
+    { "claim": "groups", "value": "admins", "role": "admin" },
+    { "claim": "groups", "value": "workspace-admins", "role": "admin" },
+    { "claim": "groups", "value": "editors", "role": "editor" },
+    { "claim": "groups", "value": "readers", "role": "reader" },
+    { "claim": "sub", "value": "walkthrough-bootstrap", "role": "bootstrap" },
+    { "claim": "sub", "value": "workshop-booking", "role": "bookingService" },
+    { "claim": "sub", "value": "workshop-calendar", "role": "calendarService" }
+  ]
+}

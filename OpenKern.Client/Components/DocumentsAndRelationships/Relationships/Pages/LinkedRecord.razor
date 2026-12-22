@@ -1,0 +1,255 @@
+@page "/workspaces/{WorkspaceId:guid}/records/{RecordId:guid}"
+@layout WorkspaceLayout
+@inject NavigationManager Navigation
+@inject DocumentWorkspaceClient Documents
+@using System.Net
+@using System.Text.Json
+@using System.Web
+@using OpenKern.Client.Components.DocumentsAndRelationships.Documents.Components
+@using OpenKern.Client.Components.DocumentsAndRelationships.Documents.DataAccess
+@using OpenKern.Client.Components.DocumentsAndRelationships.Relationships.Components
+@using OpenKern.Components.DocumentsAndRelationships.Documents.Contracts
+@implements IDisposable
+
+<PageTitle>@Heading · OpenKern</PageTitle>
+<SectionContent SectionName="page-context">
+    <nav class="crumb-bar" aria-label='@UiText.Get("Breadcrumb")'>
+        <a href="./">@UiText.Get("Workspaces")</a><span aria-hidden="true">/</span>
+        <a href="@ReturnUrl">@UiText.Get(FromSearch ? "Return to search" : FromArchive ? "Return to archive" : HasSource ? HttpUtility.ParseQueryString(Source!).Get("issue") is null ? "Return to collection" : "Return to record" : "Return to workspace")</a>
+    </nav>
+</SectionContent>
+<main class="board-main setup-main">
+    @if (_record is { } record)
+    {
+        <RecordHeader Record="record" DetailsUrl="@DetailsUrl" HistoryUrl="@HistoryUrl">
+            <Actions>
+                @if (record.HasEditableFields)
+                {
+                    <a class="studio-primary" href="@Navigation.GetUriWithQueryParameter("action", "edit")"><LucideIcon Name="pencil" Size="15"/>@UiText.Format("Edit {0}", record.TypeLabel ?? UiText.Get("Document"))</a>
+                }
+                @if (record.Capabilities is { CanArchive: true } or { CanRestore: true })
+                {
+                    <ArchiveActions @key="(WorkspaceId, RecordId, record.Revision, Action)" WorkspaceId="WorkspaceId" Record="record"
+                                    InitiallyOpen='@(Action == (record.Archived ? "restore" : "archive") && _notice is null)'
+                                    Identifier="@ConfirmationLabel" OnRefresh="RefreshAfterCommandAsync"/>
+                }
+            </Actions>
+        </RecordHeader>
+        @if (Action == "edit" && record.HasEditableFields)
+        {
+            <DocumentEditorForm @key="(WorkspaceId, RecordId)" WorkspaceId="WorkspaceId" DocumentId="RecordId" Source="@Source" DialogReturnUrl="@DetailsUrl"/>
+        }
+    }
+    @if (_notice is not null)
+    {
+        <StatusNotice Confirmed='@(_notice is "Document restored." or "Document archived.")'>@UiText.Get(_notice)</StatusNotice>
+    }
+    @if (Saved && _notice is null)
+    {
+        <StatusNotice Confirmed="true">@UiText.Get("Document saved.")</StatusNotice>
+    }
+    @if (_error is not null)
+    {
+        <p role="alert">@UiText.Get(_error)</p>
+    }
+    else if (_record is null)
+    {
+        <LoadingStatus/>
+    }
+    else
+    {
+        @if (_record.Archived && !FromArchive)
+        {
+            <p><a class="record-link"
+                  href="@($"workspaces/{WorkspaceId:D}?scope=archive")">@UiText.Get("Open archive")</a></p>
+        }
+
+        var fields = DetailFields(_record).Where(f => f.FieldId != _record.DisplayField ||
+            !_record.Fields.TryGetProperty(f.FieldId, out var value) || value.ValueKind != JsonValueKind.String ||
+            string.IsNullOrWhiteSpace(value.GetString())).ToArray();
+        <div class="record-columns">
+            @if (fields.Length != 0)
+            {
+                <section class="setup-panel"><h2 class="record-section-heading"><LucideIcon Name="list" Size="18"/>@UiText.Get("Document fields")</h2>
+                    <dl class="issue-facts record-properties">
+                        @foreach (var field in fields)
+                        {
+                            var present = _record.Fields.TryGetProperty(field.FieldId, out var value) && value.ValueKind != JsonValueKind.Null;
+                            <div class="record-property">
+                                <dt>@field.Label</dt>
+                                <dd class="@(!present ? "unset-value" : null)">
+                                    @if (!present)
+                                    {
+                                        @UiText.Get("Not set")
+                                    }
+                                    else if (field.Reference)
+                                    {
+                                        foreach (var target in value.ValueKind == JsonValueKind.Array ? value.EnumerateArray().ToArray() : new[] { value })
+                                        {
+                                            if (!target.TryGetGuid(out var id)) continue;
+                                            if (_record.DeletedReferenceIds?.GetValueOrDefault(field.FieldId)?.Contains(id) == true)
+                                            {
+                                                <span>@UiText.Get("Deleted")</span>
+                                            }
+                                            else if (_record.RestrictedReferences?.GetValueOrDefault(field.FieldId)?.Contains(id) == true)
+                                            {
+                                                <span>@UiText.Get("Restricted") · @id</span>
+                                            }
+                                            else
+                                            {
+                                                <a class="record-link"
+                                                   href="@($"workspaces/{WorkspaceId:D}/records/{id:D}?ownerType={Uri.EscapeDataString(_record.TypeId)}&field={Uri.EscapeDataString(field.FieldId)}&{SourceParam}")"><LucideIcon Name="link" Size="13"/>@(_record.ReferenceLabels?.GetValueOrDefault(id) ?? id.ToString("D"))</a>
+                                            }
+                                        }
+                                    }
+                                    else
+                                    {
+                                        @(field.SubjectLabel ?? (value.ValueKind switch { JsonValueKind.True => UiText.Get("Yes"), JsonValueKind.False => UiText.Get("No"), _ => value.ToString() }))
+                                    }
+                                </dd>
+                            </div>
+                        }
+                    </dl>
+                </section>
+            }
+            @if (_record.State is not null && !_record.Archived)
+            {
+                <section class="setup-panel record-workflow">
+                    <h2 class="record-section-heading"><LucideIcon Name="workflow" Size="18"/>@UiText.Get("Workflow")</h2>
+                    @if (_record.Capabilities?.Pending == true)
+                    {
+                        <button class="transition-choice pending-choice" type="button" @onclick='() => _workflow = ""'>
+                            <span><LucideIcon Name="clock" Size="16"/>@UiText.Get("Check pending")</span><LucideIcon Name="chevron-right" Size="16"/>
+                        </button>
+                    }
+                    else if (_record.Capabilities?.Transitions is { Count: > 0 } actions)
+                    {
+                        <RecordTransitions Actions="actions" OnSelect="key => _workflow = key"/>
+                    }
+                    else if (_record.Capabilities is not null)
+                    {
+                        <p class="view-summary">@UiText.Get("No transitions are available to you from this state.")</p>
+                    }
+                </section>
+            }
+        </div>
+        @if (_workflow is not null)
+        {
+            <IssueDetailDialog @key="(WorkspaceId, RecordId, _workflow)" WorkspaceId="WorkspaceId" DocumentId="RecordId" InitialTransition="@_workflow" OnDismiss="CloseWorkflowAsync"/>
+        }
+        <IncomingRecords @key="(WorkspaceId, RecordId, OwnerType, Field, RequestedPage, Source)"
+                         WorkspaceId="WorkspaceId" Parent="_record"
+                         OwnerType="@OwnerType" Field="@Field" RequestedPage="RequestedPage" Source="@Source"
+                         OnRecordChanged="() => ReadRecordAsync(false)"/>
+    }
+</main>
+
+@code {
+    [Parameter] public Guid WorkspaceId { get; set; }
+    [Parameter] public Guid RecordId { get; set; }
+    [SupplyParameterFromQuery] public string? OwnerType { get; set; }
+    [SupplyParameterFromQuery] public string? Field { get; set; }
+
+    [SupplyParameterFromQuery(Name = "page")]
+    public int? RequestedPage { get; set; }
+
+    [SupplyParameterFromQuery] public string? Source { get; set; }
+    [SupplyParameterFromQuery] public string? Action { get; set; }
+    private bool Saved => Navigation.HistoryEntryState == "saved/" + RecordId.ToString("D");
+    private bool HasSource => Source?.StartsWith('?') == true;
+    private string ReturnUrl => $"workspaces/{WorkspaceId:D}" + (HasSource ? Source : "");
+    private string SourceParam => "source=" + Uri.EscapeDataString(Source ?? "");
+
+    private string DetailsUrl => Navigation.GetUriWithQueryParameter("action", (string?)null);
+    private string HistoryUrl => $"workspaces/{WorkspaceId:D}/records/{RecordId:D}/history?origin={Uri.EscapeDataString(new Uri(DetailsUrl).Query)}";
+    private string Heading => _record is null ? UiText.Get("Document") : RecordHeader.Label(_record);
+    private string? _workflow;
+
+    private async Task CloseWorkflowAsync()
+    {
+        _workflow = null;
+        await ReadRecordAsync(true);
+    }
+
+    private static IEnumerable<(string FieldId, string Label, bool Reference, string? SubjectLabel)> DetailFields(DocumentView record)
+    {
+        return record.Archived
+            ? record.Fields.EnumerateObject().Select(f => (f.Name, record.FieldLabels?.GetValueOrDefault(f.Name) ?? f.Name,
+                record.ArchivedReferenceFields?.Contains(f.Name) == true, (string?)null))
+            : (record.FieldSchema ?? []).Select(f => (f.FieldId, f.Label, f.TargetType is not null, f.SubjectLabel));
+    }
+
+    private DocumentView? _record;
+    private bool FromSearch => HasSource && HttpUtility.ParseQueryString(Source!).Get("section") == "search";
+    private bool FromArchive => HasSource && HttpUtility.ParseQueryString(Source!).Get("scope") == "archive";
+
+    private string ConfirmationLabel => _record?.Number is { } number ? number == Heading ? number : number + " · " + Heading
+        : _record?.DisplayField is not null ? Heading : $"{Heading} · {RecordId:D}";
+
+    private string? _error, _notice;
+
+    private async Task RefreshAfterCommandAsync(string notice)
+    {
+        _notice = notice;
+        await ReadRecordAsync(true);
+    }
+
+    private CancellationTokenSource? _load;
+
+    protected override Task OnParametersSetAsync()
+    {
+        _notice = _workflow = null;
+        return ReadRecordAsync(true);
+    }
+
+    private async Task ReadRecordAsync(bool clear)
+    {
+        _load?.Cancel();
+        _load?.Dispose();
+        _load = new CancellationTokenSource();
+        var ct = _load.Token;
+        _error = null;
+        if (clear) _record = null;
+        try
+        {
+            var record = await Documents.OpenAsync(WorkspaceId, RecordId, ct);
+            ct.ThrowIfCancellationRequested();
+            _record = record;
+            if (record.Capabilities?.Pending == true && _workflow is null) _ = RefreshWhenPendingAsync(ct);
+        }
+        catch (HttpRequestException ex) when (ex.StatusCode is HttpStatusCode.Forbidden or HttpStatusCode.NotFound && Saved)
+        {
+            if (!ct.IsCancellationRequested) Navigation.NavigateTo(ReturnUrl, new NavigationOptions { ReplaceHistoryEntry = true, HistoryEntryState = "document-saved" });
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+        }
+        catch (Exception ex) when (ex is HttpRequestException or JsonException or OperationCanceledException)
+        {
+            if (!ct.IsCancellationRequested)
+            {
+                _record = null;
+                _error = "This record is unavailable.";
+            }
+        }
+    }
+
+    private async Task RefreshWhenPendingAsync(CancellationToken ct)
+    {
+        try
+        {
+            await Task.Delay(TimeSpan.FromSeconds(4), ct);
+            if (ct.IsCancellationRequested || _workflow is not null) return;
+            await ReadRecordAsync(false);
+            if (_load?.IsCancellationRequested == false) await InvokeAsync(StateHasChanged);
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested) { }
+    }
+
+    public void Dispose()
+    {
+        _load?.Cancel();
+        _load?.Dispose();
+    }
+
+}

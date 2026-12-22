@@ -1,0 +1,48 @@
+@using Microsoft.JSInterop
+@inject InitialProposalClient Proposals
+@inject IJSRuntime Js
+@implements IDisposable
+
+<button type="button" class="studio-secondary" disabled="@_downloading" @onclick="DownloadOpenApiAsync">
+    <LucideIcon Name="download" Size="16"/> @UiText.Get("Download OpenAPI JSON")
+</button>
+@if (_downloadError)
+{
+    <p role="alert">@UiText.Get("Couldn’t download the active workspace contract. Check your access and try again.")</p>
+}
+
+@code {
+    [Parameter, EditorRequired] public Guid WorkspaceId { get; set; }
+    private readonly CancellationTokenSource _lifetime = new();
+    private bool _downloading, _downloadError;
+
+    private async Task DownloadOpenApiAsync()
+    {
+        if (_downloading) return;
+        var ct = _lifetime.Token;
+        var workspace = WorkspaceId;
+        _downloading = true;
+        _downloadError = false;
+        try
+        {
+            var json = await Proposals.OpenApiAsync(workspace, ct);
+            ct.ThrowIfCancellationRequested();
+            await Js.InvokeVoidAsync("openKernStudio.downloadJson", ct, $"openkern-{workspace:D}-openapi.json", json);
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested) { }
+        catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException or JSException)
+        {
+            if (!ct.IsCancellationRequested) _downloadError = true;
+        }
+        finally
+        {
+            _downloading = false;
+        }
+    }
+
+    public void Dispose()
+    {
+        _lifetime.Cancel();
+        _lifetime.Dispose();
+    }
+}

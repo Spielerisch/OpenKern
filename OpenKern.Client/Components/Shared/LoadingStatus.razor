@@ -1,0 +1,6 @@
+<span class="loading-status @Class" role="status">@UiText.Get(Message)</span>
+
+@code {
+    [Parameter] public string Message { get; set; } = "Loading…";
+    [Parameter] public string? Class { get; set; }
+}

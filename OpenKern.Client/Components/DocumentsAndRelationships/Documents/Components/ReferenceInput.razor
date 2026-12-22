@@ -1,0 +1,217 @@
+@inject DocumentWorkspaceClient Documents
+@using System.Net
+@using System.Text.Json
+@using OpenKern.Client.Components.DocumentsAndRelationships.Documents.DataAccess
+@using OpenKern.Components.AccessAndAdministrativeHistory.Authorization.Contracts
+@using OpenKern.Components.DocumentsAndRelationships.Documents.Contracts
+@implements IDisposable
+
+<div class="reference-input">
+    <BbPopover Open="_open" OpenChanged="OpenAsync" RestoreFocusOnClose="true">
+        <BbPopoverTrigger AsChild="false" id="@Id" class="reference-trigger" disabled="@Disabled"
+                          aria-label="@Field.Label" role="combobox" aria-required="@Required.ToString().ToLowerInvariant()">
+            <span>@(SelectedLabel ?? UiText.Get("Choose a record"))</span>
+            <LucideIcon Name="chevron-down" Size="16"/>
+        </BbPopoverTrigger>
+        <BbPopoverContent Class="reference-options" MatchTriggerWidth="true" Align="PopoverAlign.Start"
+                          aria-label="@Field.Label" AutoFocusId="@SearchId">
+            <BbCommand SearchQuery="@_search" SearchQueryChanged="SearchAsync" Disabled="@Disabled"
+                       FilterFunction="static (_, _) => true">
+                <BbCommandInput @ref="_input" Id="@SearchId" Placeholder='@UiText.Get("Search by name or number")' DisableDebounce="true"/>
+                <BbCommandList IsLoading="@_loading">
+                    @foreach (var item in _page.Items)
+                    {
+                        var current = item.DocumentId == Exclude;
+                        var selected = _selected.Contains(item.DocumentId);
+                        <BbCommandItem @key="item.DocumentId" Value="@item.DocumentId.ToString()"
+                                       Disabled="@(current || Field.Multiple && selected)" OnSelect="() => ChooseAsync(item)">
+                            <span>@OptionLabel(item)@(current ? " · " + UiText.Get("Current") : "")</span>
+                            @if (selected) { <LucideIcon Name="check" Size="16"/> }
+                        </BbCommandItem>
+                    }
+                    @if (_error)
+                    {
+                        <p role="alert">@UiText.Get("Couldn’t load reference choices.")
+                            <button type="button" class="record-link" @onclick="() => LoadAsync()">@UiText.Get("Try again")</button>
+                        </p>
+                    }
+                    else if (!_loading && _page.Items.Count == 0)
+                    {
+                        <BbCommandEmpty>@UiText.Get(_search.Length == 0 ? "No available records." : "No matching records.")</BbCommandEmpty>
+                    }
+                </BbCommandList>
+            </BbCommand>
+            @if (_page.Total > PageSize)
+            {
+                <nav class="reference-pages" aria-label='@UiText.Get("Result pages")'>
+                    <button type="button" class="toolbar-button" disabled="@(Disabled || _offset == 0)"
+                            aria-label='@UiText.Get("Previous")' @onclick="() => PageAsync(_offset - PageSize)">
+                        <LucideIcon Name="chevron-left" Size="16"/>
+                    </button>
+                    <span role="status">@(_offset + 1)–@(_offset + _page.Items.Count) @UiText.Get("of") @_page.Total</span>
+                    <button type="button" class="toolbar-button" disabled="@(Disabled || _offset + _page.Items.Count >= _page.Total)"
+                            aria-label='@UiText.Get("Next")' @onclick="() => PageAsync(_offset + PageSize)">
+                        <LucideIcon Name="chevron-right" Size="16"/>
+                    </button>
+                </nav>
+            }
+        </BbPopoverContent>
+    </BbPopover>
+    @if (!Field.Multiple && !Required && _selected.Length != 0)
+    {
+        <button type="button" class="toolbar-button" disabled="@Disabled" aria-label='@UiText.Get("Clear value")'
+                @onclick='() => ValueChanged.InvokeAsync("")'><LucideIcon Name="x" Size="16"/></button>
+    }
+</div>
+@if (Field.Multiple && _selected.Length > 0)
+{
+    <div class="reference-selection">
+        @foreach (var id in _selected)
+        {
+            <button type="button" @key="id" class="filter-chip" disabled="@Disabled"
+                    aria-label='@UiText.Format("Remove link to {0}", Label(id))' @onclick="() => RemoveAsync(id)">
+                @Label(id) <LucideIcon Name="x" Size="14"/>
+            </button>
+        }
+    </div>
+}
+
+@code {
+    [Parameter] public Guid WorkspaceId { get; set; }
+    [Parameter][EditorRequired] public ReadableField Field { get; set; } = null!;
+    [Parameter] public bool Required { get; set; }
+    [Parameter] public bool Disabled { get; set; }
+    [Parameter] public Guid? Exclude { get; set; }
+    [Parameter] public string Id { get; set; } = $"reference-{Guid.NewGuid():N}";
+    [Parameter] public string Value { get; set; } = "";
+    [Parameter] public IReadOnlyDictionary<Guid, string>? ExistingLabels { get; set; }
+    [Parameter] public EventCallback<string> ValueChanged { get; set; }
+
+    private const int PageSize = DocumentWorkspaceClient.ReferencePageSize;
+    private readonly Dictionary<Guid, string> _labels = [];
+    private DocumentCollection _page = new([], 0);
+    private BbCommandInput _input = null!;
+    private Guid[] _selected = [];
+    private CancellationTokenSource? _pending;
+    private string _search = "";
+    private string? _previousValue;
+    private int _offset;
+    private bool _open, _loading, _error;
+    private string SearchId => Id + "-search";
+    private string? SelectedLabel => !Field.Multiple && _selected.Length > 0 ? Label(_selected[0]) : null;
+    private string Label(Guid id) => _labels.GetValueOrDefault(id, UiText.Get("Linked record"));
+
+    internal static Dictionary<Guid, string> LabelsFor(DocumentView record)
+    {
+        var labels = new Dictionary<Guid, string>(record.ReferenceLabels ?? new Dictionary<Guid, string>());
+        foreach (var id in record.RestrictedReferences?.Values.SelectMany(ids => ids) ?? [])
+            labels[id] = UiText.Get("Restricted");
+        foreach (var id in record.DeletedReferenceIds?.Values.SelectMany(ids => ids) ?? [])
+            labels[id] = UiText.Get("Deleted");
+        return labels;
+    }
+
+    private static string OptionLabel(DocumentSummary item)
+    {
+        return item.Number is not null && item.Number != item.Label ? item.Number + " · " + item.Label : item.Label;
+    }
+
+    protected override Task OnParametersSetAsync()
+    {
+        if (Value == _previousValue) return Task.CompletedTask;
+        var initial = _previousValue is null;
+        _previousValue = Value;
+        _selected = Value.Split(',', StringSplitOptions.RemoveEmptyEntries).Select(Guid.Parse).ToArray();
+        foreach (var id in _selected)
+            if (ExistingLabels?.TryGetValue(id, out var label) == true) _labels.TryAdd(id, label);
+        // A saved backfill can supply target IDs without their display labels.
+        return initial && _selected.Length != 0 && ExistingLabels is null ? LoadAsync() : Task.CompletedTask;
+    }
+
+    private Task OpenAsync(bool open)
+    {
+        _open = open;
+        if (open) return SearchAsync("");
+        _pending?.Cancel();
+        return Task.CompletedTask;
+    }
+
+    private Task SearchAsync(string query)
+    {
+        if (!_open) return Task.CompletedTask;
+        _search = query;
+        _offset = 0;
+        return LoadAsync(debounce: query.Length > 0);
+    }
+
+    private async Task PageAsync(int offset)
+    {
+        if (!_open || Disabled || _loading || offset < 0 || offset >= _page.Total) return;
+        _offset = offset;
+        await LoadAsync();
+        if (_open && !_loading) await _input.FocusAsync();
+    }
+
+    private async Task LoadAsync(bool debounce = false)
+    {
+        _pending?.Cancel();
+        using var request = _pending = new CancellationTokenSource();
+        _loading = true;
+        _error = false;
+        _page = new([], 0);
+        try
+        {
+            if (debounce) await Task.Delay(200, request.Token);
+            var page = await Documents.ListAsync(WorkspaceId, Field.TargetType!, _offset, Field.EligibleStates,
+                request.Token, _search);
+            if (request.IsCancellationRequested) return;
+            if (_offset > 0 && page.Items.Count == 0 && page.Total > 0)
+            {
+                // Records may have been removed since the user opened the previous page.
+                _offset = (int)((page.Total - 1) / PageSize * PageSize);
+                page = await Documents.ListAsync(WorkspaceId, Field.TargetType!, _offset, Field.EligibleStates,
+                    request.Token, _search);
+                if (request.IsCancellationRequested) return;
+            }
+            _page = page;
+            foreach (var item in page.Items)
+                if (_selected.Contains(item.DocumentId)) _labels[item.DocumentId] = OptionLabel(item);
+        }
+        catch (HttpRequestException ex) when (ex.StatusCode is HttpStatusCode.Forbidden or HttpStatusCode.NotFound)
+        {
+            if (request.IsCancellationRequested) return;
+            _labels.Clear();
+        }
+        catch (Exception ex) when (ex is HttpRequestException or JsonException or OperationCanceledException)
+        {
+            if (!request.IsCancellationRequested) _error = true;
+        }
+        finally
+        {
+            if (_pending == request)
+            {
+                _pending = null;
+                _loading = false;
+            }
+        }
+    }
+
+    private Task ChooseAsync(DocumentSummary choice)
+    {
+        var id = choice.DocumentId;
+        if (Disabled || !_open || id == Exclude || !_page.Items.Contains(choice)) return Task.CompletedTask;
+        _open = false;
+        _pending?.Cancel();
+        if (_selected.Contains(id)) return Task.CompletedTask;
+        _labels[id] = OptionLabel(choice);
+        return ValueChanged.InvokeAsync(Field.Multiple ? string.Join(',', _selected.Append(id)) : id.ToString());
+    }
+
+    private Task RemoveAsync(Guid id) => ValueChanged.InvokeAsync(string.Join(',', _selected.Where(item => item != id)));
+
+    public void Dispose()
+    {
+        _open = false;
+        _pending?.Cancel();
+    }
+}

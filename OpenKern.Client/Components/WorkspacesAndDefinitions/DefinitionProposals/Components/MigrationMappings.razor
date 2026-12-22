@@ -1,0 +1,145 @@
+@using System.Net
+@inject InitialProposalClient Api
+@if (Previous.Count > 0 || Preview.Mappings.Count > 0 || (CanEdit && Types.Any()))
+{
+    <details class="setup-panel disclosure"
+             open="@(!Preview.Ready || Previous.Count > 0 || Preview.Mappings.Count > 0)">
+        <summary>@UiText.Get("State mappings")</summary>
+        @if (Previous.Count > 0)
+        {
+            <p>Review and confirm these mappings for the corrected proposal.</p>
+        }
+        <ul class="setup-items">@foreach (var m in _mappings)
+            {
+                <li>@m.TypeId · @m.From → @m.To
+                    @if (CanEdit)
+                    {
+                        <button class="setup-text" @onclick="() => Remove(m)">@UiText.Get("Remove")</button>
+                    }
+                </li>
+            }
+        </ul>
+        @if (CanEdit && Types.Any())
+        {
+            <div class="setup-form"><label>@UiText.Get("Document type")<select @bind="_type"
+                                                                               @bind:after="ReadStates">@foreach (var (id, t) in Types)
+                        {
+                            <option value="@id">@(t!["label"])</option>
+                        }</select></label>
+                <label>@UiText.Get("Active state")<select @bind="_from">@foreach (var (id, label) in OldStates)
+                        {
+                            <option value="@id">@label</option>
+                        }</select></label>
+                <label>@UiText.Get("Proposed state")<select @bind="_to">@foreach (var (id, label) in NewStates)
+                        {
+                            <option value="@id">@label</option>
+                        }</select></label>
+                <button type="button" class="setup-text" disabled="@(_from == _to || _from == "" || _to == "")"
+                        @onclick="Add">@UiText.Get("Set mapping")</button>
+            </div>
+        }
+        @if (CanEdit && (Types.Any() || Previous.Count > 0))
+        {
+            <BbButton Disabled="@(!_dirty || _busy || _stale)" OnClick="Save">@UiText.Get("Confirm mappings")</BbButton>
+        }
+        @if (_stale)
+        {
+            <button class="setup-text" @onclick="Changed">Reload current revision</button>
+        }
+        @if (_error is not null)
+        {
+            <p role="alert">@UiText.Get(_error)</p>
+        }
+    </details>
+}
+
+@code {
+    [Parameter][EditorRequired] public JsonObject Active { get; set; } = null!;
+    [Parameter][EditorRequired] public JsonObject Draft { get; set; } = null!;
+    [Parameter][EditorRequired] public ProposalPreview Preview { get; set; } = null!;
+    [Parameter] public IReadOnlyList<StateMapping> Previous { get; set; } = [];
+    [Parameter] public Guid WorkspaceId { get; set; }
+    [Parameter] public bool CanEdit { get; set; }
+    [Parameter] public EventCallback Changed { get; set; }
+    [Parameter] public EventCallback<bool> Editing { get; set; }
+    [Parameter] public CancellationToken Lifetime { get; set; }
+    private List<StateMapping> _mappings = [];
+    private string _type = "", _from = "", _to = "";
+    private bool _dirty, _busy, _stale;
+    private static string Trace(Exception ex)
+    {
+        return ex.Data["traceId"] is string trace ? $" (Trace {trace})" : "";
+    }
+
+    private string? _error;
+    private IEnumerable<KeyValuePair<string, JsonNode?>> Types => SetupJson.Map(Active, "documentTypes").Where(p => p.Value?["workflow"] != null && Draft["documentTypes"]?[p.Key]?["workflow"] != null);
+    private JsonObject OldStates => SetupJson.Map(Active["documentTypes"]?[_type]?["workflow"], "states");
+    private JsonObject NewStates => SetupJson.Map(Draft["documentTypes"]?[_type]?["workflow"], "states");
+
+    protected override void OnInitialized()
+    {
+        _dirty = Previous.Count > 0;
+        _mappings = (_dirty ? Previous : Preview.Mappings).ToList();
+        _type = Types.FirstOrDefault().Key ?? "";
+        ReadStates();
+    }
+
+    private void ReadStates()
+    {
+        _from = OldStates.FirstOrDefault(p => !NewStates.ContainsKey(p.Key)).Key ?? OldStates.FirstOrDefault().Key ?? "";
+        _to = NewStates.FirstOrDefault(p => !OldStates.ContainsKey(p.Key)).Key ?? NewStates.FirstOrDefault().Key ?? "";
+    }
+
+    private async Task Add()
+    {
+        _mappings.RemoveAll(m => m.TypeId == _type && m.From == _from);
+        _mappings.Add(new StateMapping(_type, _from, _to));
+        _dirty = true;
+        await Editing.InvokeAsync(true);
+    }
+
+    private async Task Remove(StateMapping m)
+    {
+        _mappings.Remove(m);
+        _dirty = true;
+        await Editing.InvokeAsync(true);
+    }
+
+    private async Task Save()
+    {
+        if (_busy || _stale)
+            return;
+        _busy = true;
+        _error = null;
+        try
+        {
+            await Api.MappingsAsync(WorkspaceId, Preview, _mappings.ToArray(), Lifetime);
+            await Editing.InvokeAsync(false);
+            await Changed.InvokeAsync();
+        }
+        catch (HttpRequestException ex)
+        {
+            var message = ex.StatusCode switch
+            {
+                HttpStatusCode.PreconditionFailed => "The saved proposal changed. Reload the current revision before confirming mappings.",
+                HttpStatusCode.Forbidden => "You do not have permission to change these mappings.",
+                HttpStatusCode.Conflict => "Proposal is blocked",
+                _ => "Couldn’t save mappings. Reopen the proposal to check its current version."
+            };
+            _error = message + Trace(ex);
+            _stale = ex.StatusCode == HttpStatusCode.PreconditionFailed;
+        }
+        catch (DraftValidationException ex)
+        {
+            _error = string.Join(" ", ex.Issues.Select(i => $"{i.Path} · {i.Message}")) + Trace(ex);
+        }
+        catch (OperationCanceledException) when (Lifetime.IsCancellationRequested)
+        {
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+}

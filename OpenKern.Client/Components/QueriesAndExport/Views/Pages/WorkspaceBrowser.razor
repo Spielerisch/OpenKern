@@ -1,0 +1,234 @@
+@using OpenKern.Client.Components.DocumentsAndRelationships.Documents.Components
+@using OpenKern.Client.Components.QueriesAndExport.Exports.Components
+@implements IDisposable
+
+<PageTitle>@Title · OpenKern</PageTitle>
+<SectionContent SectionName="page-context">
+    <nav class="crumb-bar" aria-label='@UiText.Get("Breadcrumb")'><a href="./">@UiText.Get("Workspaces")</a>
+        @if (Shell.Workspace is { } ws)
+        {
+            <span aria-hidden="true">/</span>
+            <a href="@WorkspaceUrl(ws.WorkspaceId)">@ws.Label</a>
+        }
+        @if (!ArchiveScope && DocumentType is not null)
+        {
+            <span aria-hidden="true">/</span>
+            <span>@UiText.Get("Documents")</span>
+        }
+    </nav>
+</SectionContent>
+<main class="board-main">
+    <div class="view-heading collection-heading">
+        <h1 tabindex="-1" @ref="_heading">@Title</h1>
+        @if (!ArchiveScope && !_loading && _error is null && DocumentType is { CanCreate: true } creatable)
+        {
+            <a class="setup-link new-document-link"
+               href="@NewUrl(creatable.TypeId)">＋ @UiText.Format("New {0}", creatable.Label)</a>
+        }
+        @if (WorkspaceId is null && Shell.Catalog?.CanCreateWorkspace == true)
+        {
+            <NavLink class="setup-link" href="workspaces/new">@UiText.Get("New workspace")</NavLink>
+        }
+    </div>
+    @if (Shell.Workspace is not null && _boardNotice is null && Navigation.HistoryEntryState is "document-saved" or "private-view-saved" or "private-view-deleted")
+    {
+        <StatusNotice Confirmed="true">@UiText.Get(Navigation.HistoryEntryState switch
+        {
+            "private-view-saved" => "Private view saved.",
+            "private-view-deleted" => "Private view deleted.",
+            _ => "Document saved."
+        })</StatusNotice>
+    }
+    @if (Shell.Workspace is not null && Navigation.HistoryEntryState is { } receipt && receipt.StartsWith("activated/", StringComparison.Ordinal) && int.TryParse(receipt[10..], out var activated))
+    {
+        <StatusNotice Confirmed="true">@UiText.Format("Activated version {0}.", activated)</StatusNotice>
+    }
+    @if (_error is not null)
+    {
+        <div class="result-notice" role="alert"><p>@UiText.Get(_error)</p>
+            <BbButton Variant="ButtonVariant.Outline" OnClick="RetryAsync">@UiText.Get("Try again")</BbButton>
+            @if (ActivePrivate?.Query is not null && Shell.Actor is not null)
+            {
+                <BbButton Variant="ButtonVariant.Destructive" OnClick="RemoveUnavailablePrivateAsync">@UiText.Get("Delete private view")</BbButton>
+            }
+            @if (WorkspaceId.HasValue)
+            {
+                <a href="./">@UiText.Get("All workspaces")</a>
+            }
+        </div>
+    }
+    else if (_loading)
+    {
+        <LoadingStatus Class="result-notice"/>
+    }
+    else if (!WorkspaceId.HasValue)
+    {
+        @if (Shell.Catalog?.Workspaces.Count > 0)
+        {
+            <p class="view-summary">@UiText.Get("Choose a workspace to browse its documents.")</p>
+        }
+
+        <div class="directory-list">
+            @foreach (var entry in Shell.Catalog?.Workspaces ?? [])
+            {
+                <a class="directory-row" href="@WorkspaceUrl(entry.WorkspaceId)">
+                    <span class="space-mark" style="@Tone(entry.Appearance)" aria-hidden="true"><AppearanceGlyph
+                            Appearance="@(entry.Appearance)" Fallback="@(BoardDisplay.Initials(entry.Label))"/></span>
+                    <strong>@entry.Label</strong><span class="row-arrow" aria-hidden="true">→</span>
+                </a>
+            }
+            @if (Shell.Catalog?.Workspaces.Count == 0)
+            {
+                <p class="directory-empty">@UiText.Get("You don’t have access to any workspaces yet.")</p>
+            }
+        </div>
+    }
+    else if (_archive is { } archive)
+    {
+        <div class="collection-filter">
+            <CollectionSearch Text="@SearchText" OnSearch="Search"/>
+            <label for="archive-type">@UiText.Get("Document type")</label>
+            <select id="archive-type" value="@(TypeId ?? "")" @onchange="SelectArchiveType">
+                <option value="">@UiText.Get("All document types")</option>
+                @foreach (var entry in Shell.Types.Where(t => t.CanBrowse))
+                {
+                    <option value="@entry.TypeId">@entry.Label</option>
+                }
+            </select>
+        </div>
+        <div class="result-table">
+            <table aria-label='@UiText.Get("Archive section")'>
+                <thead><tr><th scope="col">@UiText.Get("Document")</th><th scope="col">@UiText.Get("Document type")</th><th scope="col">@UiText.Get("State")</th></tr></thead>
+                <tbody>
+                @foreach (var row in archive.Items)
+                {
+                    <tr><td><a class="record-identity" href="@($"workspaces/{WorkspaceId:D}/records/{row.DocumentId:D}?source={SourceQuery}")">
+                        @if (row.Number is not null && row.Number != row.Label) { <span class="record-number">@row.Number</span> }
+                        <span>@row.Label</span></a></td><td>@row.TypeLabel</td><td>@row.StateLabel</td></tr>
+                }
+                </tbody>
+            </table>
+            @if (archive.Total == 0) { <p class="directory-empty">@UiText.Get(string.IsNullOrEmpty(SearchText) ? "No archived documents." : "No matching records.")</p> }
+        </div>
+        <footer class="board-footer">
+            <span>@(archive.Total == 1 ? UiText.Get("1 archived document") : UiText.Format("{0} archived documents", archive.Total))</span>
+            <nav aria-label='@UiText.Get("Result pages")'>
+                @if (Page > 1)
+                {
+                    <a href="@ArchiveUrl(TypeId, Page - 1)">@UiText.Get("Previous")</a>
+                }
+                @if ((long)Offset + archive.Items.Count < archive.Total)
+                {
+                    <a href="@ArchiveUrl(TypeId, Page + 1)">@UiText.Get("Next")</a>
+                }
+            </nav>
+        </footer>
+    }
+    else if (!HasView && TypeId is null)
+    {
+        <div class="directory-list">
+            @foreach (var entry in Shell.Types)
+            {
+                <a class="directory-row" href="@(entry.CanBrowse ? CollectionUrl(entry.TypeId) : NewUrl(entry.TypeId))">
+                    <strong>@(entry.CanBrowse ? entry.Label : UiText.Format("New {0}", entry.Label))</strong>
+                    <span class="row-arrow" aria-hidden="true">→</span>
+                </a>
+            }
+            @if (Shell.Types.Any(t => t.CanBrowse))
+            {
+                <a class="directory-row" href="@ArchiveUrl()"><strong>@UiText.Get("Archive section")</strong><span class="row-arrow" aria-hidden="true">→</span></a>
+            }
+            @if (Shell.CanManageViews)
+            {
+                <a class="directory-row" href="@($"workspaces/{WorkspaceId:D}/views/manage")">@UiText.Get("Team views")</a>
+            }
+            @if (Shell.Types.Length == 0 && !Shell.CanManageViews)
+            {
+                <p class="directory-empty">@UiText.Get("There are no documents available to you here.")</p>
+            }
+        </div>
+    }
+    else if (_result is { Presentation: { } presentation } page && DocumentType is { } type)
+    {
+        <TypeViewNavigation Options="@ViewOptions(type)" SelectedUrl="@SelectedViewUrl"/>
+        <div class="collection-actions">
+            <CollectionSearch Text="@SearchText" OnSearch="Search"/>
+            @if (presentation.CanExport && SourceViewId is { } viewId && WorkspaceId is { } exportWorkspace)
+            {
+                <CsvDownload @key="(exportWorkspace, viewId, SearchText, ActivePrivate?.SortDirection)"
+                             WorkspaceId="exportWorkspace" ViewId="@viewId" Text="@SearchText"
+                             SortDirection="@ActivePrivate?.SortDirection"/>
+            }
+        </div>
+        @if (_editingQuery && WorkspaceId is { } queryWorkspace)
+        {
+            <DocumentQueryEditor @key="(queryWorkspace, SelectedViewUrl)" WorkspaceId="queryWorkspace" Type="type"
+                                 Section="@_querySection" CurrentLayout="@EffectiveLayout" Current="presentation" Query="TableQuery" AllDocuments="@(TypeId is not null && Temporary is null)"
+                                 Actor="Shell.Actor" Existing="ActivePrivate" CanShare="Shell.CanManageViews"
+                                 StorageAvailable="@(!Shell.StorageUnavailable)" OnApplied="ApplyQueryAsync" OnSaved="PrivateSavedAsync"
+                                 OnDeleted="QueryDeleted" OnDismiss="() => _editingQuery = false"/>
+        }
+        @if (_boardNotice is not null)
+        {
+            <StatusNotice Confirmed="true">@UiText.Get(_boardNotice)</StatusNotice>
+        }
+
+        <SavedViewBoard RecordLink="@(TypeId is not null ? RecordUrl : null)" Receipts="_receipts" Result="page" Presentation="presentation"
+                        IsTable='@(EffectiveLayout == "table")' OnLayoutSelected="RememberLayoutAsync"
+                        BoardUrl='@CurrentUrl("board", Page)' TableUrl='@CurrentUrl("table", Page)'
+                        OnCustomize="EditQuery" OnDropMove="url => Navigation.NavigateTo(url)">
+            <ViewControls>
+                <ActionMenu Label='@UiText.Get("View options")'>
+                    <button @onclick='() => EditQuery("Table columns")'>@UiText.Get("Table columns")</button>
+                    <button @onclick='() => EditQuery("Customize view")'>@UiText.Get("Customize view")</button>
+                    @if (CanSavePrivate)
+                    {
+                        <button @onclick="OpenPrivateEditor">@UiText.Get(ActivePrivate is null ? "Save private view" : "Edit private view")</button>
+                    }
+                    @if (Shell.CanManageViews)
+                    {
+                        <button @onclick='() => EditQuery("Share with team")'>@UiText.Get("Share with team")</button>
+                    }
+                </ActionMenu>
+                @if (Temporary is not null && CanSavePrivate)
+                {
+                    <button class="toolbar-button" @onclick="OpenPrivateEditor">@UiText.Get("Save private view")</button>
+                }
+            </ViewControls>
+        </SavedViewBoard>
+        @if (IssueId is { } id && WorkspaceId is { } workspace)
+        {
+            <IssueDetailDialog @key="(workspace, id, AttemptId, Move)" AttemptId="AttemptId"
+                               WorkspaceId="workspace" DocumentId="id"
+                               Presentation="presentation" Appearance="page.Appearance" Move="@Move"
+                               OnBoardMove="BoardMoveSubmitted" OnDismiss="DismissIssue"/>
+        }
+
+        @if (_editingPrivate && Shell.Actor is { } actor && WorkspaceId is { } owner && View is { } source)
+        {
+            <PrivateViewEditor Actor="actor" WorkspaceId="owner" Source="source" Existing="ActivePrivate"
+                               SortLabel="@presentation.SortLabel" HasBoard="@(presentation.Lanes.Count > 0)"
+                               Table='@(EffectiveLayout == "table")'
+                               OnSaved="PrivateSavedAsync" OnDeleted="PrivateDeleted"
+                               OnDismiss="() => _editingPrivate = false"/>
+        }
+
+        <footer class="board-footer">
+            <span>@(page.Items.Count == 0 ? $"0 {UiText.Get("of")} {page.Total}" : $"{Offset + 1}–{Offset + page.Items.Count} {UiText.Get("of")} {page.Total}")</span>
+            @if (Page > 1 || (long)Offset + page.Items.Count < page.Total)
+            {
+                <nav aria-label='@UiText.Get("Result pages")'>
+                    @if (Page > 1)
+                    {
+                        <a href="@CurrentUrl(EffectiveLayout, Page - 1)">@UiText.Get("Previous")</a>
+                    }
+                    @if ((long)Offset + PageSize < page.Total)
+                    {
+                        <a href="@CurrentUrl(EffectiveLayout, Page + 1)">@UiText.Get("Next")</a>
+                    }
+                </nav>
+            }
+            <span>@UiText.Get("Active records only")</span>
+        </footer>
+    }
+</main>

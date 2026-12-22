@@ -1,0 +1,157 @@
+<div class="studio-layout">
+    <section class="setup-panel"><h2>Elements</h2>
+        <div class="studio-list">@foreach (var (id, name) in Scopes)
+            {
+                <button aria-pressed="@(_scope == id ? "true" : "false")"
+                        @onclick="() => ChooseScope(id)">@UiText.Get(name)</button>
+            }
+        </div>
+    </section>
+    @if (_scope == "theme")
+    {
+        <DraftTheme Definition="Definition" Changed="Changed"/>
+    }
+    else
+    {
+    <section class="setup-panel"><h2>@TargetLabel</h2>
+        <div class="setup-form">
+            @if (_scope == "states")
+            {
+                <label>Document type<select @bind:get="_type" @bind:set="ChooseType">@foreach (var (id, t) in Types)
+                        {
+                            <option value="@id">@(t!["label"])</option>
+                        }</select></label>
+            }
+            @if (Custom)
+            {
+                <label>@(_scope == "people" ? "Subject ID" : "Record UUID")<input list="appearance-ids" @bind:get="_id"
+                                                                                  @bind:set="ChooseTarget"/></label>
+                <datalist id="appearance-ids">@foreach (var (id, _) in Choices)
+                    {
+                        <option value="@id"/>
+                    }
+                </datalist>
+            }
+            else if (_scope != "workspace")
+            {
+                <label>Target<select @bind:get="_id" @bind:set="ChooseTarget">@foreach (var (id, label) in Choices)
+                        {
+                            <option value="@id">@label</option>
+                        }</select></label>
+            }
+            @if (ValidTarget)
+            {
+                <fieldset disabled="@(!Edits.CanEdit)">
+                    <AppearancePicker @key="_look" Value="_look" Name="@TargetLabel" DefaultIcon="@DefaultIcon"
+                                      DefaultColor="@DefaultColor" Edited="Edited"/>
+                    <div class="appearance-samples">@foreach (var mode in new[] { "light", "dark" })
+                        {
+                            <div class="@mode" data-base-color="stone" data-primary-color="emerald"><span style="color:@EffectiveColor"><LucideIcon Name="@EffectiveIcon"
+                                                                                               Size="18"/></span> @TargetLabel <small>@mode</small>
+                            </div>
+                        }
+                    </div>
+                    <div class="inspector-actions">
+                        <button type="button" @onclick="Read">Revert edits</button>
+                        <button class="studio-primary" disabled="@(!_look.Valid)" @onclick="Save">Save changes</button>
+                    </div>
+                </fieldset>
+            }
+            else
+            {
+                <p>@(_scope == "records" ? "Enter a canonical lowercase record UUID." : "Choose a target.")</p>
+            }
+        </div>
+    </section>
+    }
+</div>
+
+@code {
+    [Parameter][EditorRequired] public JsonObject Definition { get; set; } = null!;
+    [Parameter] public EventCallback Changed { get; set; }
+    [CascadingParameter] private StudioEditSession Edits { get; set; } = new();
+    private static readonly (string, string)[] Scopes = [("theme", "Workspace theme"), ("workspace", "Workspace"), ("documentTypes", "Document types"), ("states", "Workflow states"), ("people", "People"), ("records", "Record markers"), ("navigation", "Navigation"), ("layouts", "Layouts"), ("badges", "Status badges")];
+    private string _scope = "theme", _type = "", _id = "";
+    private StudioAppearance _look = new();
+    private JsonObject Types => SetupJson.Map(Definition, "documentTypes");
+    private bool Custom => _scope is "people" or "records";
+
+    private IEnumerable<(string Id, string Label)> Choices => _scope switch
+    {
+        "documentTypes" => Types.Select(p => (p.Key, SetupJson.Text(p.Value, "label"))),
+        "states" => SetupJson.Map(Types[_type]?["workflow"], "states").Select(p => (p.Key, p.Value!.ToString())),
+        "navigation" => SetupJson.Map(Definition, "views").Select(p => (p.Key, SetupJson.Text(p.Value, "label"))),
+        "layouts" => [("board", "Board"), ("table", "Table")],
+        "badges" => [("pending", "Check pending"), ("ready", "Ready"), ("flagged", "Flagged")],
+        _ => SetupJson.Map(Definition["appearance"], _scope).Select(p => (p.Key, p.Key))
+    };
+
+    private string TargetLabel => _scope == "workspace" ? SetupJson.Text(Definition, "label") : Choices.FirstOrDefault(c => c.Id == _id).Label ?? _id;
+    private int Palette => Math.Max(0, Array.IndexOf(SetupJson.StateOrder(Types[_type]?["workflow"]), _id)) % 4;
+    private string DefaultIcon => _scope switch { "workspace" => "layers", "documentTypes" => "box", "states" => WorkflowMap.Icons[Palette], "people" => "user", "navigation" => "panels-top-left", "layouts" => _id == "table" ? "table" : "columns-3", "badges" => _id == "flagged" ? "flag" : _id == "pending" ? "clock" : "check", _ => "file" };
+    private string DefaultColor => _scope == "states" ? WorkflowMap.Colors[Palette] : _scope == "workspace" ? "var(--sidebar-primary)" : "var(--primary)";
+    private string EffectiveIcon => _look.Icon.Length > 0 ? _look.Icon : DefaultIcon;
+    private string EffectiveColor => _look.Valid && _look.Color.Length > 0 ? _look.Color : DefaultColor;
+    private string[] Path => _scope switch { "workspace" => [_scope], "states" => [_scope, _type, _id], _ => [_scope, _id] };
+    private bool ValidTarget => _scope == "workspace" || (_id.Length > 0 && (_scope != "records" || (Guid.TryParseExact(_id, "D", out var guid) && guid.ToString("D") == _id)));
+
+    protected override void OnInitialized()
+    {
+        _type = Types.FirstOrDefault().Key ?? "";
+    }
+
+    private void Edited()
+    {
+        Edits.Mark();
+        StateHasChanged();
+    }
+
+    private async Task ChooseScope(string scope)
+    {
+        if (await Edits.LeaveAsync())
+        {
+            _scope = scope;
+            SelectScope();
+        }
+    }
+
+    private async Task ChooseType(string? type)
+    {
+        if (await Edits.LeaveAsync())
+        {
+            _type = type ?? "";
+            SelectScope();
+        }
+    }
+
+    private async Task ChooseTarget(string? target)
+    {
+        if (await Edits.LeaveAsync())
+        {
+            _id = target ?? "";
+            Read();
+        }
+    }
+
+    private void SelectScope()
+    {
+        if (_scope == "theme") return;
+        _id = Choices.FirstOrDefault().Id ?? "";
+        Read();
+    }
+
+    private void Read()
+    {
+        Edits.Clear();
+        _look = StudioAppearance.Read(Definition, Path);
+    }
+
+    private async Task Save()
+    {
+        if (!ValidTarget || !_look.Valid) return;
+        _look.Write(Definition, Path);
+        Read();
+        await Changed.InvokeAsync();
+    }
+
+}

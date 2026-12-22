@@ -1,0 +1,219 @@
+@using System.Net
+@using System.Text.Json
+@using OpenKern.Client.Components.DocumentsAndRelationships.Documents.Components
+@using OpenKern.Client.Components.WorkflowAndDelivery.TransitionAttempts.DataAccess
+@using OpenKern.Components.AccessAndAdministrativeHistory.Authorization.Contracts
+@using OpenKern.Components.DocumentsAndRelationships.Documents.Contracts
+@using OpenKern.Components.DocumentsAndRelationships.DocumentValidation.Contracts
+@using OpenKern.Components.WorkspacesAndDefinitions.DefinitionExchange.Contracts
+@implements IDisposable
+@inject TransitionRequests Requests
+
+<form class="transition-form" @onsubmit="SubmitAsync" @onsubmit:preventDefault>
+    <h3 tabindex="-1" @ref="_heading">@Action.Label</h3>
+    <p>@(Document.StateLabel ?? Document.State) → @Action.TargetLabel</p>
+    @foreach (var field in Inputs)
+    {
+        var required = Action.RequiredFields.Contains(field.FieldId);
+        var editable = CanEdit(field);
+        var inputId = $"transition-{field.FieldId}";
+        <div class="transition-field" @key="field.FieldId">
+            <label
+                for="@inputId">@field.Label <small>@(required ? UiText.Get("Required") : UiText.Get("Optional"))@(editable ? "" : " · " + UiText.Get("Read only"))</small></label>
+            @if (!editable)
+            {
+                <output id="@inputId">@DisplayOriginal(field)</output>
+            }
+            else if (field.TargetType is not null)
+            {
+                <ReferenceInput Id="@inputId" WorkspaceId="WorkspaceId" Field="field" Required="@required"
+                                ExistingLabels="_referenceLabels" Value="@Text(field)" Disabled="@Locked"
+                                ValueChanged="value => Change(field, value)"/>
+            }
+            else if (field.SubjectChoices is not null)
+            {
+                <SubjectInput Id="@inputId" Field="field" Value="@Text(field)" Required="@required"
+                              Disabled="@Locked" ValueChanged="value => Change(field, value)"/>
+            }
+            else if (field.Type == "text")
+            {
+                <BbTextarea Id="@inputId" Value="@Text(field)" ValueChanged="value => Change(field, value)"
+                            UpdateTiming="UpdateTiming.Immediate" Disabled="@Locked"
+                            aria-required="@required.ToString().ToLowerInvariant()"/>
+            }
+            else if (field.Type == "boolean")
+            {
+                <select id="@inputId" value="@Text(field)" @onchange="e => Change(field, e.Value?.ToString())"
+                        disabled="@Locked">
+                    <option value="">@UiText.Get("Not set")</option>
+                    <option value="true">@UiText.Get("Yes")</option>
+                    <option value="false">@UiText.Get("No")</option>
+                </select>
+            }
+            else
+            {
+                <input id="@inputId"
+                       type="@(field.Type == "date" ? "date" : "text")"
+                       inputmode="@(field.Type == "quantity" ? "decimal" : null)"
+                       value="@Text(field)" @oninput="e => Change(field, e.Value?.ToString())"
+                       disabled="@Locked" aria-required="@required.ToString().ToLowerInvariant()"/>
+            }
+        </div>
+    }
+    @{ var problem = Validate(); }
+    @if (problem is not null)
+    {
+        <p class="form-hint" role="status">@problem</p>
+    }
+    else if (Action.RequiresCheck)
+    {
+        <p class="form-hint">@UiText.Get("The record stays in its current state while the external check runs.")</p>
+    }
+    @if (_error is not null)
+    {
+        <p role="alert">@UiText.Get(_error)</p>
+    }
+    <div class="transition-buttons">
+        <BbButton Variant="ButtonVariant.Outline" Disabled="@_busy" OnClick="OnBack">@UiText.Get(BackLabel)</BbButton>
+        <BbButton Type="ButtonType.Submit"
+                  Disabled="@(_busy || problem is not null)">@(_busy ? UiText.Get("Submitting…") : _retry ? UiText.Get("Retry request") : Action.RequiresCheck ? UiText.Format("Request {0}", Action.Label) : Action.Label)</BbButton>
+    </div>
+</form>
+
+@code {
+    [Parameter][EditorRequired] public Guid WorkspaceId { get; set; }
+    [Parameter][EditorRequired] public DocumentView Document { get; set; } = null!;
+    [Parameter][EditorRequired] public string TransitionId { get; set; } = "";
+    [Parameter][EditorRequired] public TransitionCapability Action { get; set; } = null!;
+    [Parameter] public EventCallback OnBack { get; set; }
+    [Parameter] public string BackLabel { get; set; } = "Back to record";
+    [Parameter] public EventCallback<DocumentWriteResult> OnSubmitted { get; set; }
+    [Parameter] public EventCallback<string> OnRejected { get; set; }
+
+    private readonly CancellationTokenSource _lifetime = new();
+    private readonly Dictionary<string, string> _edits = [];
+    private readonly Guid _requestId = Guid.NewGuid();
+    private bool _busy, _retry;
+    private string? _error;
+    private ElementReference _heading;
+    private Dictionary<Guid, string> _referenceLabels = [];
+
+    protected override void OnParametersSet() => _referenceLabels = ReferenceInput.LabelsFor(Document);
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender) await _heading.FocusAsync(true);
+    }
+
+    private bool Locked => _busy || _retry;
+    private IEnumerable<ReadableField> Inputs => (Document.FieldSchema ?? []).Where(f => Action.InputFields.Contains(f.FieldId));
+    private bool CanEdit(ReadableField f)
+    {
+        return f.CanReplaceSet && Document.Capabilities!.EditableFields.Contains(f.FieldId);
+    }
+
+    private string Text(ReadableField f)
+    {
+        return _edits.GetValueOrDefault(f.FieldId) ?? Original(f);
+    }
+
+    private string Original(ReadableField f)
+    {
+        if (!Document.Fields.TryGetProperty(f.FieldId, out var value)) return "";
+        return value.ValueKind switch
+        {
+            JsonValueKind.Array => string.Join(',', value.EnumerateArray().Select(v => v.GetString())),
+            JsonValueKind.False => "false",
+            JsonValueKind.True => "true",
+            _ => value.ToString()
+        };
+    }
+
+    private string DisplayOriginal(ReadableField field)
+    {
+        var text = Original(field);
+        if (text.Length == 0) return UiText.Get("Not set");
+        if (field.TargetType is not null)
+            return string.Join(", ", text.Split(',').Select(id => _referenceLabels.GetValueOrDefault(Guid.Parse(id), UiText.Get("Linked record"))));
+        return field.SubjectLabel ?? text;
+    }
+
+    private void Change(ReadableField field, string? value)
+    {
+        if (Locked || !CanEdit(field)) return;
+        _edits[field.FieldId] = value ?? "";
+    }
+
+    private static JsonElement Parse(ReadableField field, string text)
+    {
+        if (field.Type == "quantity" && text.Length != 0) return QuantityInput.Parse(text);
+        if (string.IsNullOrWhiteSpace(text)) return JsonSerializer.SerializeToElement(null, TransitionJson.Default.String!);
+        if (field.Type == "boolean" && bool.TryParse(text, out var flag)) return JsonSerializer.SerializeToElement(flag, TransitionJson.Default.Boolean);
+        if (field.Type == "reference" && field.Multiple)
+            return JsonSerializer.SerializeToElement(text.Split(',', StringSplitOptions.TrimEntries), TransitionJson.Default.StringArray);
+        return JsonSerializer.SerializeToElement(text, TransitionJson.Default.String);
+    }
+
+    private string? Validate(Dictionary<string, JsonElement>? fields = null)
+    {
+        foreach (var input in Inputs)
+        {
+            var rule = new FieldDefinition(input.Label, input.Type) { Multiple = input.Multiple };
+            var text = Text(input);
+            var value = Parse(input, text);
+            var edited = _edits.ContainsKey(input.FieldId);
+            if (edited && value.ValueKind != JsonValueKind.Null &&
+                !FieldValues.TryNormalize(input.FieldId, rule, value, out value, out _))
+                return UiText.Format("Enter a valid value for {0}.", input.Label);
+            if (Action.RequiredFields.Contains(input.FieldId) && !FieldValues.HasRequiredValue(rule, value))
+                return CanEdit(input) ? UiText.Format("Enter {0} to continue.", input.Label) : UiText.Format("Ask an editor to fill in {0} before requesting {1}.", input.Label, Action.Label);
+            if (edited && CanEdit(input) && text != Original(input)) fields?.Add(input.FieldId, value);
+        }
+
+        return null;
+    }
+
+    private async Task SubmitAsync()
+    {
+        var fields = new Dictionary<string, JsonElement>();
+        if (_busy || Validate(fields) is not null) return;
+        _busy = true;
+        _error = null;
+        var ct = _lifetime.Token;
+        try
+        {
+            var command = new RunTransition(JsonSerializer.SerializeToElement(fields, TransitionJson.Default.DictionaryStringJsonElement), Document.Revision);
+            var result = await Requests.SubmitAsync(WorkspaceId, Document.DocumentId, TransitionId, command, _requestId, ct);
+            if (!ct.IsCancellationRequested) await OnSubmitted.InvokeAsync(result);
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+        }
+        catch (HttpRequestException ex) when (ex.StatusCode is HttpStatusCode.Conflict or HttpStatusCode.Forbidden or HttpStatusCode.NotFound or HttpStatusCode.UnprocessableEntity or HttpStatusCode.BadRequest)
+        {
+            var message = ex.StatusCode switch
+            {
+                HttpStatusCode.Conflict => "The record changed. Review its current state before trying again.",
+                HttpStatusCode.Forbidden or HttpStatusCode.NotFound => "Your access changed. The available actions have been refreshed.",
+                _ => "The request could not be applied. Ask an editor to check the requirements."
+            };
+            if (!ct.IsCancellationRequested) await OnRejected.InvokeAsync(message);
+        }
+        catch (Exception ex) when (ex is HttpRequestException or JsonException or OperationCanceledException)
+        {
+            _retry = true;
+            _error = "Couldn’t confirm the result. Retry to check the same request.";
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    public void Dispose()
+    {
+        _lifetime.Cancel();
+        _lifetime.Dispose();
+    }
+
+}

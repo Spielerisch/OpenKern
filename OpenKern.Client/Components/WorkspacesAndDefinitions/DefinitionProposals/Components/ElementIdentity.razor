@@ -1,0 +1,78 @@
+@using System.Globalization
+@using System.Text
+<div class="element-name-row">
+    <label>@UiText.Get(LabelCaption)<input required @ref="_input" value="@Label" @oninput="ChangeLabel"/></label>
+    @ChildContent
+</div>
+@if (Creating)
+{
+    <label>@UiText.Get("Identifier")<input required value="@Id" spellcheck="false" aria-describedby="@_errorId"
+                                           aria-invalid="@(Collision ? "true" : "false")" @oninput="ChangeId"/></label>
+    @if (Collision)
+    {
+        <small id="@_errorId" role="alert">This identifier is already in use.</small>
+    }
+}
+
+@code {
+    [Parameter][EditorRequired] public JsonObject Collection { get; set; } = null!;
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+    [Parameter] public string LabelCaption { get; set; } = "Display label";
+    [Parameter] public string Label { get; set; } = "";
+    [Parameter] public EventCallback<string> LabelChanged { get; set; }
+    [Parameter] public string Id { get; set; } = "";
+    [Parameter] public EventCallback<string> IdChanged { get; set; }
+    [Parameter] public bool Creating { get; set; }
+    private bool _manual;
+    private ElementReference _input;
+    private readonly string _errorId = $"id-{Guid.NewGuid():N}";
+    private bool Collision => Creating && Collection.ContainsKey(Id.Trim());
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender && Creating) await _input.FocusAsync();
+    }
+
+    private async Task ChangeLabel(ChangeEventArgs e)
+    {
+        var label = e.Value?.ToString() ?? "";
+        await LabelChanged.InvokeAsync(label);
+        if (Creating && !_manual) await IdChanged.InvokeAsync(Suggest(label));
+    }
+
+    private async Task ChangeId(ChangeEventArgs e)
+    {
+        var id = e.Value?.ToString() ?? "";
+        _manual = !string.IsNullOrWhiteSpace(id);
+        await IdChanged.InvokeAsync(id);
+    }
+
+    internal static string Suggest(string label)
+    {
+        var result = new StringBuilder();
+        var word = new StringBuilder();
+
+        void AppendWord()
+        {
+            if (word.Length == 0) return;
+            var text = word.ToString();
+            if (text == text.ToUpperInvariant()) text = text.ToLowerInvariant();
+            var first = StringInfo.GetNextTextElement(text);
+            result.Append(result.Length == 0 ? first.ToLowerInvariant() : first.ToUpperInvariant());
+            result.Append(text.AsSpan(first.Length));
+            word.Clear();
+        }
+
+        foreach (var rune in label.Normalize(NormalizationForm.FormKC).EnumerateRunes())
+        {
+            var mark = Rune.GetUnicodeCategory(rune) is UnicodeCategory.NonSpacingMark or
+                UnicodeCategory.SpacingCombiningMark or UnicodeCategory.EnclosingMark;
+            if (Rune.IsLetterOrDigit(rune) || (mark && word.Length > 0)) word.Append(rune);
+            else AppendWord();
+        }
+
+        AppendWord();
+        return result.ToString();
+    }
+
+}

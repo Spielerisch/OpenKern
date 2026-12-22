@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Workspace document schemas · OpenKern</title>
+  <link rel="stylesheet" href="../swagger-ui.css">
+  <style>
+    body { margin: 0; color: #24292f; font: 1rem/1.5 system-ui, sans-serif; }
+    header { padding: 1rem max(1rem, calc((100% - 88rem) / 2)); background: #f6f8fa; border-bottom: 1px solid #d0d7de; }
+    h1 { font-size: 1.4rem; margin: .5rem 0; }
+    form { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; padding: .5rem 0; }
+    input, select, button { font: inherit; padding: .3rem .6rem; max-width: 100%; }
+    button { cursor: pointer; }
+    #status { margin: 0; }
+  </style>
+</head>
+<body>
+<header>
+  <a href="../index.html">OpenKern API</a>
+  <h1>Workspace document schemas</h1>
+  <form id="catalog">
+    <label for="token">Bearer token</label>
+    <input id="token" type="password" autocomplete="off" required>
+    <button>Load workspaces</button>
+    <label for="workspace">Workspace</label>
+    <select id="workspace" disabled><option>Select a workspace</option></select>
+    <button id="download" type="button" disabled>Download OpenAPI JSON</button>
+  </form>
+  <p id="status" role="status"></p>
+</header>
+<main id="swagger-ui"></main>
+<script src="../swagger-ui-bundle.js"></script>
+<script>
+  const token = document.getElementById("token");
+  const workspace = document.getElementById("workspace");
+  const status = document.getElementById("status");
+  const viewer = document.getElementById("swagger-ui");
+  const download = document.getElementById("download");
+  let pending;
+  function reset() {
+    pending?.abort();
+    pending = new AbortController();
+    viewer.replaceChildren();
+    download.disabled = true;
+    status.textContent = "";
+    return pending.signal;
+  }
+  function clearCatalog() {
+    const signal = reset();
+    workspace.replaceChildren(new Option("Select a workspace", ""));
+    workspace.disabled = true;
+    return signal;
+  }
+  async function get(path, signal) {
+    const response = await fetch("../../api/workspaces" + path, {
+      headers: { Authorization: "Bearer " + token.value.trim() }, signal, redirect: "error", cache: "no-store"
+    });
+    if (!response.ok) throw new Error("Request failed (HTTP " + response.status + ").");
+    return response;
+  }
+  token.addEventListener("input", clearCatalog);
+  document.getElementById("catalog").addEventListener("submit", async event => {
+    event.preventDefault();
+    const signal = clearCatalog();
+    try {
+      const catalog = await (await get("", signal)).json();
+      for (const entry of catalog.workspaces.filter(w => w.workspaceActions.includes("readDefinition")))
+        workspace.add(new Option(entry.label, entry.workspaceId));
+      workspace.disabled = workspace.length === 1;
+      if (workspace.disabled) status.textContent = "This token has no workspaces with readDefinition permission.";
+    } catch (error) { if (!signal.aborted) status.textContent = error.message; }
+  });
+  workspace.addEventListener("change", async () => {
+    const signal = reset();
+    if (!workspace.value) return;
+    try {
+      const spec = await (await get(contractPath(), signal)).json();
+      if (signal.aborted) return;
+      const container = document.createElement("div");
+      viewer.append(container);
+      const ui = SwaggerUIBundle({
+        spec, domNode: container, validatorUrl: null, defaultModelRendering: "model",
+        onComplete: () => { if (!signal.aborted) ui.preauthorizeApiKey("Bearer", token.value.trim()); }
+      });
+      download.disabled = false;
+    } catch (error) { if (!signal.aborted) status.textContent = error.message; }
+  });
+  function contractPath() {
+    return "/" + encodeURIComponent(workspace.value) + "/openapi.json";
+  }
+  download.addEventListener("click", async () => {
+    const signal = pending.signal;
+    download.disabled = true;
+    status.textContent = "";
+    try {
+      const file = await (await get(contractPath(), signal)).blob();
+      if (signal.aborted) return;
+      const link = document.createElement("a");
+      const url = URL.createObjectURL(file);
+      link.href = url;
+      link.download = "openkern-" + workspace.value + "-openapi.json";
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch (error) {
+      if (!signal.aborted) status.textContent = error.message;
+    } finally {
+      if (!signal.aborted) download.disabled = false;
+    }
+  });
+</script>
+</body>
+</html>

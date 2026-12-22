@@ -1,0 +1,48 @@
+@using Microsoft.JSInterop
+@inject ClientAuthentication Client
+@inject IJSRuntime Js
+
+<BbPopover Open="_open" OpenChanged="OpenChanged" RestoreFocusOnClose="true">
+    <BbPopoverTrigger AsChild="false" class="toolbar-button" aria-label='@UiText.Get("Theme")'>
+        <StateIcon Resting="palette" Active="x"/><span>@UiText.Get("Theme")</span>
+    </BbPopoverTrigger>
+    <BbPopoverContent Class="preference-picker" Align="PopoverAlign.End" aria-labelledby="color-picker-title">
+        <header class="preference-heading">
+            <h2 id="color-picker-title">@UiText.Get("Theme")</h2>
+            <button type="button" class="toolbar-button icon-button" aria-label='@UiText.Get("Close")' @onclick="() => _open = false"><LucideIcon Name="x" Size="16"/></button>
+        </header>
+        <div class="theme-mode" role="group" aria-label='@UiText.Get("Color mode")'>
+            <button type="button" aria-pressed="@(!_dark ? "true" : "false")" @onclick="() => SetMode(false)"><LucideIcon Name="sun" Size="15"/>@UiText.Get("Light")</button>
+            <button type="button" aria-pressed="@(_dark ? "true" : "false")" @onclick="() => SetMode(true)"><LucideIcon Name="moon" Size="15"/>@UiText.Get("Dark")</button>
+        </div>
+        <div class="theme-manage-link" @onclick="() => _open = false"><SectionOutlet SectionName="manage-installation-theme"/></div>
+    </BbPopoverContent>
+</BbPopover>
+
+@code {
+    private bool _open, _dark;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+        _dark = await Js.InvokeAsync<bool>("openKernColors.mode");
+        StateHasChanged();
+        if (Client.ThemeAsset is { } asset) await Js.InvokeVoidAsync("openKernColors.connect", asset.AbsoluteUri);
+    }
+
+    private async Task OpenChanged(bool open)
+    {
+        _open = open;
+        if (open)
+        {
+            _dark = await Js.InvokeAsync<bool>("openKernColors.mode");
+            await Js.InvokeVoidAsync("openKernColors.refresh");
+        }
+    }
+
+    private async Task SetMode(bool dark)
+    {
+        _dark = dark;
+        await Js.InvokeVoidAsync("openKernColors.setMode", dark);
+    }
+}

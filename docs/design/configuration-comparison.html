@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Workspace configuration comparison · OpenKern</title>
+  <style>
+    :root { font: 16px/1.5 Inter, system-ui, sans-serif; color: #19332e; background: #fafbf7 }
+    * { box-sizing: border-box }
+    body { max-width: 1800px; margin: auto; padding: clamp(16px, 3vw, 48px) }
+    h1 { font-size: clamp(28px, 3vw, 48px); line-height: 1.12; letter-spacing: -.045em; margin: 0 0 10px }
+    h2 { font-size: 15px; margin: 0 0 6px }
+    p { margin: 0 0 20px; max-width: 83ch }
+    a { color: #27624c }
+    select, button { font: inherit; color: inherit }
+    select { padding: 5px 8px; border: 1px solid #b8c5bb; border-radius: 5px; background: white }
+    button { cursor: pointer }
+    :focus-visible { outline: 3px solid #397abd; outline-offset: 3px }
+    header, .toolbar, .dialog-head { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; justify-content: space-between }
+    header { align-items: baseline }
+    .toolbar { border-block: 1px solid #dce2dc; padding: 12px 0; margin-bottom: 16px }
+    label { display: flex; align-items: center; gap: 8px }
+    .pictures { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-bottom: 18px }
+    figure { min-width: 0; margin: 0 }
+    figcaption { margin: 0 0 5px; font-size: 14px; font-weight: 650 }
+    .capture { display: block; width: 100%; aspect-ratio: 8 / 5; border: 0; border-radius: 4px; background: white url("configuration-comparison.webp") no-repeat; background-size: 300% 900%; box-shadow: 0 0 0 1px #dce2dc }
+    button.capture { cursor: zoom-in }
+    dialog { width: min(96vw, 1440px, calc((100dvh - 80px) * 1.6)); max-width: none; padding: 12px; border: 1px solid #b8c5bb; border-radius: 6px; color: inherit }
+    dialog::backdrop { background: rgb(17 33 29 / 72%) }
+    .dialog-head { margin-bottom: 8px }
+    .dialog-head button { background: transparent; border: 0; text-decoration: underline }
+    @media (max-width: 850px) { .pictures { grid-template-columns: 1fr } }
+  </style>
+</head>
+<body>
+  <header><h1>Workspace configuration comparison</h1><a href="frontend-reference.html#setup-workflow">Interactive mockup</a></header>
+  <p>The live captures follow Lukas in Support desk · Configuration with the Admin and Editor roles and the portal migration dataset. The mockup uses that workspace for the board and proposal review. Its setup examples follow Lukas through a new Support desk definition.</p>
+  <div class="toolbar">
+    <label>Screen <select id="screen"></select></label>
+    <a href="frontend-reference.html#setup-review">First activation</a>
+    <a href="frontend-reference.html#open-board">Lukas’s restricted board</a>
+    <a href="frontend-reference.html#open-board/maya">Maya’s editor board</a>
+    <a id="open-reference" href="frontend-reference.html#setup-workflow">Open this mockup</a>
+  </div>
+  <main>
+    <div class="pictures" id="pictures"></div>
+    <section aria-live="polite"><h2 id="heading"></h2><p id="finding"></p></section>
+  </main>
+  <dialog aria-labelledby="enlarged-title">
+    <div class="dialog-head"><strong id="enlarged-title"></strong><button type="button" id="close">Close</button></div>
+    <div class="capture" id="enlarged" role="img"></div>
+  </dialog>
+  <script>
+    const screens = [
+      ['Workflow', 'setup-workflow', 'The previous screen opened state and transition forms together. The revised screen keeps the state order and transition table beside the selected action. Close shows its actual Resolution requirement, destination and notification.'],
+      ['Roles & permissions', 'setup-roles', 'The previous table mixed workspace, document and transition grants. Lukas can now choose a role and scope, see granted actions alongside the available total, and distinguish conditional Read from an unconditional grant. Field access, role comparison and the sample record remain available.'],
+      ['Fields', 'setup-fields', 'Field creation used to sit under Document types. The Fields step now lists each field, its type and its validation beside the field editor. The Project inspector shows field configuration. Its readable incoming issues are available from the linked Project record.'],
+      ['Field rules', 'setup-conditions', 'Field settings, comparisons and uniqueness used to share one long page. Lukas now selects a rule beside its editor. Date and quantity comparisons show smaller, equal, greater and missing values. Transition requirements open the corresponding workflow action.'],
+      ['Condition library', 'setup-reusable', 'The library now lists the expression, document type and policies using each condition. Choosing a condition or New condition opens the field, operator and value editor. The list stays visible while you edit, save, or cancel.'],
+      ['Document types', 'setup-types', 'Type settings and field creation previously shared this screen. Selecting Issue or Project now opens its type settings alongside the list. The Fields and Workflow steps retain that selection.'],
+      ['Workspace', 'setup-workspace', 'The mockup shows creation. The two live captures show an existing workspace. Workspace setup now keeps the name editor and preview together and puts the seven steps above them.'],
+      ['Review', 'definition', 'Version 2 replaces In Review with Awaiting Approval. Lukas sees both affected issues and can confirm the mapping. Maya’s review shows only Review contact form. The separate first-activation example starts with the Support desk draft.'],
+      ['Issue board', 'config-mine-board', 'Workspace setup moved from the board heading into Configuration in the rail. The permission gate still uses the workspace discovery response. The board and workflow editor share the configured state markers.']
+    ];
+    const versions = ['Mockup', 'Previous UI', 'Revised UI'];
+    const screen = document.querySelector('#screen');
+    const pictures = document.querySelector('#pictures');
+    const dialog = document.querySelector('dialog');
+    const buttons = [];
+    const position = (version, row) => (version * 50) + '% ' + (row * 100 / (screens.length - 1)) + '%';
+    screens.forEach(([label], row) => screen.add(new Option(label, row)));
+    versions.forEach((version, column) => {
+      const figure = document.createElement('figure');
+      const caption = document.createElement('figcaption');
+      caption.textContent = version;
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'capture';
+      button.addEventListener('click', () => {
+        const name = version + ' · ' + screens[screen.selectedIndex][0];
+        document.querySelector('#enlarged-title').textContent = name;
+        const enlarged = document.querySelector('#enlarged');
+        enlarged.style.backgroundPosition = position(column, screen.selectedIndex);
+        enlarged.setAttribute('aria-label', name);
+        dialog.showModal();
+      });
+      figure.append(caption, button);
+      pictures.append(figure);
+      buttons.push(button);
+    });
+    function show() {
+      const row = screen.selectedIndex;
+      const [name, route, finding] = screens[row];
+      document.querySelector('#heading').textContent = name;
+      document.querySelector('#finding').textContent = finding;
+      document.querySelector('#open-reference').href = 'frontend-reference.html#' + route;
+      buttons.forEach((button, column) => {
+        button.style.backgroundPosition = position(column, row);
+        button.setAttribute('aria-label', 'Enlarge ' + versions[column] + ' for ' + name);
+      });
+    }
+    screen.addEventListener('change', show);
+    document.querySelector('#close').addEventListener('click', () => dialog.close());
+    show();
+  </script>
+</body>
+</html>

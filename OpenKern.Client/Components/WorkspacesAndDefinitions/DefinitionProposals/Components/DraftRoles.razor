@@ -1,0 +1,252 @@
+@using OpenKern.Components.AccessAndAdministrativeHistory.Authorization.Contracts
+<div class="studio-layout">
+    <section class="setup-panel">
+        <div class="panel-heading"><h2>@UiText.Get("Roles and claim mappings")</h2></div>
+        <div class="setup-choices">
+            @if (ManageRoles)
+            {
+                <button aria-pressed="@(!_mapping ? "true" : "false")" @onclick="NewRole">@UiText.Get("Add role")</button>
+            }
+            @if (AssignRoles && Roles.Count > 0)
+            {
+                <button aria-pressed="@(_mapping && _editingMapping == null ? "true" : "false")"
+                        @onclick="() => PickMapping(null)">@UiText.Get("Add mapping")
+                </button>
+            }
+        </div>
+        <h3>@UiText.Get("Claim mappings")</h3>
+        <div class="studio-list">@foreach (var entry in Mappings.OfType<JsonObject>())
+            {
+                <button aria-pressed="@(ReferenceEquals(entry, _editingMapping) ? "true" : "false")"
+                        @onclick="() => PickMapping(entry)">
+                    <strong>@(entry["claim"]) = @(entry["value"])</strong><small>@(entry["role"])</small></button>
+            }
+        </div>
+    </section>
+    <section class="setup-panel">
+        @if (!_mapping)
+        {
+            <h2>@UiText.Get("New role")</h2>
+            <fieldset disabled="@(!ManageRoles)">
+                <form class="setup-form" @oninput="Edits.Mark" @onsubmit="AddRole" @onsubmit:preventDefault>
+                    <label>@UiText.Get("Role ID")<input required @ref="_identifier" @bind="_role" @bind:event="oninput"
+                                                        aria-describedby="role-error"
+                                                        aria-invalid="@(Roles.ContainsKey(_role.Trim()) ? "true" : "false")"
+                                                        placeholder="admin"/></label>
+                    @if (Roles.ContainsKey(_role.Trim()))
+                    {
+                        <small id="role-error" role="alert">This role ID is already in use.</small>
+                    }
+                    <label>@UiText.Get("Workspace permissions")<select @bind="_permissions">
+                            <option value="admin">@UiText.Get("Workspace administrator")</option>
+                            <option value="dataAdmin">@UiText.Get("Data administrator")</option>
+                            <option value="none">@UiText.Get("No workspace actions")</option>
+                        </select></label>
+                    @if (_permissions == "admin")
+                    {
+                        <p class="form-hint">@UiText.Get("Can read and edit the definition, apply migrations, manage roles and assign roles.")</p>
+                    }
+                    @if (_permissions == "dataAdmin")
+                    {
+                        <p class="form-hint">@UiText.Get("Can read all workspace records and their history, edit any field on active records, and prepare and apply migrations.")</p>
+                    }
+                    else if (Types.Count > 0)
+                    {
+                        <fieldset>
+                            <legend>@UiText.Get("Can read documents")</legend>
+                            @foreach (var (id, type) in Types)
+                            {
+                                <label class="setup-check"><input type="checkbox" checked="@_reads.Contains(id)"
+                                                                  @onchange="e => SetRead(id, e.Value is true)"/>@(type!["label"])
+                                </label>
+                            }
+                        </fieldset>
+                    }
+                    <button type="button" @onclick="ResetRole">@UiText.Get("Revert edits")</button>
+                    <BbButton Type="ButtonType.Submit"
+                              Disabled="@(string.IsNullOrWhiteSpace(_role) || Roles.ContainsKey(_role.Trim()))">@UiText.Get("Add role to draft")
+                    </BbButton>
+                </form>
+            </fieldset>
+            @if (_roleError is not null)
+            {
+                <p role="alert">@_roleError</p>
+            }
+        }
+        else
+        {
+            <h2>@UiText.Get(_editingMapping is null ? "New claim mapping" : "Edit claim mapping")</h2>
+            <fieldset disabled="@(!AssignRoles)">
+                <form class="setup-form" @oninput="Edits.Mark" @onsubmit="AddMapping" @onsubmit:preventDefault>
+                    <label>@UiText.Get("Claim")<input required @bind="_claim"/></label>
+                    <label>@UiText.Get("Claim value")<input required @bind="_value"/></label>
+                    <label>@UiText.Get("Mapped role")<select required @bind="_mapped">
+                            <option value="">@UiText.Get("Choose a role")</option>
+                            @foreach (var (id, _) in Roles)
+                            {
+                                <option value="@id">@id</option>
+                            }</select></label>
+                    <button type="button" @onclick="() => ReadMapping(_editingMapping)">@UiText.Get("Revert edits")</button>
+                    <BbButton Type="ButtonType.Submit" Disabled="@(Roles.Count == 0)"
+                              Variant="ButtonVariant.Outline">@UiText.Get(_editingMapping is null ? "Add mapping to draft" : "Save changes")</BbButton>
+                </form>
+            </fieldset>
+            @if (_mappingError is not null)
+            {
+                <p role="alert">@_mappingError</p>
+            }
+
+            @if (_editingMapping != null && AssignRoles)
+            {
+                <button class="setup-text" @onclick="() => Remove(_editingMapping)">Remove mapping</button>
+            }
+        }
+    </section>
+</div>
+
+@code {
+    [Parameter][EditorRequired] public JsonObject Definition { get; set; } = null!;
+    [Parameter][EditorRequired] public string Subject { get; set; } = "";
+    [Parameter] public bool ManageRoles { get; set; } = true;
+    [Parameter] public bool ShowMapping { get; set; }
+    [Parameter] public bool AssignRoles { get; set; } = true;
+    [Parameter] public EventCallback Changed { get; set; }
+    private JsonObject Roles => Definition["roles"]!.AsObject();
+    private JsonObject Types => Definition["documentTypes"]!.AsObject();
+    private JsonArray Mappings => Definition["claimMappings"]!.AsArray();
+    private string _role = "", _permissions = "admin", _claim = "sub", _value = "", _mapped = "";
+    private string? _roleError, _mappingError;
+    private readonly HashSet<string> _reads = [];
+
+    private bool _mapping, _focusRole;
+    private JsonObject? _editingMapping;
+    private ElementReference _identifier;
+
+    protected override void OnInitialized()
+    {
+        _mapping = Roles.Count > 0 && (ShowMapping || !ManageRoles);
+        if (_mapping) ReadMapping(null);
+        else
+        {
+            ResetRole();
+            _focusRole = ManageRoles;
+        }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_focusRole)
+        {
+            _focusRole = false;
+            await _identifier.FocusAsync();
+        }
+    }
+
+    private async Task NewRole()
+    {
+        if (!await Edits.LeaveAsync()) return;
+        _mapping = false;
+        _editingMapping = null;
+        _focusRole = true;
+        ResetRole();
+    }
+
+    private async Task PickMapping(JsonObject? entry)
+    {
+        if (!await Edits.LeaveAsync()) return;
+        ReadMapping(entry);
+    }
+
+    private void ReadMapping(JsonObject? entry)
+    {
+        _mapping = true;
+        _editingMapping = entry;
+        _claim = (string?)entry?["claim"] ?? "sub";
+        _value = (string?)entry?["value"] ?? Subject;
+        _mapped = (string?)entry?["role"] ?? Roles.FirstOrDefault().Key ?? "";
+        _mappingError = null;
+        Edits.Clear();
+    }
+
+    [CascadingParameter] private StudioEditSession Edits { get; set; } = new();
+
+    private void ResetRole()
+    {
+        _role = "";
+        _reads.Clear();
+        _permissions = Roles.Count == 0 ? "admin" : "none";
+        _roleError = null;
+        Edits.Clear();
+    }
+
+    private void SetRead(string id, bool enabled)
+    {
+        if (enabled) _reads.Add(id);
+        else _reads.Remove(id);
+    }
+
+    private async Task AddRole()
+    {
+        var id = _role.Trim();
+        if (id.Length == 0 || Roles.ContainsKey(id))
+        {
+            _roleError = "Choose an unused role ID.";
+            return;
+        }
+
+        var role = new JsonObject();
+        if (_permissions == "admin")
+            role["workspaceActions"] = new JsonArray("manageRoles", "assignRoles", "readDefinition", "editDefinition", "applyMigration");
+        else if (_permissions == "dataAdmin")
+            role["workspaceActions"] = new JsonArray("readDefinition", "editDefinition", "applyMigration", DataAdministration.WorkspaceAction);
+        if (_permissions != "dataAdmin" && _reads.Count > 0)
+        {
+            var grants = new JsonObject();
+            foreach (var type in _reads) grants[type] = new JsonObject { ["actions"] = new JsonArray("read") };
+            role["documents"] = grants;
+        }
+        Roles[id] = role;
+        if (AssignRoles)
+        {
+            ReadMapping(null);
+            _mapped = id;
+        }
+
+        _role = "";
+        _reads.Clear();
+        _permissions = "none";
+        _roleError = null;
+        await Changed.InvokeAsync();
+    }
+
+    private async Task AddMapping()
+    {
+        if (!Roles.ContainsKey(_mapped) || string.IsNullOrWhiteSpace(_claim) || string.IsNullOrWhiteSpace(_value))
+        {
+            _mappingError = "Choose a role and enter the claim and value.";
+            return;
+        }
+
+        var mapping = new JsonObject { ["claim"] = _claim.Trim(), ["value"] = _value.Trim(), ["role"] = _mapped };
+        if (Mappings.Any(m => !ReferenceEquals(m, _editingMapping) && JsonNode.DeepEquals(m, mapping)))
+        {
+            _mappingError = "This mapping already exists.";
+            return;
+        }
+
+        if (_editingMapping != null) Mappings[Mappings.IndexOf(_editingMapping)] = mapping;
+        else Mappings.Add(mapping);
+        ReadMapping(mapping);
+        _mappingError = null;
+        await Changed.InvokeAsync();
+    }
+
+    private async Task Remove(JsonNode mapping)
+    {
+        if (!await Edits.LeaveAsync()) return;
+        Mappings.Remove(mapping);
+        ReadMapping(null);
+        await Changed.InvokeAsync();
+    }
+
+}

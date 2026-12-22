@@ -1,0 +1,315 @@
+@inject InitialProposalClient Api
+@using OpenKern.Components.WorkspacesAndDefinitions.DefinitionExchange.Contracts
+@implements IDisposable
+<section class="setup-panel"><h2>@UiText.Get("Workspace labels")</h2>
+    <div class="setup-form">
+        <label>@UiText.Get("Target language")<input @bind:get="_language" @bind:set="SetLanguage"/></label>
+        <label class="setup-check"><input type="checkbox" @bind:get="_missing"
+                                          @bind:set="SetMissing"/>@UiText.Get("Only missing")</label>
+        <label>@UiText.Get("Label")<select value="@_index" @onchange="SelectLabel">@foreach (var entry in Visible)
+                {
+                    <option value="@entry.Index">@entry.Description</option>
+                }</select></label>
+        @if (Selected is { } item && LanguageTag.IsValid(_language))
+        {
+            <dl class="issue-facts">
+                <dt>@UiText.Get("Source")</dt>
+                <dd>@item.Source</dd>
+                <dt>@UiText.Get("On the board now")</dt>
+                <dd>@Published(item)</dd>
+            </dl>
+            @if (!_review)
+            {
+                <label>@UiText.Get("Translated label")<input disabled="@(!Edits.CanEdit)" @bind="_wording"
+                                                             @bind:event="oninput" @bind:after="Edits.Mark"/></label>
+                @if (_provider is not null)
+                {
+                    <button type="button" class="setup-text" disabled="@(_busy || Dirty || WorkspaceId is null)"
+                            @onclick="Suggest">@UiText.Format("Get suggestion from {0}", _provider)</button>
+                    @if (Dirty)
+                    {
+                        <small>@UiText.Get("Stage the current wording to request a suggestion for it.")</small>
+                    }
+                }
+
+                @if (_suggestion is { } suggestion)
+                {
+                    <p>@suggestion.Provider · @suggestion.Suggestion <button class="setup-text"
+                                                                             @onclick="() => { _wording=suggestion.Suggestion; Edits.Mark(); }">@UiText.Get("Use suggestion")</button>
+                    </p>
+                }
+
+                <button type="button" @onclick="Read">Revert edits</button>
+                <BbButton Disabled="@(!Edits.CanEdit)"
+                          OnClick="() => _review=true">@UiText.Get("Review translation")</BbButton>
+            }
+            else
+            {
+                <p>@UiText.Get("After publishing ·") <strong>@After(item)</strong></p>
+                <div class="transition-buttons">
+                    <BbButton OnClick="Commit">@UiText.Get("Save changes")</BbButton>
+                    <button @onclick="() => _review=false">@UiText.Get("Edit wording")</button>
+                    <button @onclick="Read">@UiText.Get("Cancel")</button>
+                </div>
+            }
+        }
+        else
+        {
+            <p>@UiText.Get(LanguageTag.IsValid(_language) ? "No matching labels." : "Enter a valid language tag.")</p>
+        }
+        @if (_error is not null)
+        {
+            <p role="status">@UiText.Get(_error)</p>
+        }
+    </div>
+</section>
+@if (LanguageTag.IsValid(_language) && PreviewType is { } previewType && BoardLabels is { } preview)
+{
+    <section class="setup-panel"><h2>@UiText.Format("Board preview · {0}", _language)</h2>
+        <div class="translation-lanes">
+            @foreach (var (id, label) in preview.States)
+            {
+                <div><strong>@label</strong>
+                    @foreach (var (actionId, action) in SetupJson.Map(Definition["documentTypes"]?[previewType]?["workflow"], "transitions"))
+                    {
+                        if (SetupJson.Text(action, "from") == id)
+                        {
+                            <div>@preview.Transitions[actionId]</div>
+                        }
+                    }
+                </div>
+            }
+        </div>
+    </section>
+}
+
+@code {
+    [Parameter][EditorRequired] public JsonObject Definition { get; set; } = null!;
+    [Parameter] public JsonObject? Active { get; set; }
+    [Parameter] public Guid? WorkspaceId { get; set; }
+    [Parameter] public Guid? ProposalId { get; set; }
+    [Parameter] public bool Dirty { get; set; }
+    [Parameter] public string[]? InitialPath { get; set; }
+    [Parameter] public EventCallback Changed { get; set; }
+    private readonly CancellationTokenSource _life = new();
+
+    private sealed record Entry(int Index, string[] Path, string Source, string Description);
+
+    private readonly List<Entry> _entries = [];
+    private string _language = "de", _wording = "";
+    private string? _provider, _error;
+    private int _index;
+    private bool _missing, _review, _busy;
+    private TranslationSuggestion? _suggestion;
+    private string LanguageKey(JsonNode? doc)
+    {
+        return SetupJson.Map(doc, "translations").Select(p => p.Key).FirstOrDefault(k => k.Equals(_language, StringComparison.OrdinalIgnoreCase)) ?? _language;
+    }
+
+    private static JsonNode? At(JsonNode? node, IEnumerable<string> path)
+    {
+        foreach (var key in path)
+            node = node?[key];
+        return node;
+    }
+
+    private string? Translation(Entry e)
+    {
+        return (string?)At(Definition["translations"]?[LanguageKey(Definition)], e.Path);
+    }
+
+    private IEnumerable<Entry> Visible => _entries.Where(e => !_missing || Translation(e) == null);
+    private Entry? Selected => Visible.FirstOrDefault(e => e.Index == _index);
+
+    protected override async Task OnInitializedAsync()
+    {
+        var defs = Definition.Deserialize(DraftJson.Default.WorkspaceDefinition)!;
+        var labels = DefinitionLabels.Resolve(defs with { Translations = new Dictionary<string, WorkspaceLabels>() }, null);
+
+        void Add(string[] path, string text)
+        {
+            var group = path switch
+            {
+                ["roles", _] => UiText.Get("Role"),
+                ["views", _] => UiText.Get("Shared view"),
+                ["documentTypes", _, "label"] => UiText.Get("Document type"),
+                ["documentTypes", var type, var kind, _] => labels.DocumentTypes[type].Label + " · " +
+                                                            UiText.Get(kind switch { "fields" => "Field", "states" => "State", _ => "Action" }),
+                _ => UiText.Get("Workspace")
+            };
+            _entries.Add(new Entry(_entries.Count, path, text, $"{group} · {text}"));
+        }
+
+        Add(["label"], labels.Label!);
+        foreach (var (id, s) in labels.Roles)
+            Add(["roles", id], s);
+        foreach (var (id, s) in labels.Views)
+            Add(["views", id], s);
+        foreach (var (id, t) in labels.DocumentTypes)
+        {
+            Add(["documentTypes", id, "label"], t.Label!);
+            foreach (var (k, items) in new[] { ("fields", t.Fields), ("states", t.States), ("transitions", t.Transitions) })
+            foreach (var (key, s) in items)
+                Add(["documentTypes", id, k, key], s);
+        }
+
+        _index = InitialPath is null ? 0 : _entries.FirstOrDefault(e => e.Path.SequenceEqual(InitialPath))?.Index ?? 0;
+        Read();
+        if (WorkspaceId is { } w)
+            try
+            {
+                _provider = await Api.ProviderAsync(w, _life.Token);
+            }
+            catch (HttpRequestException)
+            {
+                _error = "Suggestions unavailable. Enter a label manually.";
+            }
+            catch (OperationCanceledException)
+            {
+            }
+    }
+
+    private void Choose()
+    {
+        _language = _language.Trim();
+        if (Selected is null)
+            _index = Visible.FirstOrDefault()?.Index ?? -1;
+        Read();
+    }
+
+    [CascadingParameter] private StudioEditSession Edits { get; set; } = new();
+
+    private async Task SetLanguage(string value)
+    {
+        if (await Edits.LeaveAsync())
+        {
+            _language = value;
+            Choose();
+        }
+    }
+
+    private async Task SetMissing(bool value)
+    {
+        if (await Edits.LeaveAsync())
+        {
+            _missing = value;
+            Choose();
+        }
+    }
+
+    private async Task SelectLabel(ChangeEventArgs e)
+    {
+        if (!await Edits.LeaveAsync()) return;
+        _index = int.Parse(e.Value!.ToString()!);
+        Read();
+    }
+
+    private void Read()
+    {
+        Edits.Clear();
+        _wording = Selected is { } e ? Translation(e) ?? "" : "";
+        _review = false;
+        _suggestion = null;
+        _error = null;
+    }
+
+    private static string? Resolved(JsonObject doc, string lang, Entry e)
+    {
+        var labels = DefinitionLabels.Resolve(doc.Deserialize(DraftJson.Default.WorkspaceDefinition)!, lang);
+        return (string?)At(JsonSerializer.SerializeToNode(labels, DraftJson.Default.WorkspaceLabels), e.Path);
+    }
+
+    private string? PreviewType => Selected?.Path is ["documentTypes", var type, ..] ? type : SetupJson.Map(Definition, "documentTypes").FirstOrDefault(t => t.Value?["workflow"] is not null).Key;
+
+    private DocumentTypeLabels? BoardLabels
+    {
+        get
+        {
+            if (PreviewType is not { } type)
+                return null;
+            var draft = Definition;
+            if (_review && Selected is { } entry)
+            {
+                draft = Definition.DeepClone().AsObject();
+                Write(draft, entry);
+            }
+
+            return DefinitionLabels.Resolve(draft.Deserialize(DraftJson.Default.WorkspaceDefinition)!, _language)
+                .DocumentTypes.GetValueOrDefault(type);
+        }
+    }
+
+    private string Published(Entry e)
+    {
+        return Active is null ? "Unpublished" : Resolved(Active, _language, e) ?? "Unpublished";
+    }
+
+    private void Write(JsonObject doc, Entry e)
+    {
+        if (string.IsNullOrWhiteSpace(_wording) && At(doc["translations"]?[LanguageKey(doc)], e.Path) == null) return;
+        var root = SetupJson.Ensure(SetupJson.Ensure(doc, "translations"), LanguageKey(doc));
+        foreach (var key in e.Path.SkipLast(1))
+            root = SetupJson.Ensure(root, key);
+        SetupJson.Optional(root, e.Path[^1], _wording);
+        while (root.Count == 0 && root.Parent is JsonObject parent)
+        {
+            parent.Remove(root.GetPropertyName());
+            root = parent;
+        }
+    }
+
+    private string After(Entry e)
+    {
+        var copy = Definition.DeepClone().AsObject();
+        Write(copy, e);
+        return Resolved(copy, _language, e) ?? e.Source;
+    }
+
+    private async Task Commit()
+    {
+        if (Selected is not { } e)
+            return;
+        Write(Definition, e);
+        await Changed.InvokeAsync();
+        if (_missing)
+            Choose();
+        else
+            Read();
+    }
+
+    private async Task Suggest()
+    {
+        if (Selected is not { } e || WorkspaceId is not { } w || Dirty)
+            return;
+        var language = _language;
+        _busy = true;
+        _error = null;
+        try
+        {
+            var s = await Api.SuggestAsync(w, new SuggestLabel(e.Path, language)
+            {
+                ProposalId = ProposalId
+            }, _life.Token);
+            if (Selected == e && language == _language && s.Source == e.Source)
+                _suggestion = s;
+        }
+        catch (HttpRequestException)
+        {
+            _error = "Suggestions unavailable. Enter a label manually.";
+        }
+        catch (OperationCanceledException)
+        {
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    public void Dispose()
+    {
+        _life.Cancel();
+        _life.Dispose();
+    }
+
+}

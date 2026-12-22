@@ -1,0 +1,48 @@
+@inject NavigationManager Navigation
+
+@if (Options.Count > 1)
+{
+    var pinned = Options.Take(3).ToList();
+    var selected = Options.FirstOrDefault(v => v.Url == SelectedUrl);
+    if (selected.Url is not null && !pinned.Contains(selected)) pinned.Add(selected);
+    <nav class="view-tabs" aria-label='@UiText.Get("View")'>
+        @foreach (var view in pinned)
+        {
+            <a class="view-tab" href="@view.Url" aria-current="@(view.Url == SelectedUrl ? "page" : null)"><LucideIcon Name="@(view.Group == UiText.Get("Team views") ? "users" : view.Group == UiText.Get("Private views") ? "lock" : "list")" Size="15"/>@view.Label</a>
+        }
+        @if (Options.Count > pinned.Count)
+        {
+            <select class="more-views" aria-label='@UiText.Get("More views")' @key="SelectedUrl" value="" @onchange="Select">
+                <option value="" disabled>@UiText.Get("More views")</option>
+                @Choices(Options.Except(pinned))
+            </select>
+        }
+        <select id="document-view" class="mobile-view-select" aria-label='@UiText.Get("View")' value="@SelectedUrl" @onchange="Select">@Choices(Options)</select>
+    </nav>
+}
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<(string Url, string Label, string Group)> Options { get; set; } = [];
+    [Parameter, EditorRequired] public string SelectedUrl { get; set; } = "";
+
+    private RenderFragment Choices(IEnumerable<(string Url, string Label, string Group)> options) => @<text>
+        @foreach (var group in options.GroupBy(v => v.Group))
+        {
+            if (group.Key.Length == 0)
+            {
+                foreach (var view in group) { <option value="@view.Url">@view.Label</option> }
+            }
+            else
+            {
+                <optgroup label="@group.Key">
+                    @foreach (var view in group) { <option value="@view.Url">@view.Label</option> }
+                </optgroup>
+            }
+        }
+    </text>;
+
+    private void Select(ChangeEventArgs args)
+    {
+        if (args.Value is string { Length: > 0 } url) Navigation.NavigateTo(url);
+    }
+}

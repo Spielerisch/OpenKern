@@ -1,0 +1,33 @@
+@using OpenKern.Components.AccessAndAdministrativeHistory.Authorization.Contracts
+
+<div class="record-transitions">
+    @foreach (var entry in Actions.Take(VisibleChoices))
+    {
+        @Choice(entry.Key, entry.Value)
+    }
+    @if (Actions.Count > VisibleChoices)
+    {
+        <details class="disclosure">
+            <summary>@UiText.Format("More transitions ({0})", Actions.Count - VisibleChoices)</summary>
+            <div class="record-transitions">
+                @foreach (var entry in Actions.Skip(VisibleChoices))
+                {
+                    @Choice(entry.Key, entry.Value)
+                }
+            </div>
+        </details>
+    }
+</div>
+
+@code {
+    private const int VisibleChoices = 3;
+    [Parameter, EditorRequired] public IReadOnlyDictionary<string, TransitionCapability> Actions { get; set; } = null!;
+    [Parameter] public EventCallback<string> OnSelect { get; set; }
+
+    private RenderFragment Choice(string id, TransitionCapability action) => @<button @key="id" type="button" class="transition-choice"
+            aria-label="@action.Label" aria-description="@($"{UiText.Get("Destination state")}: {action.TargetLabel}")"
+            @onclick="() => OnSelect.InvokeAsync(id)">
+        <span>@action.Label</span>
+        <span class="transition-target"><LucideIcon Name="arrow-right" Size="15" aria-hidden="true"/>@action.TargetLabel</span>
+    </button>;
+}

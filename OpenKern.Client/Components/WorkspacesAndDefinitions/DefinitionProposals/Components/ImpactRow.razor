@@ -1,0 +1,53 @@
+@using System.Net.Http.Json
+@using OpenKern.Client.Components.DocumentsAndRelationships.Documents.DataAccess
+@using OpenKern.Components.DocumentsAndRelationships.DocumentValidation.Contracts
+@inject HttpClient Api
+<tr>
+    <th scope="row">@(_label ?? Diagnostic.DocumentId.ToString())</th>
+    <td><span class="review-caption" aria-hidden="true">@UiText.Get("Impact")</span>@Message</td>
+    <td><span class="review-caption"
+              aria-hidden="true">@UiText.Get("Proposed change")</span>
+        @if (Diagnostic.Code == "field_backfilled" && Diagnostic.ProposedValue is { } value)
+        {
+            @UiText.Format("Missing → {0}", value.ToString())
+        }
+        else if (Diagnostic.FromState is not null || Diagnostic.ToState is not null)
+        {
+            <text>@(Diagnostic.FromState ?? "—") → @(Diagnostic.ToState ?? "—")</text>
+        }
+        else
+        {
+            <text>—</text>
+        }
+    </td>
+</tr>
+
+@code {
+    [Parameter][EditorRequired] public MigrationDocumentDiagnostic Diagnostic { get; set; } = null!;
+    [Parameter][EditorRequired] public string Message { get; set; } = "";
+    [Parameter] public Guid WorkspaceId { get; set; }
+    [Parameter] public string? TitleField { get; set; }
+    [Parameter] public CancellationToken Lifetime { get; set; }
+    private string? _label;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            var doc = await Api.GetFromJsonAsync($"workspaces/{WorkspaceId:D}/documents/{Diagnostic.DocumentId:D}", DocumentJson.Default.DocumentView, Lifetime);
+            if (doc != null)
+            {
+                _label = doc.Number;
+                if (TitleField != null && doc.Fields.TryGetProperty(TitleField, out var v) && v.ValueKind == JsonValueKind.String)
+                    _label = string.Join(" · ", new[] { doc.Number, v.GetString() }.Where(s => !string.IsNullOrEmpty(s)));
+            }
+        }
+        catch (HttpRequestException)
+        {
+        }
+        catch (OperationCanceledException) when (Lifetime.IsCancellationRequested)
+        {
+        }
+    }
+
+}

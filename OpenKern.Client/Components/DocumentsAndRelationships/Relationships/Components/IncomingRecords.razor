@@ -1,0 +1,426 @@
+@inject DocumentWorkspaceClient Documents
+@using OpenKern.Client.Components.QueriesAndExport.Views.Components
+@using System.Net
+@using System.Text.Json
+@using OpenKern.Client.Components.DocumentsAndRelationships.Documents.Components
+@using OpenKern.Client.Components.DocumentsAndRelationships.Documents.DataAccess
+@using OpenKern.Components.DocumentsAndRelationships.Documents.Contracts
+@using OpenKern.Components.DocumentsAndRelationships.Relationships.Contracts
+@implements IDisposable
+
+@if (_loading || _error is not null || _relation is not null || _notice is not null)
+{
+    <section class="incoming-records" aria-label='@UiText.Get("Related records")'>
+        <div class="record-tools">
+            <h2 tabindex="-1" @ref="_heading">@(_relation?.OwnerLabel ?? UiText.Get("Related records"))
+                @if (_members is { } list) { <span class="filter-chip">@list.Total</span> }
+            </h2>
+            @if (_relation is { CanAdd: true })
+            {
+                <button class="studio-secondary" disabled="@(_sending || _uncertain)" @onclick="ToggleCandidatesAsync">
+                    @UiText.Get(_candidates ? "Show linked records" : "Link existing…")
+                </button>
+            }
+            @if (!_candidates && _relation is { CanCreate: true } creatable)
+            {
+                <a class="studio-secondary" href="@NewUrl(creatable)">@UiText.Format("New {0}", creatable.OwnerLabel)</a>
+            }
+        </div>
+        @if (_relations.Length > 1)
+        {
+            <nav class="reference-pages" aria-label='@UiText.Get("Relationship")'>
+                @foreach (var entry in _relations)
+                {
+                    <a class="record-link" href="@ListUrl(Parent.DocumentId, entry)"
+                       aria-current="@(entry == _relation ? "page" : null)">@entry.OwnerLabel · @entry.Field.Label</a>
+                }
+            </nav>
+        }
+        @if (_notice is not null)
+        {
+            <StatusNotice Confirmed='@(_destinationUrl is not null || _notice is "Record linked." or "Link removed.")'>@UiText.Get(_notice)
+                @if (_destinationUrl is not null)
+                {
+                    <a class="record-link" href="@_destinationUrl">@UiText.Get("Open destination")</a>
+                }
+            </StatusNotice>
+        }
+        @if (_error is not null)
+        {
+            <p role="alert">@UiText.Get(_error) <button class="record-link"
+                                                        @onclick="LoadAsync">@UiText.Get("Try again")</button>
+            </p>
+        }
+        else if (_loading)
+        {
+            <LoadingStatus/>
+        }
+        else if (_relation is { } relation && _members is { } members)
+        {
+            @if (_candidates)
+            {
+                <p class="view-summary">@UiText.Format("Choose a record to link through {0}.", relation.Field.Label)</p>
+                @if (!_sending && !_uncertain)
+                {
+                    <CollectionSearch Text="@_search" OnSearch="SearchCandidatesAsync"/>
+                }
+            }
+            @if (members.Items.Count == 0)
+            {
+                <p>@UiText.Get(_candidates ? "No matching records." : "No incoming records.")</p>
+            }
+
+            @if (members.Items.Count > 0)
+            {
+            <div class="result-table"><table aria-label="@relation.OwnerLabel">
+                <thead><tr><th scope="col">@relation.OwnerLabel</th><th scope="col">@UiText.Get("Revision")</th><th scope="col"><span class="sr-only">@UiText.Get("Available actions")</span></th></tr></thead>
+                <tbody>
+                @foreach (var item in members.Items)
+                {
+                    <tr @key="item.DocumentId">
+                        <td><a class="record-identity" href="@RecordUrl(item.DocumentId)">
+                            @if (item.Number is not null && item.Number != item.Label) { <span class="record-number">@item.Number</span> }
+                            <span>@(item.Label ?? item.Number ?? item.DocumentId.ToString("D"))</span></a></td>
+                        <td>@item.Revision</td><td>
+                            @if (item.CanChangeMembership)
+                            {
+                                ElementReference trigger = default;
+                                <button type="button" class="studio-secondary" hidden="@(_selected is not null)"
+                                        @ref="trigger" @onclick="() => Choose(item, trigger)"
+                                        aria-label='@UiText.Format(_candidates ? "Link {0}" : "Remove link to {0}", RowLabel(item))'>
+                                    @UiText.Get(_candidates ? "Link…" : "Remove link…")
+                                </button>
+                            }
+                            else if (item.CanMove)
+                            {
+                                ElementReference trigger = default;
+                                <button type="button" class="studio-secondary" hidden="@(_selected is not null)"
+                                        @ref="trigger" @onclick="() => Choose(item, trigger)"
+                                        aria-label='@UiText.Format("Move {0}", RowLabel(item))'>@UiText.Get("Move…")</button>
+                            }
+                        </td></tr>
+                        @if (_selected?.DocumentId == item.DocumentId)
+                        {
+                            <tr><td colspan="3"><form class="relationship-move" @onsubmit="SubmitAsync" @onsubmit:preventDefault>
+                                @if (relation.Field.Multiple)
+                                {
+                                    <p tabindex="-1" @ref="_moveLabel">
+                                        @UiText.Format(_candidates ? "Link {0} to this record?" : "Remove this link from {0}?",
+                                            RowLabel(item)) @UiText.Get("Other links will stay unchanged.")
+                                    </p>
+                                }
+                                else
+                                {
+                                    <label for="@PickerId" tabindex="-1"
+                                           @ref="_moveLabel">@UiText.Format("Move to another {0}", relation.Field.Label)</label>
+                                    <fieldset class="transition-field" disabled="@(_sending || _uncertain)">
+                                        <ReferenceInput @key="_pickerVersion" WorkspaceId="WorkspaceId"
+                                                        Field="relation.Field" Required="true"
+                                                        Id="@PickerId" Value="@_choice" ValueChanged="ChangeChoice"
+                                                        Exclude="Parent.DocumentId" Disabled="@(_sending || _uncertain)"/>
+                                    </fieldset>
+                                }
+                                @if (_problem is not null)
+                                {
+                                    <p role="alert">@_problem</p>
+                                }
+                                <div class="transition-buttons">
+                                    <button type="button" class="studio-secondary" disabled="@_sending"
+                                            @onclick="Cancel">@UiText.Get("Cancel")</button>
+                                    <button type="submit" class="studio-primary"
+                                            disabled="@(_sending || (!relation.Field.Multiple && !HasDestination))">
+                                        @UiText.Get(_sending ? "Saving…" : _uncertain ? "Retry request" : item.CanMove ? "Move" : _candidates ? "Link record" : "Remove link")
+                                    </button>
+                                </div>
+                            </form></td></tr>
+                        }
+                }
+                </tbody></table></div>
+            }
+            @if (members.Total > PageSize)
+            {
+                <nav class="reference-pages" aria-label='@UiText.Get("Result pages")'>
+                    @if (_page > 1)
+                    {
+                        @if (_candidates)
+                        {
+                            <button class="record-link" disabled="@(_sending || _uncertain)" @onclick="() => ShowCandidatesAsync(_page - 1)">@UiText.Get("Previous")</button>
+                        }
+                        else
+                        {
+                            <a href="@ListUrl(Parent.DocumentId, relation, _page - 1)">@UiText.Get("Previous")</a>
+                        }
+                    }
+                    <span>@((_page - 1) * PageSize + 1)–@((_page - 1) * PageSize + members.Items.Count) @UiText.Get("of") @members.Total</span>
+                    @if (_page * (long)PageSize < members.Total)
+                    {
+                        @if (_candidates)
+                        {
+                            <button class="record-link" disabled="@(_sending || _uncertain)" @onclick="() => ShowCandidatesAsync(_page + 1)">@UiText.Get("Next")</button>
+                        }
+                        else
+                        {
+                            <a href="@ListUrl(Parent.DocumentId, relation, _page + 1)">@UiText.Get("Next")</a>
+                        }
+                    }
+                </nav>
+            }
+        }
+    </section>
+}
+
+@code {
+    [Parameter] public Guid WorkspaceId { get; set; }
+    [Parameter][EditorRequired] public DocumentView Parent { get; set; } = null!;
+    [Parameter] public string? OwnerType { get; set; }
+    [Parameter] public string? Field { get; set; }
+    [Parameter] public int? RequestedPage { get; set; }
+    [Parameter] public string? Source { get; set; }
+    [Parameter] public EventCallback OnRecordChanged { get; set; }
+
+    private const int PageSize = 50;
+    private readonly CancellationTokenSource _life = new();
+    private IncomingRelationship[] _relations = [];
+    private IncomingRelationship? _relation;
+    private IncomingDocumentPage? _members;
+    private LinkedDocument? _selected;
+    private bool _candidates;
+    private string? _search;
+    private int _linkedPage;
+    private Guid _key;
+    private int _page, _pickerVersion;
+    private string _choice = "";
+    private string? _error, _notice, _problem, _destinationUrl;
+    private bool _loading, _sending, _uncertain, _focusPicker, _focusHeading;
+    private ElementReference _moveLabel, _heading, _trigger;
+    private bool _focusTrigger;
+    private string Root => $"workspaces/{WorkspaceId:D}/records/";
+    private string SourceParam => "source=" + Uri.EscapeDataString(Source ?? "");
+    private string PickerId => "destination-" + Parent.DocumentId.ToString("N");
+    private bool HasDestination => Guid.TryParse(_choice, out var id) && id != Parent.DocumentId;
+    private string RecordUrl(Guid id)
+    {
+        return $"{Root}{id:D}?{SourceParam}";
+    }
+
+    private string NewUrl(IncomingRelationship rel)
+    {
+        return $"{Root}new?parent={Parent.DocumentId:D}&type={Uri.EscapeDataString(rel.OwnerType)}&field={Uri.EscapeDataString(rel.Field.FieldId)}&{SourceParam}";
+    }
+
+    private string ListUrl(Guid id, IncomingRelationship rel, int page = 1)
+    {
+        return $"{Root}{id:D}?ownerType={Uri.EscapeDataString(rel.OwnerType)}&field={Uri.EscapeDataString(rel.Field.FieldId)}&{SourceParam}" + (page > 1 ? "&page=" + page : "");
+    }
+
+    private static string RowLabel(LinkedDocument item)
+    {
+        return item.Number is not null && item.Label is not null && item.Number != item.Label
+            ? item.Number + " · " + item.Label
+            : item.Label ?? item.Number ?? item.DocumentId.ToString("D");
+    }
+
+    protected override Task OnInitializedAsync()
+    {
+        _page = RequestedPage is > 0 and <= int.MaxValue / PageSize ? RequestedPage.Value : 1;
+        return LoadAsync();
+    }
+
+    private Task ToggleCandidatesAsync()
+    {
+        if (!_candidates) _linkedPage = _page;
+        _candidates = !_candidates;
+        _search = null;
+        return ShowCandidatesAsync(_candidates ? 1 : _linkedPage);
+    }
+
+    private Task SearchCandidatesAsync(string text)
+    {
+        _search = text;
+        return ShowCandidatesAsync(1);
+    }
+
+    private Task ShowCandidatesAsync(int page)
+    {
+        CloseMove();
+        _notice = _destinationUrl = null;
+        _page = page;
+        _focusHeading = true;
+        return LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        _loading = true;
+        _members = null;
+        _relations = [];
+        _relation = null;
+        _error = null;
+        try
+        {
+            var ct = _life.Token;
+            var relations = await Documents.RelationshipsAsync(WorkspaceId, Parent.DocumentId, ct);
+            var selected = relations.FirstOrDefault(r => r.OwnerType == OwnerType && r.Field.FieldId == Field) ?? relations.FirstOrDefault();
+            if (selected is null) return;
+            if (_candidates && !selected.CanAdd)
+            {
+                _candidates = false;
+                _search = null;
+                _page = 1;
+            }
+            var members = await Documents.MembersAsync(WorkspaceId, Parent.DocumentId, selected, (_page - 1) * PageSize, ct, _candidates, _search);
+            if (_page > 1 && members.Items.Count == 0)
+            {
+                _page = (int)Math.Max(1L, (members.Total + PageSize - 1) / PageSize);
+                members = await Documents.MembersAsync(WorkspaceId, Parent.DocumentId, selected, (_page - 1) * PageSize, ct, _candidates, _search);
+            }
+
+            ct.ThrowIfCancellationRequested();
+            _relations = relations;
+            _relation = selected;
+            _members = members;
+        }
+        catch (OperationCanceledException) when (_life.IsCancellationRequested)
+        {
+        }
+        catch (HttpRequestException ex) when (ex.StatusCode is HttpStatusCode.Forbidden or HttpStatusCode.NotFound)
+        {
+            _error = "Couldn’t load related records.";
+            if (!_life.IsCancellationRequested) await OnRecordChanged.InvokeAsync();
+        }
+        catch (Exception ex) when (ex is HttpRequestException or JsonException or OperationCanceledException)
+        {
+            _error = "Couldn’t load related records.";
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private void Choose(LinkedDocument item, ElementReference trigger)
+    {
+        _trigger = trigger;
+        _selected = item;
+        _choice = "";
+        _problem = _notice = _destinationUrl = null;
+        _focusPicker = true;
+    }
+
+    private void ChangeChoice(string value)
+    {
+        _choice = value;
+        _problem = null;
+    }
+
+    private void Cancel()
+    {
+        CloseMove();
+        _focusTrigger = true;
+    }
+
+    private void CloseMove()
+    {
+        _selected = null;
+        _uncertain = false;
+        _problem = null;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_focusPicker)
+        {
+            _focusPicker = false;
+            await _moveLabel.FocusAsync();
+        }
+
+        if (_focusTrigger)
+        {
+            _focusTrigger = false;
+            await _trigger.FocusAsync();
+        }
+
+        if (_focusHeading && !_loading)
+        {
+            _focusHeading = false;
+            if (_relation is not null) await _heading.FocusAsync();
+        }
+    }
+
+    private async Task SubmitAsync()
+    {
+        if (_sending || _selected is not { } item || _relation is not { } relation) return;
+        if (item.CanMove && !HasDestination) return;
+        if (!_uncertain) _key = Guid.NewGuid();
+        _sending = true;
+        _problem = null;
+        try
+        {
+            if (item.CanMove)
+            {
+                var move = new MoveReferenceRequest(relation.OwnerType, relation.Field.FieldId, item.DocumentId,
+                    Guid.Parse(_choice), item.Revision);
+                await Documents.MoveAsync(WorkspaceId, Parent.DocumentId, move, _key, _life.Token);
+                _destinationUrl = ListUrl(move.NewTargetId, relation);
+                _notice = "Record moved.";
+            }
+            else
+            {
+                var change = new LinkMembershipRequest(relation.OwnerType, relation.Field.FieldId, item.DocumentId, item.Revision);
+                await Documents.SetMembershipAsync(WorkspaceId, Parent.DocumentId, change, _candidates, _key, _life.Token);
+                _notice = _candidates ? "Record linked." : "Link removed.";
+                if (_candidates) _page = _linkedPage;
+                _candidates = false;
+                _search = null;
+            }
+            if (_life.IsCancellationRequested) return;
+            CloseMove();
+            _focusHeading = true;
+            await LoadAsync();
+            if (!_life.IsCancellationRequested) await OnRecordChanged.InvokeAsync();
+        }
+        catch (DocumentRequestException ex) when ((int?)ex.StatusCode < 500)
+        {
+            _uncertain = false;
+            if (ex.StatusCode is HttpStatusCode.Forbidden or HttpStatusCode.NotFound ||
+                ex.Code is "stale_revision" or "relationship_changed" or "transition_pending" or "document_archived")
+            {
+                CloseMove();
+                _focusHeading = true;
+                _notice = "The record or your access changed. Review the refreshed list.";
+                await LoadAsync();
+                if (!_life.IsCancellationRequested) await OnRecordChanged.InvokeAsync();
+            }
+            else
+            {
+                _problem = ex.Code switch
+                {
+                    "unique_conflict" => UiText.Get("This move would create a duplicate record at the destination."),
+                    "invalid_reference" => UiText.Get("That destination is unavailable. Choose another record."),
+                    _ => ex.Message
+                };
+                _choice = "";
+                _pickerVersion++;
+            }
+        }
+        catch (OperationCanceledException) when (_life.IsCancellationRequested)
+        {
+        }
+        catch (Exception ex) when (ex is HttpRequestException or JsonException or OperationCanceledException)
+        {
+            _uncertain = true;
+            _problem = UiText.Get("Couldn’t confirm the result. Retry to check the same request.");
+        }
+        finally
+        {
+            _sending = false;
+        }
+    }
+
+    public void Dispose()
+    {
+        _life.Cancel();
+        _life.Dispose();
+    }
+
+}

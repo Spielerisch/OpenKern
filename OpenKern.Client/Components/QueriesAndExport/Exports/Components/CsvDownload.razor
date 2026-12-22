@@ -1,0 +1,56 @@
+@using Microsoft.JSInterop
+@using OpenKern.Client.Components.QueriesAndExport.Exports.DataAccess
+@inject CsvClient Exports
+@inject IJSRuntime Js
+@implements IDisposable
+
+<button class="toolbar-button" type="button" disabled="@_busy" @onclick="DownloadAsync">
+    <LucideIcon Name="download" Size="15"/>@UiText.Get(_busy ? "Exporting…" : "Export CSV")
+</button>
+@if (_error is not null)
+{
+    <p role="alert">@UiText.Get(_error)</p>
+}
+
+@code {
+    [Parameter] public Guid WorkspaceId { get; set; }
+    [Parameter, EditorRequired] public string ViewId { get; set; } = "";
+    [Parameter] public string? SortDirection { get; set; }
+    [Parameter] public string? Text { get; set; }
+    private readonly CancellationTokenSource _life = new();
+    private bool _busy;
+    private string? _error;
+
+    private async Task DownloadAsync()
+    {
+        if (_busy) return;
+        _busy = true;
+        _error = null;
+        var ct = _life.Token;
+        try
+        {
+            using var response = await Exports.DownloadAsync(WorkspaceId, ViewId, SortDirection, Text, ct);
+            response.EnsureSuccessStatusCode();
+            if (response.Content.Headers.ContentType?.MediaType != "text/csv") throw new HttpRequestException();
+            await using var module = await Js.InvokeAsync<IJSObjectReference>("import", ct,
+                "./Components/QueriesAndExport/Exports/Components/CsvDownload.razor.js");
+            using var stream = new DotNetStreamReference(await response.Content.ReadAsStreamAsync(ct));
+            await module.InvokeVoidAsync("download", ct, stream);
+        }
+        catch (HttpRequestException ex) when (ex.StatusCode is System.Net.HttpStatusCode.Forbidden or System.Net.HttpStatusCode.NotFound)
+        {
+            _error = "Export is no longer available for this view.";
+        }
+        catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException or JSException or IOException)
+        {
+            if (!ct.IsCancellationRequested) _error = "Couldn’t download the CSV. Try again.";
+        }
+        finally { _busy = false; }
+    }
+
+    public void Dispose()
+    {
+        _life.Cancel();
+        _life.Dispose();
+    }
+}

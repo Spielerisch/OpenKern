@@ -1,0 +1,26 @@
+<div class="token-field">
+    <label for="@_id">@Label</label>
+    @if (ThemeTokens.Colors.Contains(Token))
+    {
+        <input type="color" value="@Swatch" aria-label="@($"{Label} ({UiText.Get("Color")})")"
+               @oninput="e => ValueChanged.InvokeAsync(e.Value?.ToString() ?? string.Empty)"/>
+    }
+    <input id="@_id" type="text" value="@Value" placeholder="@Fallback" spellcheck="false"
+           aria-invalid="@(string.IsNullOrEmpty(Value) || ThemeTokens.Valid(Token, Value) ? "false" : "true")"
+           @oninput="e => ValueChanged.InvokeAsync(e.Value?.ToString()?.Trim() ?? string.Empty)"/>
+    @if (!string.IsNullOrEmpty(Value))
+    {
+        <button type="button" class="token-reset" title='@UiText.Get("Inherit color or value")' aria-label="@($"{UiText.Get("Reset")} {Label}")"
+                @onclick="() => ValueChanged.InvokeAsync(string.Empty)"><LucideIcon Name="rotate-ccw" Size="14"/></button>
+    }
+</div>
+
+@code {
+    [Parameter] public string Token { get; set; } = "";
+    [Parameter] public string Label { get; set; } = "";
+    [Parameter] public string? Value { get; set; }
+    [Parameter] public string? Fallback { get; set; }
+    [Parameter] public EventCallback<string> ValueChanged { get; set; }
+    private readonly string _id = $"token-{Guid.NewGuid():N}";
+    private string? Swatch => Fallback is { Length: 7 } ? Fallback : null;
+}

@@ -1,0 +1,13 @@
+{
+  "profiles": {
+    "Demo": {
+      "commandName": "Project",
+      "launchBrowser": true,
+      "applicationUrl": "http://localhost:5194",
+      "environmentVariables": {
+        "ASPNETCORE_ENVIRONMENT": "Development",
+        "Logging__LogLevel__Microsoft": "Warning"
+      }
+    }
+  }
+}

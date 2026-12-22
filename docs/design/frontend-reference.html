@@ -1,0 +1,2040 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Open issues · OpenKern</title>
+<style>
+  :root {
+    --ink:#1d302d; --muted:#576863; --line:#dce2dc; --paper:#fafbf7; --green:#27624c;
+    --mint:#bbefb9; --rail:#19332e; --mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Consolas,monospace;
+    font:14px/1.45 "Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+    background:var(--paper); color:var(--ink)
+  }
+  * {box-sizing:border-box}
+  body {margin:0}
+  button,a,select {font:inherit;color:inherit}
+  button,select {cursor:pointer}
+  a {text-decoration:none}
+  button {background:none;border:0}
+  button:focus-visible,a:focus-visible,select:focus-visible {outline:3px solid #4578b5;outline-offset:3px}
+  h1,h2,h3,p {margin:0}
+  .frame {display:grid;grid-template-columns:212px minmax(0,1fr);min-height:100vh}
+  aside {background:var(--rail);color:#ecf2eb;display:flex;flex-direction:column;padding:29px 16px 14px}
+  .brand {display:flex;align-items:center;gap:10px;font-weight:650;letter-spacing:-1.1px;font-size:24px;margin:0 12px 37px}
+  .brand-mark {width:25px;height:27px;display:inline-block;background:var(--mint);clip-path:polygon(0 0,30% 0,30% 43%,67% 0,100% 0,56% 50%,100% 100%,65% 100%,30% 57%,30% 100%,0 100%)}
+  .nav-label,.kicker {font:600 10px/1.4 var(--mono);letter-spacing:1.45px;text-transform:uppercase}
+  .nav-label {color:#aec4b9;margin:0 12px 10px}
+  .nav-group {margin-bottom:27px}
+  .nav-link {display:flex;align-items:center;gap:10px;padding:9px 12px;margin:2px 0;border-radius:6px;color:#d5e3da;font-size:13px}
+  .nav-link:hover {background:#29463e}
+  .nav-link.current {background:#365445;color:#e2ffcc;font-weight:600}
+  .nav-link.current::after {content:"";width:5px;height:5px;background:#c2edaa;border-radius:50%;margin-left:auto}
+  .ws-icon,.icon {display:inline-block;flex:none;position:relative}
+  .ws-icon {width:24px;height:24px;border-radius:6px;display:grid;place-items:center;font:700 12px var(--mono);background:#dbdfc7;color:#304337}
+  .ws-icon.inventory {background:#c7d9e7;color:#314858}
+  .icon {width:15px;height:15px}
+  .grid-icon {background:linear-gradient(currentColor,currentColor) 1px 1px/5px 5px,linear-gradient(currentColor,currentColor) 9px 1px/5px 5px,linear-gradient(currentColor,currentColor) 1px 9px/5px 5px,linear-gradient(currentColor,currentColor) 9px 9px/5px 5px;background-repeat:no-repeat}
+  .person-icon::before,.person-icon::after {content:"";border:1.5px solid currentColor;position:absolute}
+  .person-icon::before {width:5px;height:5px;border-radius:50%;top:0;left:4px}
+  .person-icon::after {width:12px;height:6px;border-radius:8px 8px 2px 2px;bottom:0}
+  .file-icon {border:1.4px solid currentColor;border-radius:2px;width:12px;margin:0 2px 0 1px}
+  .file-icon::after {content:"";position:absolute;height:1px;background:currentColor;width:6px;left:2px;top:5px;box-shadow:0 3px currentColor}
+  .account {margin-top:auto;border-top:1px solid #3c544d;padding:17px 10px 2px;display:flex;align-items:center;gap:10px}
+  .account strong {font-size:13px;display:block}
+  .account small {color:#b2c6bb}
+  .avatar {display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;font-size:11px;font-weight:650;background:var(--avatar-bg,#e1edc8);color:#34463c}
+  .account .avatar {width:33px;height:33px;font-size:14px}
+  .topbar {min-height:64px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:12px clamp(20px,3vw,48px);gap:12px}
+  .crumbs,.inline {display:flex;align-items:center;gap:9px}
+  .crumbs {font-size:12px;color:var(--muted);flex-wrap:wrap}
+  .crumbs b {font-weight:550;color:var(--ink)}
+  .slash {color:#a8b2aa}
+  main {padding:38px clamp(20px,3vw,48px) 25px;max-width:1720px;margin:auto}
+  .kicker {color:var(--green);margin-bottom:8px;display:flex;align-items:center;gap:8px}
+  .kicker::before {content:"";height:2px;width:19px;background:#5e846c}
+  h1 {font-size:clamp(35px,3.5vw,58px);line-height:1.1;letter-spacing:-.055em;font-weight:630}
+  .summary {color:var(--muted);margin-top:9px;font-size:14px}
+  .toolbar {margin:26px 0 20px;padding-bottom:14px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+  .meta {display:flex;gap:8px;flex-wrap:wrap}
+  .tag,.pending,.ready {display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:550;border-radius:5px;padding:4px 8px;line-height:1.4}
+  .tag {background:#f0f3ec;color:#42544a;border:1px solid #dbe2d8}
+  .pending {background:#fff1cd;color:#77500b;border:1px solid #ebd598}
+  .clock {display:inline-block;width:12px;height:12px;border:1.4px solid currentColor;border-radius:50%;position:relative}
+  .clock::before {content:"";position:absolute;left:4px;top:2px;width:3px;height:3px;border-left:1px solid;border-bottom:1px solid}
+  .tabs {display:inline-flex;border:1px solid var(--line);border-radius:7px;padding:3px;background:#edf1e9;gap:2px}
+  .tabs a {display:flex;align-items:center;gap:6px;padding:4px 11px;font-size:12px;border-radius:4px;color:var(--muted)}
+  .tabs a[aria-current] {background:white;color:var(--ink);box-shadow:0 1px 3px #23352822;font-weight:600}
+  .type-switch {display:flex;align-items:center;gap:12px;margin:0 0 16px;font-size:12px;color:var(--muted)}
+  .type-switch button {padding:5px 15px;border-radius:4px}
+  .type-switch button[aria-pressed=true] {background:white;color:var(--green);box-shadow:0 1px 3px #23352822;font-weight:650}
+  .board-icon,.table-icon {width:12px;height:11px;border:1px solid currentColor;border-radius:2px}
+  .board-icon {background:repeating-linear-gradient(to right,transparent 0 3px,currentColor 3px 4px)}
+  .table-icon {background:repeating-linear-gradient(to bottom,transparent 0 2px,currentColor 2px 3px)}
+  .board {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+  .todo {--tone:#67716c;--lane:#edf0eb;--accent:#9fa8a0}
+  .progress {--tone:#2a6494;--lane:#eef3f7;--accent:#79a5bd}
+  .review {--tone:#825588;--lane:#f4f0f5;--accent:#b79cbd}
+  .done {--tone:#40805c;--lane:#eef4ed;--accent:#88b798}
+  .lane {min-width:0;background:var(--lane);border-radius:8px;overflow:hidden;border-top:3px solid var(--accent);padding:0 9px 10px;min-height:390px}
+  .lane-head {display:flex;gap:8px;align-items:center;padding:13px 3px 14px}
+  .lane-head h2 {font-size:13px;letter-spacing:-.015em}
+  .count {margin-left:auto;background:#ffffff9c;color:var(--tone);font:11px var(--mono);border-radius:4px;min-width:20px;text-align:center;padding:2px}
+  .state-icon {display:inline-grid;place-items:center;border:1.6px solid var(--tone);width:13px;height:13px;border-radius:50%;color:var(--tone);flex:none}
+  .todo .state-icon {border-style:dashed}
+  .progress .state-icon {background:linear-gradient(90deg,var(--tone) 50%,transparent 50%)}
+  .review .state-icon::after {content:"";width:5px;height:5px;background:var(--tone);border-radius:50%}
+  .done .state-icon::after {content:"✓";font-size:9px;font-weight:800;line-height:1}
+  .card {display:block;width:100%;padding:13px;text-align:left;border:1px solid #d8dfd7;border-radius:7px;background:#fff;box-shadow:0 1px 2px #1e30260a;margin-bottom:8px}
+  .card:hover {border-color:#7a9884;box-shadow:0 2px 6px #19332e12}
+  .card:last-child {margin-bottom:0}
+  .card-head {display:flex;align-items:center;justify-content:space-between;color:var(--muted);font:10px var(--mono);letter-spacing:.4px}
+  .card strong {display:block;font-size:14px;line-height:1.35;letter-spacing:-.015em;font-weight:600;margin:9px 0 15px}
+  .card-foot {display:flex;align-items:center;justify-content:space-between;gap:5px}
+  .project {display:inline-flex;align-items:center;gap:6px;color:#55645c;font-size:11px}
+  .project-mark {width:8px;height:8px;display:inline-block;border:1px solid var(--project-color);border-radius:2px;background:var(--project-bg)}
+  .look-mark {display:inline-flex;align-items:center;justify-content:center;flex:none}
+  .look-mark:empty {display:none}
+  .empty>.look-mark {display:flex;margin:auto auto 10px}
+  .empty>.look-mark>.state-icon {margin:0}
+  #appearance-open {white-space:nowrap}
+  #appearance-dialog .dialog-actions {display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:14px;margin-top:22px}
+  #appearance-dialog input[type=color] {padding:4px;height:40px;cursor:pointer}
+  #appearance-dialog .state-pair {grid-template-columns:minmax(92px,1fr) minmax(0,1.5fr)}
+  #look-preview {margin-top:16px;padding:18px;border:1px solid var(--line);border-radius:6px}
+  #look-preview>small {display:block;color:var(--muted);margin-bottom:8px}
+  #translation-dialog .dialog-actions,.language-tools {display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+  #translation-dialog .dialog-actions {margin-top:20px;justify-content:flex-end}
+  .label-tools {display:flex;flex-wrap:wrap;gap:10px 16px;font-size:13px}
+  .language-tools {margin:0 0 24px;padding-bottom:15px;border-bottom:1px solid var(--line)}
+  .language-tools details {font-size:13px;max-width:100%}
+  .language-tools summary {color:var(--green);cursor:pointer}
+  .missing-labels {display:grid;justify-items:start;gap:6px;margin:8px 0}
+  .language-tools details label {display:block;margin:8px 0}
+  .language-tools details:has(input:checked) .translated-label {display:none}
+  .language-board {margin-top:22px}
+  .language-board .lane-head h2 {min-width:0;overflow-wrap:anywhere}
+  .board-action-card {background:white;border:1px solid var(--line);border-radius:7px;margin-bottom:8px;overflow:hidden}
+  .board-action-card .card {margin:0;border:0;box-shadow:none}
+  .board-action-card>button.rule-link {margin:0 12px 10px;font-size:12px;max-width:calc(100% - 24px);overflow-wrap:anywhere}
+  .card .pending {margin:1px 0 11px;font-size:10px;padding:3px 6px}
+  .empty {text-align:center;padding:28px 9px;border:1px dashed #acbeb0;border-radius:6px;font-size:12px;color:var(--muted)}
+  .empty .state-icon {display:grid;margin:0 auto 10px;width:24px;height:24px;opacity:.8}
+  .empty .state-icon::after {font-size:14px}
+  .empty small {display:block;margin:4px auto 0;max-width:155px;line-height:1.5}
+  .footnote {display:flex;gap:12px;justify-content:space-between;color:var(--muted);margin-top:15px;font:10px/1.6 var(--mono)}
+  .sheet {border:1px solid var(--line);border-radius:8px;overflow:auto;background:white;margin-top:16px}
+  table {border-collapse:collapse;width:100%;text-align:left;white-space:nowrap}
+  th,td {padding:14px 16px;border-bottom:1px solid var(--line)}
+  th {font:550 11px var(--mono);color:var(--muted);background:#f0f3ed}
+  tr:last-child td {border-bottom:none}
+  td {font-size:13px}
+  .id {font:11px var(--mono);color:var(--muted)}
+  .title-link {padding:0;text-align:left;font-weight:580}
+  .title-link:hover {text-decoration:underline}
+  .issue-cell {display:grid;justify-items:start;gap:4px;white-space:normal}
+  .number {text-align:right;font-variant-numeric:tabular-nums}
+  .ready {color:#285a3d;background:#e3efdf}
+  .proposal {background:#fff;border:1px solid var(--line);border-radius:8px;padding:22px;margin-top:18px}
+  h2.section-title {font-size:19px;letter-spacing:-.035em}
+  .mapping {display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:16px 0 8px}
+  .pill {display:inline-flex;align-items:center;gap:7px;border-radius:5px;padding:5px 9px;background:var(--lane);font-weight:550;font-size:12px}
+  .proposal-footer {display:flex;align-items:center;justify-content:space-between;gap:18px;margin-top:18px;flex-wrap:wrap}
+  .action-sample {display:inline-block;background:var(--rail);color:white;font-weight:600;font-size:13px;padding:9px 13px;border-radius:5px}
+  dialog {width:min(440px,calc(100% - 32px));max-height:90dvh;border:1px solid var(--line);border-radius:12px;color:var(--ink);padding:24px;box-shadow:0 16px 80px #11251c33}
+  dialog::backdrop {background:#172b2460}
+  .dialog-top {display:flex;align-items:center;justify-content:space-between}
+  .dismiss {display:grid;place-items:center;font-size:21px;border:1px solid var(--line);width:30px;height:30px;border-radius:50%}
+  dialog h2 {font-size:25px;line-height:1.2;letter-spacing:-.04em;margin:14px 0 20px}
+  #rule-dialog {width:min(480px,calc(100% - 24px))}
+  #rule-dialog .kicker {margin:0}
+  #rule-dialog .dialog-actions {display:flex;justify-content:flex-end;align-items:center;gap:12px;border-top:1px solid var(--line);padding-top:16px;margin-top:22px}
+  .rule-summary {padding:13px 16px;border-left:3px solid #80a58a;background:#f1f5ee;border-radius:0 5px 5px 0;margin-top:18px}
+  #edit-rule button:disabled {opacity:.5}
+  .rule-changes {grid-template-columns:auto minmax(0,1fr);align-items:baseline}
+  .view-only-note {color:var(--muted);font-size:13px;margin-top:18px}
+  .rule-link {padding:0;text-align:left;color:var(--green);text-decoration:underline;text-underline-offset:3px}
+  @media(max-width:380px) {#edit-rule .state-pair {grid-template-columns:1fr}}
+  dl {display:grid;grid-template-columns:110px 1fr;align-items:center;gap:12px;margin:0}
+  dt {color:var(--muted);font-size:12px} dd {margin:0;font-size:13px}
+  .check-box {margin-top:22px;border:1px solid #e5d7ad;background:#fffaf0;border-radius:7px;padding:14px}
+  .check-box p,.proposal p {color:var(--muted);font-size:13px;margin-top:8px}
+  .check-box dl {margin-top:16px;grid-template-columns:1fr}
+  .check-box dd {margin-top:-8px}
+  .setup-steps {display:flex;flex-wrap:wrap;gap:6px 14px;margin:24px 0;padding:0 0 15px;border-bottom:1px solid var(--line)}
+  .setup-steps a {display:inline-flex;align-items:center;gap:6px;padding:4px 2px;color:var(--muted);font-size:12px}
+  .setup-steps a:hover {text-decoration:underline}
+  .setup-steps .step-index {display:grid;place-items:center;width:21px;height:21px;border:1px solid #bdcabc;border-radius:50%;font:11px var(--mono)}
+  .setup-steps a[aria-current] {color:var(--green);font-weight:650}
+  .setup-steps a[aria-current] .step-index {color:white;background:var(--green);border-color:var(--green)}
+  .studio {display:grid;grid-template-columns:minmax(0,1.55fr) minmax(220px,.85fr);gap:16px;align-items:start}
+  .studio-panel {background:white;border:1px solid var(--line);border-radius:9px;padding:22px;min-width:0}
+  .studio-panel h3 {font-size:14px;margin:20px 0 8px}
+  .studio-panel p,.setup-footer p {font-size:13px;color:var(--muted);margin:7px 0 0}
+  .studio-panel .section-title {margin-bottom:14px}
+  .studio-panel .sheet {margin-top:10px}
+  .studio-panel th,.studio-panel td {padding:10px 12px}
+  .studio-form {display:grid;gap:14px}
+  .studio-form label {display:grid;gap:5px;font-size:12px;font-weight:600}
+  .studio-form input,.studio-form select {width:100%;font:inherit;font-size:14px;font-weight:400;color:var(--ink);background:#fafbf7;border:1px solid #ccd6cc;border-radius:5px;padding:9px 10px}
+  .studio-form select:disabled {opacity:1;cursor:default;-webkit-text-fill-color:var(--ink)}
+  .state-pair {display:grid;gap:10px;grid-template-columns:1fr 1fr}
+  .studio-form input.code {font:13px/1.5 var(--mono)}
+  .studio-form input:focus-visible {outline:2px solid var(--green)}
+  .draft-tile {background:var(--rail);color:white;border-radius:7px;padding:16px;margin-bottom:17px;display:flex;align-items:center;gap:12px}
+  .draft-tile .ws-icon {background:var(--mint);width:36px;height:36px;font-size:15px}
+  .draft-tile small {display:block;color:#bed2c5}.draft-tile strong {font-size:16px}
+  .type-list {display:grid;gap:8px}
+  .type-row {display:flex;align-items:center;gap:12px;padding:13px;border:1px solid var(--line);border-radius:6px;text-align:left}
+  .type-row b,.type-row small {display:block}.type-row small {color:var(--muted)}
+  .type-row.selected,.selected-field {background:#eef5ea}
+  .type-row.selected {border-color:#9ab49a}
+  .state-list {display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:12px 0 18px}
+  .state-list button[data-edit-art] {padding:0;border-radius:5px}
+  .state-list button[data-edit-art]:hover {outline:1px solid var(--muted)}
+  .studio-panel dl {grid-template-columns:auto 1fr;gap:10px 18px}
+  .setup-footer {display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-top:18px}
+  .back-link {font-size:13px;color:var(--muted);padding:8px 0}
+  .setup-footer a:hover {text-decoration:underline}
+  .action-sample:disabled {cursor:default;opacity:.55}
+  .grant-yes {color:var(--green);font-weight:600}
+  .permission-browser {grid-column:1/-1;display:grid;grid-template-columns:minmax(235px,.72fr) minmax(0,1.65fr);gap:16px;align-items:start}
+  .scope-picker {display:grid;gap:3px}
+  .scope-picker button {display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:left;border-radius:5px;padding:8px;color:var(--muted)}
+  .scope-picker button[aria-pressed=true] {background:#e8f1e5;color:var(--green);font-weight:650}
+  .scope-count {font:11px var(--mono);white-space:nowrap}
+  .permission-grid {list-style:none;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:0;margin:14px 0}
+  .permission-grid li {padding:9px 12px;border:1px solid var(--line);border-radius:6px;font-size:13px}
+  .permission-grid small {display:block;color:var(--muted);margin-top:2px}
+  .permission-grid li.granted {background:#f1f6ef;border-color:#d9e6d6}
+  .permission-grid li.granted small {color:var(--green)}
+  .permission-browser code {overflow-wrap:anywhere}
+  .permission-browser table {white-space:normal}
+  .permission-browser details {border-top:1px solid var(--line);margin-top:16px;padding-top:12px}
+  .permission-browser summary {cursor:pointer;color:var(--green);font-size:13px;font-weight:600}
+  .studio-note {margin-top:16px;padding:12px 14px;border-radius:6px;background:#f1f5ee}
+  .studio-note p:first-child {margin:0}
+  .rule-list {list-style:none;margin:0;padding:0}
+  .rule-list li+li {border-top:1px solid var(--line)}
+  .rule-list button {display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;padding:9px 12px;text-align:left;border-radius:5px}
+  .rule-list button[aria-pressed=true] {background:#e8f1e5;color:var(--green)}
+  .rule-list small {display:block;color:var(--muted);font-size:12px}
+  .rule-list button::after {content:'›';font-size:18px;color:var(--muted)}
+  .rule-options {border:0;padding:0;margin:0;min-width:0}
+  .rule-options legend {font-size:12px;font-weight:600;margin-bottom:6px}
+  .rule-options>div {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+  .field-rules {display:grid;justify-items:start;gap:4px;white-space:normal}
+  .review-rules {margin:0;padding-left:16px}
+  .date-examples table {white-space:normal}
+  @media(max-width:650px) {.transition-table th:first-child {width:25%}}
+  .concept-link {display:inline-block;margin-top:14px;color:var(--green);font-weight:600;text-decoration:underline;text-underline-offset:3px}
+  .library-heading,.library-actions {display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+  .library-heading {align-items:flex-end;margin-bottom:22px}
+  .library-table table {white-space:normal;table-layout:fixed}
+  .library-table td {vertical-align:top;overflow-wrap:anywhere}
+  .library-table td small {display:block;color:var(--muted);margin-top:3px}
+  .library-table th:nth-child(2) {width:18%}
+  .library-table .title-link,.binding-table .rule-link {overflow-wrap:anywhere}
+  .library-actions {margin-top:18px}
+  .policy-layout {margin-top:24px}
+  .expression-row {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+  .expression-row>* {min-width:0}
+  .assignee-pair {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+  .close-example header {display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .close-example textarea {font:inherit;border:1px solid #ccd6cc;border-radius:5px;padding:10px;width:100%;resize:vertical}
+  .close-example .studio-form {margin-top:18px}
+  .close-example small {font-weight:400;color:var(--muted)}
+  .setup-steps .future-step {display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)}
+  .draft-actions {display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:16px}
+  @media(max-width:650px) {.assignee-pair {grid-template-columns:1fr}.expression-row {grid-template-columns:1fr}}
+  #grant-dialog .dialog-actions,#detail .dialog-actions {display:flex;justify-content:flex-end;align-items:center;flex-wrap:wrap;gap:12px;margin-top:20px}
+  .grant-controls {display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:14px 0}
+  #grant-dialog .kicker {margin:0}
+  #detail input[readonly] {background:#f2f4f0;color:var(--muted)}
+  #detail .studio-note {font-size:13px}
+  #issue-body dl+.studio-form {margin-top:18px}
+  @media(max-width:500px) {
+    .library-table table,.library-table tbody,.library-table tr,.library-table td {display:block}
+    .library-table thead {display:none}
+    .library-table tr {padding:12px;border-bottom:1px solid var(--line)}
+    .library-table td {padding:3px 0;border:0}
+    .library-table .scope-cell::before {content:'Document type · ';color:var(--muted)}
+    .library-table .uses-cell::before {content:'Used by · ';color:var(--muted)}
+  }
+  .binding-table table {white-space:normal}
+  .binding-table td {overflow-wrap:anywhere}
+  .binding-table td small {display:block;margin-top:3px;color:var(--muted)}
+  .binding-choice {display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .binding-choice select {min-width:0;max-width:100%;padding:5px 6px;background:var(--paper);border:1px solid var(--line);border-radius:5px}
+  .studio-form .preview-toggle {display:flex;align-items:center;gap:8px;font-size:13px;font-weight:450}
+  .preview-toggle input {width:auto;accent-color:var(--green)}
+  .preview-result {display:block;font-weight:650}
+  .studio-note[data-status=blocked] {background:#fff4db}
+  @media(max-width:1020px) { .studio {grid-template-columns:minmax(0,1fr)} }
+  @media(max-width:880px) { .permission-browser {grid-template-columns:minmax(0,1fr)} .scope-picker {grid-template-columns:repeat(2,minmax(0,1fr))} }
+  @media(max-width:1160px) { .frame {grid-template-columns:176px minmax(0,1fr)} aside {padding-inline:10px} main,.topbar {padding-inline:22px} .board {gap:8px} .card {padding:11px} }
+  @media(max-width:1100px) { .board {grid-template-columns:repeat(2,minmax(0,1fr))} .lane {min-height:190px} }
+  [hidden] {display:none!important}
+  #rail-toggle {display:none}
+  #rail-content {display:flex;flex-direction:column;flex:1}
+  .directory {max-width:48rem;margin-top:22px}
+  .directory a {display:flex;justify-content:space-between;align-items:center;padding:14px 16px;border-bottom:1px solid var(--line);background:white}
+  .directory a:hover {background:#f0f3ed}
+  .directory small {display:block;color:var(--muted)}
+  .view-heading {display:flex;align-items:center;justify-content:space-between;gap:8px 16px;flex-wrap:wrap}
+  .view-actions,.editor-actions {display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+  .editor-actions {justify-content:flex-end;margin-top:16px}
+  .inline-editor {margin-top:16px}
+  .inline-editor h2 {margin-bottom:14px}
+  #private-dialog input {width:100%}
+  @media(max-width:760px) {
+    .frame {display:block} aside {padding:14px 16px;display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:center}
+    #rail-toggle {display:block;justify-self:end;padding:4px 10px;border:1px solid #799286;border-radius:5px}
+    #rail-content {grid-column:1/-1;gap:12px}
+    #rail-toggle[aria-expanded=false]+#rail-content {display:none}
+    .brand {font-size:19px;gap:6px;margin:0}.brand-mark {width:18px;height:20px}
+    .workspace-nav {grid-column:1/-1;display:flex;flex-wrap:wrap;gap:2px} .nav-label {align-self:center;margin:0 6px}
+    .nav-group {margin:0}.nav-link {padding:6px 8px;font-size:12px;gap:6px;margin:0}
+    .view-nav {display:flex;gap:2px;flex-wrap:wrap}.view-nav,.config-nav {grid-column:1/-1}
+    .nav-link.current::after {display:none}
+    .topbar {min-height:44px;padding:8px 15px}.crumbs {font-size:10px;gap:5px}
+    main {padding:23px 15px}.toolbar {margin:18px 0 14px;gap:10px}.board {gap:8px}.lane {padding-inline:6px}
+    .card strong {font-size:13px}.lane-head {gap:5px}.card {padding:9px}.footnote {flex-wrap:wrap}.card-foot {align-items:flex-end}
+    .studio-panel {padding:15px}.setup-steps {gap:3px 9px;margin:18px 0}.setup-steps a {font-size:11px}.view-nav[hidden] {display:none}
+    .studio-panel table {white-space:normal;table-layout:fixed}
+    .sheet table {white-space:normal}
+    .sheet th,.sheet td {padding:8px 5px}
+    .sheet .pill,.sheet .pending {padding:3px 4px;gap:4px;line-height:1.25}
+    .sheet .inline {gap:4px;flex-wrap:wrap}
+  }
+  @media(max-width:560px) {.board {grid-template-columns:1fr}.lane {min-height:0}}
+  @media(max-width:450px) { .scope-picker button {display:block} .scope-count {display:block;margin-top:2px} }
+  @media print {aside,.tabs {display:none}.frame {display:block}.board {grid-template-columns:repeat(4,1fr)} main {padding:18px 0}.lane,.card {break-inside:avoid}* {print-color-adjust:exact}}
+</style>
+<style id="appearance-rules"></style>
+<style id="appearance-preview-rules"></style>
+</head>
+<body>
+<div class="frame">
+  <aside aria-label="Workspace navigation">
+    <div class="brand"><span class="brand-mark" aria-hidden="true"></span>OpenKern</div>
+    <button id="rail-toggle" aria-expanded="false" aria-controls="rail-content">Navigation</button>
+    <div id="rail-content">
+    <nav class="nav-group workspace-nav" aria-label="Workspaces">
+      <h2 class="nav-label"><a id="directory-nav" href="#workspaces">Workspaces</a></h2>
+      <a class="nav-link" id="tracker-nav" href="#open-board"><span class="ws-icon" data-art="ws-tracker" aria-hidden="true"><span class="look-mark"><span>IT</span></span></span>Issue tracker</a>
+      <a class="nav-link" id="inventory-nav" href="#stock"><span class="ws-icon inventory" data-art="ws-inventory" aria-hidden="true"><span class="look-mark"><span>IN</span></span></span>Inventory</a>
+      <a class="nav-link" id="configuration-nav" href="#config-board"><span class="ws-icon">SD</span>Support desk · Configuration</a>
+      <a class="nav-link" id="setup-nav" href="#setup-types" hidden>Support desk</a>
+    </nav>
+    <nav class="nav-group view-nav" aria-label="Shared views" id="views"></nav>
+    <nav class="nav-group" aria-label="Private views" id="private-views" hidden></nav>
+    <nav class="nav-group config-nav" aria-label="Configuration" id="config"></nav>
+    <div class="account"><span class="avatar" data-art="person-Lukas" aria-hidden="true"><span class="look-mark"><span>L</span></span></span><div><strong>Lukas</strong><small>Signed in</small></div></div>
+    </div>
+  </aside>
+  <div>
+    <header class="topbar"><div class="crumbs" id="crumbs"></div><button id="appearance-open" type="button" class="rule-link">Appearance</button></header>
+    <main id="screen"></main>
+  </div>
+</div>
+<dialog aria-labelledby="issue-heading" id="detail">
+  <div class="dialog-top"><span class="id" id="issue-id"></span><form method="dialog"><button class="dismiss" aria-label="Close issue detail">×</button></form></div>
+  <div id="issue-body"></div>
+</dialog>
+<dialog id="rule-dialog" aria-labelledby="rule-heading">
+  <div class="dialog-top"><span class="kicker" id="rule-context"></span><form method="dialog"><button class="dismiss" aria-label="Close rule">×</button></form></div>
+  <h2 id="rule-heading"></h2>
+  <form method="dialog" id="rule-form"></form>
+</dialog>
+<template id="condition-template">
+  <section class="studio-panel inline-editor" aria-labelledby="condition-heading">
+  <h2 id="condition-heading"></h2>
+  <form id="condition-form">
+    <div class="studio-form">
+      <label>Condition name<input name="name" required maxlength="60" autocomplete="off"></label>
+      <label>Document type<select name="type" aria-label="Document type"><option value="issue">Issue</option><option value="project">Project</option></select></label>
+      <div id="library-expression"></div>
+    </div>
+    <p class="view-only-note" id="condition-uses"></p>
+    <div class="editor-actions"><button value="cancel" formnovalidate>Cancel</button><button class="action-sample" value="save">Save condition</button></div>
+  </form>
+  </section>
+</template>
+<dialog id="private-dialog" aria-labelledby="private-heading">
+  <h2 id="private-heading"></h2>
+  <form id="private-form" class="studio-form">
+    <label>Name<input name="name" required maxlength="100"></label>
+    <label id="layout-choice">Layout<select name="layout"><option value="board">Board</option><option value="table">Table</option></select></label>
+    <label><span id="sort-label"></span><select name="direction"><option value="">Follow shared view</option><option value="asc">Ascending</option><option value="desc">Descending</option></select></label>
+    <div class="editor-actions"><button value="delete" formnovalidate>Delete private view</button><button value="cancel" formnovalidate>Cancel</button><button value="save" class="action-sample">Save</button></div>
+    <p id="private-error" role="alert"></p>
+  </form>
+</dialog>
+<dialog id="grant-dialog" aria-labelledby="grant-heading">
+  <div class="dialog-top"><span id="grant-context" class="kicker"></span><form method="dialog"><button class="dismiss" aria-label="Dismiss grant editor">×</button></form></div>
+  <h2 id="grant-heading">Add grant</h2>
+  <form id="grant-form" method="dialog">
+    <div class="studio-form" id="grant-fields"></div>
+    <div class="dialog-actions"><button value="cancel" formnovalidate>Cancel</button><button class="action-sample" value="save">Save grant</button></div>
+  </form>
+</dialog>
+<dialog id="appearance-dialog" aria-labelledby="appearance-heading">
+  <div class="dialog-top"><span class="kicker" id="appearance-context"></span><form method="dialog"><button class="dismiss" aria-label="Dismiss appearance">×</button></form></div>
+  <h2 id="appearance-heading">Appearance</h2>
+  <form id="appearance-form" method="dialog">
+    <div class="studio-form">
+      <label>Element<select name="element"></select></label>
+      <div class="state-pair">
+        <label>Color<input type="color" name="color"></label>
+        <label>Icon<select name="symbol"></select></label>
+      </div>
+    </div>
+    <div id="look-preview"><small>Preview</small><span id="look-sample"></span></div>
+    <div class="dialog-actions"><button type="button" class="rule-link" id="look-default">Use default</button><button value="cancel" formnovalidate>Cancel</button><button value="save" class="action-sample">Apply to preview</button></div>
+  </form>
+</dialog>
+<dialog id="translation-dialog" aria-labelledby="translation-heading">
+  <div class="dialog-top"><span class="kicker" id="translation-context"></span><form method="dialog"><button class="dismiss" aria-label="Dismiss translations">×</button></form></div>
+  <h2 id="translation-heading">Translations</h2>
+  <form id="translation-form" method="dialog">
+    <div id="translation-edit">
+      <div class="studio-form">
+        <label>English · Workspace default<input name="source" lang="en" readonly></label>
+        <label>German · Deutsch<input name="target" lang="de" maxlength="80" autocomplete="off" aria-describedby="translation-hint"></label>
+        <div><button type="button" class="rule-link" id="suggest-label">Suggest translation</button></div>
+      </div>
+      <p class="view-only-note" id="translation-hint" role="status"></p>
+      <button class="rule-link" type="button" id="use-suggestion" hidden>Use suggestion</button>
+    </div>
+    <div id="translation-review" hidden>
+      <div class="studio-form">
+        <label>On the German board now<input name="currentLabel" readonly></label>
+        <label>After publishing<input name="nextLabel" readonly></label>
+      </div>
+      <p class="view-only-note" id="translation-review-hint"></p>
+    </div>
+    <div class="dialog-actions">
+      <button value="cancel">Cancel</button>
+      <button type="button" class="rule-link" id="edit-translation" hidden>Edit wording</button>
+      <button class="action-sample" value="save" id="advance-translation">Review translation</button>
+    </div>
+  </form>
+</dialog>
+<script>
+  // The assignee walkthrough and editor project board have separate offline datasets.
+  const projects = {
+    'Billing': ['#ba9157','#f5e6cf'],
+    'Customer portal': ['#6692ab','#e1edf1'],
+    'Operations': ['#927eaa','#eae3f1']
+  };
+  const people = {Lukas:'#dfebbd', Maya:'#f5dfcd', Noah:'#d6e9ef', Iris:'#eadcf1'};
+  const states = {todo:'To Do',progress:'In Progress',review:'In Review',done:'Done'};
+  const projectStates = {planning:'Planning',active:'Active',completed:'Completed'};
+  const projectIssues = [
+    {id:38,title:'Add invoice reference to receipts',project:'Billing',owner:'Maya',state:'todo'},
+    {id:46,title:'Align warehouse labels',project:'Operations',owner:'Lukas',state:'todo'},
+    {id:50,title:'Update customer contact form',project:'Customer portal',owner:'Noah',state:'todo'},
+    {id:42,title:'Fix invoice rounding',project:'Billing',owner:'Lukas',state:'progress',pending:true},
+    {id:44,title:'Preserve draft line items',project:'Billing',owner:'Iris',state:'progress'},
+    {id:47,title:'Restore account preferences',project:'Customer portal',owner:'Maya',state:'progress'},
+    {id:39,title:'Check returns handoff',project:'Operations',owner:'Noah',state:'review'},
+    {id:45,title:'Clarify payment terms',project:'Billing',owner:'Lukas',state:'review'}
+  ].sort((a,b)=>a.title.localeCompare(b.title,'en'));
+  const assignedIssues = [
+    {id:1,title:'Align warehouse labels',owner:'Lukas',state:'todo'},
+    {id:2,title:'Fix invoice rounding',owner:'Lukas',state:'progress',pending:true},
+    {id:3,title:'Clarify payment terms',owner:'Lukas',state:'review'}
+  ];
+  const configurationIssues = [
+    {id:1,title:'Review portal copy',owner:'Lukas',state:'review',project:'Customer portal'},
+    {id:2,title:'Review contact form',owner:'Maya',state:'review',project:'Customer portal'},
+    {id:3,title:'Confirm portal access',owner:'Lukas',state:'progress',project:'Customer portal'}
+  ];
+  // Same products, warehouse order and quantities as the Inventory walkthrough.
+  const products = ['Packing sleeves','Shipping labels','Small cartons','Thermal print rolls','Return crates',
+    'Packing tape','Shelf labels','Padded mailers','Cable ties','Paper bags','Pallet wrap','Label holders',
+    'Foam inserts','Packing paper','Shipping tubes','Divider trays','Corner guards','Document wallets'];
+  const quantities = {0:240,1:180,20:96,2:48,21:24,4:12};
+  const stock = ['North warehouse','West warehouse','East warehouse'].flatMap((warehouse,w)=>
+    products.map((product,p)=>{
+      const index=w*products.length+p;
+      return [warehouse,product,quantities[index]??(index+1)/10];
+    }));
+  let firstReview='draft', migrationReview='blocked';
+  let context, view;
+  const routeFor=(route)=>route+(context.person==='Maya'?'/maya':'');
+  function screenContext(route,scope) {
+    const maya=scope==='maya';
+    const person=maya?'Maya':'Lukas';
+    if (route==='workspaces') return {person,workspace:'Workspaces',role:maya?'Member':'Workspace creator',dataset:'Walkthrough directory'};
+    if (route==='stock') return {person,workspace:'Inventory',role:'Counter',dataset:'Warehouse stock',space:'inventory'};
+    if (route==='definition'||route.startsWith('config-')) return {person,workspace:'Support desk · Configuration',role:maya?'Reviewer + Assignee':'Admin + Editor',dataset:'Portal migration',space:'configuration',configuration:true};
+    if (route.startsWith('setup-')||route==='blank-issue'||route==='activated') {
+      const blank=route==='blank-issue';
+      const role=route==='setup-grant-board'?setupRoles[previewRole].label:route==='setup-language-board'?'Editor':
+        blank&&scope==='preview'?'Assignee':route==='setup-workspace'?'Workspace creator':'Admin';
+      return {workspace:blank?'Issue sandbox':'Support desk',person:route==='setup-grant-board'?boardActors[previewRole]:'Lukas',role,
+        dataset:blank?'Blank Issue exercise':route==='activated'||(route==='setup-review' && firstReview==='active')?'First definition · Version 1':'First definition · Draft v1',space:blank?'blank':'support'};
+    }
+    return {person,workspace:'Issue tracker',role:maya?'Editor':'Assignee',dataset:maya?'Project issues':'Assigned issues',space:'tracker'};
+  }
+  function readableIssues() {
+    if (context.configuration) return configurationIssues.filter(i=>context.person==='Lukas'||i.owner===context.person)
+      .map(i=>context.person==='Maya'?{...i,project:null}:i);
+    return context.person==='Maya'?projectIssues:assignedIssues;
+  }
+  const el = id => document.getElementById(id);
+  const icon = type => '<span aria-hidden="true" class="icon '+type+'-icon"></span>';
+  const stateIcon = '<span class="state-icon" aria-hidden="true"></span>';
+  const mark = html=>'<span class="look-mark" aria-hidden="true">'+html+'</span>';
+  const markedText = text=>mark('<span>'+text+'</span>');
+  const pendingBadge=language=>'<span class="pending" data-art="pending">'+mark('<span class="clock"></span>')+(language==='de'?'Prüfung ausstehend':'Check pending')+'</span>';
+  const pending=pendingBadge('en');
+  const readyBadge = '<span class="ready" data-art="ready">'+markedText('✓')+' Ready for activation</span>';
+  const flagBadge=language=>'<span class="tag" data-art="flagged">'+mark('')+(language==='de'?'Markiert':'Flagged')+'</span>';
+  const flaggedBadge=flagBadge('en');
+  const projectStateTones = {planning:'todo',active:'progress',completed:'done'};
+  const statePill = (key,label) => '<span data-art="state-'+key+'" class="pill '+(projectStateTones[key]||key)+'">'+mark(stateIcon)+(label||states[key]||projectStates[key])+'</span>';
+  const workspaceBadge=(space,initials)=>'<span class="ws-icon'+(space==='inventory'?' inventory':'')+'" aria-hidden="true" data-art="ws-'+space+'">'+markedText(initials)+'</span>';
+  const layoutMark=mode=>'<span class="nav-art" data-art="layout-'+mode+'">'+mark(icon(mode))+'</span>';
+  const artIcons={circle:['Circle','○'],diamond:['Diamond','◆'],flag:['Flag','⚑'],star:['Star','★'],check:['Check','✓'],square:['Square','■'],triangle:['Triangle','▲']};
+  const lookSpaces={tracker:'Issue tracker',inventory:'Inventory',support:'Support desk',configuration:'Support desk · Configuration',blank:'Issue sandbox'};
+  const appearances=new Map();
+  const lastArt=new Map();
+  function appearanceItems(space) {
+    const items=[];
+    const add=(group,id,label,color,sample)=>items.push({group,id,label,color,sample});
+    if (space!=='inventory') {
+      const tones={todo:'#67716c',progress:'#2a6494',review:'#825588',done:'#40805c'};
+      const stateGroup=(group,entries)=>Object.entries(entries).forEach(([id,label])=>
+        add(group,'state-'+id,label,tones[projectStateTones[id]||id],statePill(id)));
+      stateGroup('Issue workflow',space==='blank'?{progress:states.progress,done:states.done}:states);
+      if (space==='support') stateGroup('Project workflow',projectStates);
+      if (space==='tracker') add('Proposed workflow','state-awaiting','Awaiting Approval',tones.review,
+        '<span class="pill review" data-art="state-awaiting">'+mark(stateIcon)+'Awaiting Approval</span>');
+    }
+    if (space!=='blank') {
+      const initials={tracker:'IT',inventory:'IN',support:'SD',configuration:'SD'};
+      add('Workspace','ws-'+space,lookSpaces[space],space==='inventory'?'#c7d9e7':'#dbdfc7',workspaceBadge(space,initials[space])+' '+lookSpaces[space]);
+    }
+    if (space==='support') for (const [id,type] of Object.entries(setupTypes)) {
+      add('Document types','type-'+id,type.label,'#576863','<span class="type-art" data-art="type-'+id+'">'+mark(icon('file'))+'</span> '+type.label);
+    }
+    if (space==='tracker' && context.person==='Maya') for (const [name,[color]] of Object.entries(projects)) add('Projects','project-'+name,name,color,project(name));
+    const navItems=space==='tracker'?[['Open issues','grid'],['My open issues','person']]:
+      space==='inventory'?[['Stock on hand','table']]:[['Workspace setup','file'],['Condition library','grid']];
+    for (const [name,symbol] of navItems)
+      add('Navigation','nav-'+name,name,'#d5e3da','<span class="nav-art" data-art="nav-'+name+'">'+mark(icon(symbol))+'</span> '+name);
+    if (space==='inventory'||space==='tracker') for (const mode of (space==='tracker'?['board','table']:['table'])) {
+      const name=mode==='board'?'Board':'Table';
+      add('Layouts','layout-'+mode,name,'#576863',layoutMark(mode)+' '+name);
+    }
+    if (space==='tracker'||space==='support') {
+      add('Status badges','pending','Check pending','#77500b',pending);
+      add('Status badges','ready','Ready for activation','#285a3d',readyBadge);
+    }
+    if (space==='support') add('Status badges','flagged','Flagged','#42544a',flaggedBadge);
+    for (const name of Object.keys(people).filter(name=>space==='tracker'||space==='support'||name==='Lukas'))
+      add('People','person-'+name,name,people[name],avatar(name)+' '+name);
+    return items;
+  }
+  function appearanceCss(selector,look) {
+    let css='';
+    if (look.color) {
+      const color=look.color;
+      const tone='color-mix(in srgb,'+color+' 35%,#192623)';
+      const wash='color-mix(in srgb,'+color+' 16%,white)';
+      css+=selector+'{--tone:'+tone+';--lane:'+wash+';--accent:color-mix(in srgb,'+color+' 65%,#687871)}'+
+        selector+':is(.pill,.pending,.ready,.tag,.ws-icon,.avatar,.type-art,.nav-art){background:'+wash+';color:'+tone+';border-color:var(--accent)}'+
+        selector+':is(.nav-art,.type-art){display:inline-grid;place-items:center;min-width:21px;min-height:21px;border-radius:4px}'+
+        selector+'.project .project-mark{background:'+wash+';border-color:'+tone+'}'+
+        selector+'>.look-mark{color:'+tone+'}';
+    }
+    if (look.symbol) css+=selector+'>.look-mark{display:inline-flex}'+selector+'>.look-mark>*{display:none}'+
+      selector+'>.look-mark::before{content:"'+artIcons[look.symbol][1]+'";font:600 13px/1 system-ui}'+
+      selector+'.empty>.look-mark{display:flex}';
+    return css;
+  }
+  function applyAppearances() {
+    const rules=[];
+    for (const [space,items] of appearances) for (const [id,look] of items) {
+      const scope=id.startsWith('ws-')?'':'body[data-art-space="'+space+'"] ';
+      rules.push(appearanceCss(scope+':is(.frame,dialog:not(#appearance-dialog)) [data-art="'+CSS.escape(id)+'"]',look));
+    }
+    el('appearance-rules').textContent=rules.join('\n');
+  }
+  const appearanceForm=el('appearance-form');
+  let appearanceCatalog=[];
+  function previewAppearance() {
+    const form=appearanceForm.elements;
+    const item=appearanceCatalog.find(item=>item.id===form.element.value);
+    const look={color:form.color.value===item.color?'':form.color.value,symbol:form.symbol.value};
+    el('look-sample').innerHTML=item.sample;
+    el('appearance-preview-rules').textContent=appearanceCss('#look-sample [data-art="'+CSS.escape(item.id)+'"]',look);
+    return look;
+  }
+  function loadAppearance(defaults=false) {
+    const form=appearanceForm.elements;
+    const item=appearanceCatalog.find(item=>item.id===form.element.value);
+    const look=defaults?{}:appearances.get(document.body.dataset.artSpace)?.get(item.id)||{};
+    form.color.value=look.color||item.color;
+    form.symbol.value=look.symbol||'';
+    previewAppearance();
+  }
+  function openAppearance(element) {
+    const space=document.body.dataset.artSpace;
+    appearanceCatalog=appearanceItems(space);
+    const select=appearanceForm.elements.element;
+    select.replaceChildren();
+    for (const group of new Set(appearanceCatalog.map(item=>item.group))) {
+      const options=document.createElement('optgroup');
+      options.label=group;
+      for (const item of appearanceCatalog.filter(item=>item.group===group)) options.append(new Option(item.label,item.id));
+      select.append(options);
+    }
+    const previous=element||lastArt.get(space);
+    select.value=appearanceCatalog.some(item=>item.id===previous)?previous:(space==='inventory'?'ws-inventory':'state-progress');
+    el('appearance-context').textContent=lookSpaces[space];
+    loadAppearance();
+    el('appearance-dialog').showModal();
+    select.focus();
+  }
+  el('appearance-open').addEventListener('click',()=>openAppearance());
+  appearanceForm.elements.symbol.add(new Option('Default icon',''));
+  for (const [id,[label,glyph]] of Object.entries(artIcons)) appearanceForm.elements.symbol.add(new Option(glyph+'  '+label,id));
+  appearanceForm.elements.element.addEventListener('change',()=>loadAppearance());
+  appearanceForm.elements.color.addEventListener('input',previewAppearance);
+  appearanceForm.elements.symbol.addEventListener('change',previewAppearance);
+  el('look-default').addEventListener('click',()=>loadAppearance(true));
+  appearanceForm.addEventListener('submit',event=>{
+    if (event.submitter?.value!=='save') return;
+    event.preventDefault();
+    const space=document.body.dataset.artSpace,id=appearanceForm.elements.element.value,look=previewAppearance();
+    if (!appearances.has(space)) appearances.set(space,new Map());
+    if (look.color||look.symbol) appearances.get(space).set(id,look);
+    else appearances.get(space).delete(id);
+    lastArt.set(space,id);
+    applyAppearances();
+    el('appearance-dialog').close();
+  });
+  function avatar(name,language='en') {
+    return '<span class="avatar" data-art="person-'+name+'" title="'+name+'" aria-label="'+(language==='de'?'Zuständig: ':'Assignee ')+name+'" style="--avatar-bg:'+people[name]+'">'+markedText(name[0])+'</span>';
+  }
+  function project(name) {
+    const [stroke,fill] = projects[name];
+    return '<span class="project" data-art="project-'+name+'" style="--project-color:'+stroke+';--project-bg:'+fill+'">'+mark('<i class="project-mark"></i>')+name+'</span>';
+  }
+  function navLink(href,label,symbol,selected) {
+    return '<a class="nav-link'+(selected?' current':'')+'" href="#'+href+'"'+(selected?' aria-current="page"':'')+'><span class="nav-art" data-art="nav-'+label+'">'+mark(icon(symbol))+'</span>'+label+'</a>';
+  }
+  function heading(group,title,summary,action='') {
+    return '<p class="kicker" title="'+group+'">'+context.workspace+' · '+context.person+' ('+context.role+') · '+context.dataset+'</p>'+
+      '<div class="view-heading"><h1>'+title+'</h1>'+action+'</div><p class="summary">'+summary+'</p>';
+  }
+  function card(issue,language='en') {
+    return '<button class="card" data-issue="'+issue.id+'"><span class="card-head">ISS-'+issue.id+(issue.flagged?' '+flagBadge(language):'')+'</span><strong lang="en">'+issue.title+'</strong>'+
+      (issue.pending?pendingBadge(language):'')+'<span class="card-foot">'+(issue.project?project(issue.project):issue.owner)+avatar(issue.owner,language)+'</span></button>';
+  }
+  function board(rows,language) {
+    return '<div class="board">'+Object.entries(states).map(([key,label])=>{
+      const cards = rows.filter(issue=>issue.state===key);
+      if (context.configuration && migrationReview==='active' && key==='review') label='Awaiting Approval';
+      const art=' data-art="state-'+key+'"';
+      const empty = '<div class="empty"'+art+'>'+mark(stateIcon)+(language==='de'?'Keine passenden Vorgänge':'No matching issues')+
+        (key==='done'?'<small>'+(language==='de'?'Diese Ansicht zeigt offene Vorgänge.':'This view excludes completed issues.')+'</small>':'')+'</div>';
+      return '<section class="lane '+key+'"'+art+'><header class="lane-head"'+art+'>'+mark(stateIcon)+'<h2>'+
+        (language?workspaceLabel('issue.state.'+key,language):label)+'</h2><span class="count">'+cards.length+'</span></header>'+
+        (cards.length?cards.map(issue=>language?languageCard(issue,language):card(issue)).join(''):empty)+'</section>';
+    }).join('')+'</div>';
+  }
+  function table(headers,body) {
+    return '<div class="sheet"><table><thead><tr>'+headers.map(label=>'<th scope="col"'+(label==='On hand'?' class="number"':'')+'>'+label+'</th>').join('')+
+      '</tr></thead><tbody>'+body+'</tbody></table></div>';
+  }
+  function issueStatePill(issue) {
+    return statePill(issue.state,context.configuration && migrationReview==='active' && issue.state==='review'?'Awaiting Approval':null);
+  }
+  function issuesTable(rows,mine) {
+    const body = rows.map(issue=>'<tr><td><span class="issue-cell"><span class="id">ISS-'+issue.id+'</span><button class="title-link" data-issue="'+issue.id+'">'+issue.title+'</button></span></td>'+
+      (mine?'<td><span class="inline">'+avatar(issue.owner)+issue.owner+'</span></td>':'')+
+      '<td><span class="issue-cell">'+issueStatePill(issue)+(issue.pending?pending:'')+'</span></td></tr>').join('');
+    return table(['Issue',...(mine?['Assignee']:[]),'State'],body);
+  }
+  function privateKey() { return 'openkern.reference.views.'+context.person+'.'+context.workspace; }
+  function privateViews() {
+    try { return JSON.parse(localStorage.getItem(privateKey()))||[]; } catch { return []; }
+  }
+  function viewRoute(layout=view.layout,page=1,preset=view.preset) {
+    const route=view.inventory?'stock':(context.configuration?'config-':'')+(view.mine?'mine-':'open-')+layout;
+    const params=new URLSearchParams();
+    if (preset) params.set('private',preset.id);
+    if (page>1) params.set('page',page);
+    return routeFor(route)+(params.size?'?'+params:'');
+  }
+  function viewToolbar(filters,layouts) {
+    return '<div class="toolbar"><div class="meta">'+filters+'</div>'+layouts+'</div>';
+  }
+  function privateAction() {
+    return '<button class="rule-link" data-edit-private>'+(view.preset?'Edit private view':'Save private view')+'</button>';
+  }
+  function resultFooter(total,page=1) {
+    const start=(page-1)*50;
+    return '<footer class="footnote"><span>'+(total?(start+1)+'–'+Math.min(start+50,total):'0')+' of '+total+'</span>'+
+      (total>50?'<nav class="inline" aria-label="Result pages">'+(page>1?'<a class="rule-link" href="#'+viewRoute(view.layout,page-1)+'">Previous</a>':'')+
+      (start+50<total?'<a class="rule-link" href="#'+viewRoute(view.layout,page+1)+'">Next</a>':'')+'</nav>':'')+'<span>Active records only</span></footer>';
+  }
+  function issueScreen() {
+    const {mine,layout,title,preset}=view;
+    const descending=preset?.direction==='desc';
+    const rows=readableIssues().filter(issue=>!mine||issue.owner===context.person)
+      .sort((a,b)=>(descending?-1:1)*a.title.localeCompare(b.title,'en'));
+    const tabs=['board','table'].map(mode=>'<a href="#'+viewRoute(mode)+'"'+(mode===layout?' aria-current="page"':'')+'>'+layoutMark(mode)+(mode==='board'?'Board':'Table')+'</a>').join('');
+    return heading(preset?'Private view':'Shared view',escapeHtml(title),(preset?'Private view · ':'')+rows.length+' visible issues'+(mine?' assigned to '+context.person:'')+
+      (context.dataset==='Project issues'?' across '+new Set(rows.map(issue=>issue.project)).size+' projects':'')+'.',privateAction())+
+      viewToolbar('<span class="tag">State ≠ Done</span>'+(mine?'<span class="tag">Assignee = me</span>':'')+
+        '<span class="tag">'+(descending?'↓':'↑')+' Title</span>','<nav class="tabs" aria-label="View layout">'+tabs+'</nav>')+
+      (layout==='table'?issuesTable(rows,mine):board(rows))+resultFooter(rows.length);
+  }
+  function inventoryScreen(params) {
+    const ascending=view.preset?.direction==='asc';
+    const page=params.get('page')==='2'?2:1;
+    const sorted=[...stock].sort((a,b)=>(ascending?1:-1)*(a[2]-b[2]));
+    const rows=sorted.slice((page-1)*50,page*50).map(([warehouse,productName,quantity])=>'<tr><td>'+warehouse+'</td><td><b>'+productName+'</b></td><td class="number">'+quantity+'</td></tr>').join('');
+    return heading(view.preset?'Private view':'Shared view',escapeHtml(view.title),(view.preset?'Private view · ':'')+'Current quantities by warehouse and product.',privateAction())+
+      viewToolbar('<span class="tag">Active records</span><span class="tag">'+(ascending?'↑':'↓')+' On hand</span>','<span class="inline">'+layoutMark('table')+'Table</span>')+
+      table(['Warehouse','Product','On hand'],rows)+resultFooter(stock.length,page);
+  }
+  function openPrivateEditor() {
+    const form=el('private-form'), preset=view.preset;
+    el('private-heading').textContent=preset?'Edit private view':'Save private view';
+    el('sort-label').textContent='Sort by '+(view.inventory?'On hand':'Title');
+    el('layout-choice').hidden=view.inventory;
+    form.elements.namedItem('name').value=view.title;
+    form.elements.layout.value=view.layout;
+    form.elements.direction.value=preset?.direction||'';
+    form.querySelector('[value=delete]').hidden=!preset;
+    el('private-error').textContent='';
+    el('private-dialog').showModal();
+  }
+  el('private-form').addEventListener('submit',event=>{
+    event.preventDefault();
+    const action=event.submitter?.value;
+    if (action==='cancel') {el('private-dialog').close();return;}
+    const form=event.target;
+    const name=form.elements.namedItem('name').value.trim();
+    if (action==='save'&&!name) {el('private-error').textContent='Enter a view name.';return;}
+    const presets=privateViews().filter(p=>p.id!==view.preset?.id);
+    const preset=action==='save'?{id:view.preset?.id||crypto.randomUUID(),source:view.source,name,
+      layout:form.elements.layout.value,direction:form.elements.direction.value}:null;
+    if (preset) presets.push(preset);
+    try { localStorage.setItem(privateKey(),JSON.stringify(presets)); }
+    catch { el('private-error').textContent='This browser could not save the view.';return; }
+    el('private-dialog').close();
+    const hash='#'+viewRoute(preset?.layout||view.layout,1,preset);
+    if (location.hash===hash) render(); else location.hash=hash;
+  });
+  function directoryScreen() {
+    const entry=(route,title,detail)=>'<a href="#'+route+'"><span><strong>'+title+'</strong><small>'+detail+'</small></span><span aria-hidden="true">→</span></a>';
+    const maya=context.person==='Maya';
+    return heading('Workspace directory','Workspaces','Choose a workspace to open its shared views.',
+      maya?'':'<a class="action-sample" href="#setup-workspace">New workspace</a>')+
+      '<div class="directory">'+entry(routeFor('open-board'),'Issue tracker',maya?'Editor · Project issues':'Assignee · Assigned issues')+
+      entry(routeFor('stock'),'Inventory','Counter · Warehouse stock')+
+      entry(routeFor('config-board'),'Support desk · Configuration',(maya?'Reviewer + Assignee':'Admin + Editor')+' · Portal migration')+
+      (!maya && firstReview==='active'?entry('activated','Support desk','Admin · First definition'):'')+'</div>'+
+      '<div class="setup-footer"><a class="back-link" href="#workspaces'+(maya?'':'/maya')+'">View directory as '+(maya?'Lukas':'Maya')+'</a></div>';
+  }
+  function definitionScreen() {
+    const blocked=migrationReview==='blocked', active=migrationReview==='active';
+    const admin=context.person==='Lukas';
+    const affected=readableIssues().filter(issue=>issue.state==='review');
+    return heading('Workspace setup','Review proposal','Replace In Review with Awaiting Approval and allow equal start and end dates.')+
+      '<div class="toolbar"><div class="meta"><span class="tag">Active version '+(active?2:1)+'</span>'+
+      (active?'':'<span class="tag">Proposed version 2</span>')+'</div>'+
+      (blocked?'<strong class="pending">Activation blocked</strong>':active?'<strong class="ready">Version 2 active</strong>':readyBadge)+'</div>'+
+      '<section class="proposal"><h2 class="section-title">State mapping</h2><div class="mapping">'+statePill('review')+' → '+
+      (blocked?'<span class="tag">Mapping required</span>':'<span class="pill review">Awaiting Approval</span>')+'</div>'+
+      (blocked?'<p>Choose a replacement for In Review before activation.</p>'+(admin?
+        '<form id="migration-form" class="view-actions"><label>Replacement state <select required name="target"><option value="">Select state</option><option>Awaiting Approval</option></select></label><button class="action-sample">Confirm mappings</button></form>':
+        '<p>A workspace administrator can confirm the mapping.</p>'):'')+'</section>'+
+      '<section class="proposal"><h2 class="section-title">End date validation</h2><p>End date may equal Start date when both are set.</p>'+
+      '<button class="concept-link" type="button" data-view-rule>View rule</button></section>'+
+      '<section class="proposal"><h2 class="section-title">Issues changing state</h2><p>'+affected.length+' visible to '+context.person+'</p>'+
+      table(['Number','Title','Mapped state'],affected.map(issue=>'<tr><td class="id">ISS-'+issue.id+'</td><td>'+issue.title+'</td><td>'+(blocked?'Mapping required':'Awaiting Approval')+'</td></tr>').join(''))+
+      '<div class="proposal-footer">'+(!admin?'<span class="tag">View only</span>':migrationReview==='ready'?'<button class="action-sample" data-activate-migration>Activate version 2</button>':'')+
+      '<a class="rule-link" href="#'+routeFor('config-board')+'">Open active board</a></div></section>';
+  }
+  // Setup frames depict a new draft, independent of the populated issue tracker.
+  const setupSteps = [
+    {key:'workspace', label:'Workspace', title:'Create a workspace', summary:'Start with an empty definition and give the workspace a name.', next:'Create draft', content:workspaceFrame},
+    {key:'types', label:'Document types', title:'Define document types', summary:'Choose a document type to configure its fields and workflow.', next:'Configure fields', content:typesFrame},
+    {key:'fields', label:'Fields', title:'Configure fields', summary:'Choose the fields and validation rules for each document type.', next:'Configure workflow', content:fieldsFrame},
+    {key:'workflow', label:'Workflow', title:'Configure workflow', summary:'Choose a starting state and the transitions between states.', next:'Configure permissions', content:workflowFrame},
+    {key:'roles', label:'Roles & permissions', title:'Roles & permissions', summary:'Choose a workspace role and see what it can do with documents, fields and workflows.', next:'Configure field rules', content:rolesFrame},
+    {key:'conditions', label:'Field rules', title:'Configure field rules', summary:'Choose a rule to see which values it accepts.', next:'Review definition', content:conditionsFrame},
+    {key:'review', label:'Review', title:'Review the first definition', summary:'Check the Support desk proposal before activating version 1.', content:reviewFrame}
+  ];
+  function panel(title,body) {
+    return '<section class="studio-panel"><h2 class="section-title">'+title+'</h2>'+body+'</section>';
+  }
+  function setting(label,value,code=false) {
+    return '<label>'+label+'<input readonly '+(code?'class="code" ':'')+'value="'+value+'"></label>';
+  }
+  function choice(label,value) {
+    return '<label>'+label+'<select disabled aria-label="'+label+'"><option>'+value+'</option></select></label>';
+  }
+  function workspaceFrame() {
+    return panel('Workspace details','<div class="studio-form">'+setting('Workspace name','Support desk')+
+      choice('Starting point','Blank workspace')+'</div><a class="concept-link" href="#blank-issue">Start with a blank Issue →</a>')+
+      panel('Workspace preview','<div class="draft-tile">'+workspaceBadge('support','SD')+'<div><strong>Support desk</strong><small>Draft workspace</small></div></div>'+
+        '<dl><dt>Created by</dt><dd>Lukas</dd><dt>Document types</dt><dd>0</dd><dt>Documents</dt><dd>0</dd></dl>');
+  }
+  function typesFrame() {
+    const rows=Object.entries(setupTypes).map(([id,type])=>'<button type="button" data-setup-type="'+id+'" class="type-row'+
+      (type===setupType?' selected':'')+'" aria-pressed="'+(type===setupType)+'"><span data-art="type-'+id+'" class="type-art">'+mark(icon('file'))+'</span><span><b>'+type.label+'</b><small>'+
+      type.fields.length+' fields · '+Object.keys(type.states).length+' workflow states</small></span></button>').join('');
+    return panel('Document types','<div class="type-list">'+rows+'</div>')+
+      panel(setupType.label+' settings','<div class="studio-form">'+setting('Display label',setupType.label)+setting('Stable type ID',setupType.label.toLowerCase(),true)+
+        setting('Document number prefix',setupType.prefix,true)+'<div><button class="rule-link" type="button" data-edit-art="type-'+setupType.label.toLowerCase()+'">Edit appearance</button></div></div>');
+  }
+  const comparisons = {
+    greaterThan:{date:'after',quantity:'greater than',test:(a,b)=>a>b},
+    greaterThanOrEqual:{date:'on or after',quantity:'at least',test:(a,b)=>a>=b},
+    lessThan:{date:'before',quantity:'less than',test:(a,b)=>a<b},
+    lessThanOrEqual:{date:'on or before',quantity:'at most',test:(a,b)=>a<=b}
+  };
+  const issueFields = [
+    ['Title','Text'], ['Assignee subject','Text'], ['Project','Reference'], ['Resolution','Text'],
+    ['Start date','Date'], ['End date','Date'], ['Hours spent','Quantity'], ['Budgeted hours','Quantity'],
+    ['External ID','Text'], ['Related issue','Reference'], ['Flagged','Boolean']
+  ];
+  const sampleValues = {
+    'Title':['Fix invoice rounding','Update login page'], 'Assignee subject':['Lukas','Maya'],
+    'Project':['Billing','Operations'], 'Resolution':['Fixed','Duplicate'],
+    'Start date':['10 Aug','11 Aug'], 'End date':['12 Aug','13 Aug'],
+    'Hours spent':['6 h','7 h'], 'Budgeted hours':['8 h','9 h'],
+    'External ID':['EXT-42','EXT-43'], 'Related issue':['ISS-38','ISS-42'], 'Flagged':['True','False']
+  };
+  const transitions = {
+    start:['Start','todo','progress'], review:['Request review','progress','review'],
+    resume:['Resume','review','progress'], close:['Close','progress','done']
+  };
+  const rules = {
+    title:{kind:'Required on save',field:'Title',required:true},
+    resolution:{kind:'Required on transition',field:'Resolution',transitions:['close']},
+    date:{kind:'Date comparison',field:'End date',operator:'greaterThan',otherField:'Start date'},
+    hours:{kind:'Quantity comparison',field:'Hours spent',operator:'lessThanOrEqual',otherField:'Budgeted hours'},
+    external:{kind:'Uniqueness',fields:['External ID']},
+    projectTitle:{kind:'Uniqueness',fields:['Project','Title']},
+    related:{kind:'Reference rules',field:'Related issue',states:['todo','progress','review'],onDelete:'block'}
+  };
+  let uniqueScope = 'all';
+  const setupTypes = {
+    issue:{label:'Issue',prefix:'ISS-',fields:issueFields,states,transitions,rules,initial:'todo',selectedRule:'date',selectedTransition:'close'},
+    project:{label:'Project',prefix:'PRJ-',fields:[['Name','Text'],['Project lead','Text'],['Start date','Date'],['Target date','Date'],['Completion note','Text']],
+      states:projectStates,initial:'planning',selectedTransition:'launch',selectedRule:'lead',
+      transitions:{launch:['Launch','planning','active'],complete:['Complete','active','completed'],reopen:['Reopen','completed','active']},
+      rules:{
+        name:{kind:'Required on save',field:'Name',required:true},
+        lead:{kind:'Required on transition',field:'Project lead',transitions:['launch']},
+        targetDate:{kind:'Date comparison',field:'Target date',operator:'greaterThanOrEqual',otherField:'Start date'},
+        completion:{kind:'Required on transition',field:'Completion note',transitions:['complete']}
+      }}
+  };
+  let setupType=setupTypes.issue;
+  const germanSuggestions={
+    issue:{state:{todo:'Offen',progress:'In Bearbeitung',review:'In Prüfung',done:'Erledigt'},
+      transition:{start:'Beginnen',review:'Prüfung anfordern',resume:'Fortsetzen',close:'Schließen'}},
+    project:{state:{planning:'Planung',active:'Aktiv',completed:'Abgeschlossen'},
+      transition:{launch:'Starten',complete:'Abschließen',reopen:'Wieder öffnen'}}
+  };
+  const workflowLabels=new Map();
+  for (const [type,definition] of Object.entries(setupTypes)) {
+    for (const [kind,items] of Object.entries({state:definition.states,transition:definition.transitions})) {
+      for (const [id,item] of Object.entries(items)) {
+        const key=[type,kind,id].join('.');
+        const suggestion=germanSuggestions[type][kind][id];
+        workflowLabels.set(key,{source:kind==='state'?item:item[0],suggestion,
+          de:['issue.transition.close','issue.state.review'].includes(key)?'':suggestion});
+      }
+    }
+  }
+  let languagePreview='de';
+  const exampleTranslationProvider='LibreTranslate';
+  const onLanguageBoard=()=>location.hash==='#setup-language-board';
+  function workspaceLabel(key,language) {
+    const label=workflowLabels.get(key);
+    const german=language==='de' && label.de;
+    return '<span lang="'+(german?'de':'en')+'">'+escapeHtml(german||label.source)+'</span>';
+  }
+  function openTranslation(key) {
+    const label=workflowLabels.get(key);
+    const [type,kind]=key.split('.');
+    const form=el('translation-form');
+    form.dataset.key=key;
+    form.elements.source.value=label.source;
+    form.elements.target.value=label.de;
+    el('translation-context').textContent=setupTypes[type].label+' · Workflow '+kind;
+    el('translation-hint').textContent='An empty German label uses the English workspace default.';
+    el('use-suggestion').hidden=true;
+    el('suggest-label').hidden=!exampleTranslationProvider;
+    el('suggest-label').textContent='Get suggestion from '+exampleTranslationProvider;
+    showTranslationReview(false);
+    el('translation-dialog').showModal();
+    form.elements.target.focus();
+  }
+  el('suggest-label').addEventListener('click',()=>{
+    const label=workflowLabels.get(el('translation-form').dataset.key);
+    el('translation-hint').textContent=exampleTranslationProvider+' suggests “'+label.suggestion+'”';
+    el('use-suggestion').hidden=false;
+  });
+  el('use-suggestion').addEventListener('click',()=>{
+    const form=el('translation-form');
+    form.elements.target.value=workflowLabels.get(form.dataset.key).suggestion;
+    el('translation-hint').textContent='You can edit the wording before review.';
+    el('use-suggestion').hidden=true;
+    form.elements.target.focus();
+  });
+  function showTranslationReview(review) {
+    el('translation-edit').hidden=review;
+    el('translation-review').hidden=!review;
+    el('edit-translation').hidden=!review;
+    el('translation-heading').textContent=review?'Review German translation':'Translations';
+    el('advance-translation').textContent=review?'Publish translation':'Review translation';
+  }
+  el('edit-translation').addEventListener('click',()=>{
+    showTranslationReview(false);
+    el('translation-form').elements.target.focus();
+  });
+  el('translation-form').addEventListener('submit',event=>{
+    if (event.submitter?.value!=='save') return;
+    event.preventDefault();
+    const form=event.currentTarget;
+    const label=workflowLabels.get(form.dataset.key);
+    const draft=form.elements.target.value.trim();
+    if (el('translation-review').hidden) {
+      form.elements.currentLabel.value=label.de||label.source;
+      form.elements.currentLabel.lang=label.de?'de':'en';
+      form.elements.nextLabel.value=draft||label.source;
+      form.elements.nextLabel.lang=draft?'de':'en';
+      el('translation-review-hint').textContent=draft?'Publishing makes this wording visible on the German board.':'The German board will use the English workspace default.';
+      showTranslationReview(true);
+      el('edit-translation').focus();
+      return;
+    }
+    label.de=draft;
+    el('translation-dialog').close();
+    render();
+    const returnTo=onLanguageBoard()?el('screen').querySelector('[name=boardLanguage]'):el('screen').querySelector('[data-translate]');
+    returnTo?.focus({preventScroll:true});
+  });
+  const projectPreview = {number:'PRJ-1','Name':'Billing rollout','Project lead':'Maya','Start date':'10 Aug','Target date':'28 Aug','Completion note':'—'};
+  const previewIssues = [{number:'ISS-1',title:'Verify invoice totals',project:'PRJ-1',state:'progress'}];
+  function typeSwitch() {
+    return '<div class="type-switch"><span>Document type</span><div class="tabs" role="group" aria-label="Document type">'+
+      Object.entries(setupTypes).map(([id,type])=>'<button type="button" data-setup-type="'+id+'" aria-pressed="'+(setupType===type)+'">'+type.label+'</button>').join('')+'</div></div>';
+  }
+  function ruleName(rule) {
+    return rule.field || rule.fields.join(' + ');
+  }
+  function comparisonPhrase(rule,operator=rule.operator) {
+    return comparisons[operator][rule.kind==='Date comparison'?'date':'quantity'];
+  }
+  function ruleSentence(rule,scope=uniqueScope,type=setupType) {
+    if (rule.operator) return rule.field+' must be '+comparisonPhrase(rule)+' '+rule.otherField+' when both are set.';
+    if (rule.kind==='Required on save') return rule.field+(rule.required?' is required on every save.':' can be left blank.');
+    if (rule.transitions) return rule.transitions.length?rule.field+' is required on '+rule.transitions.map(id=>type.transitions[id][0]).join(', ')+'.':rule.field+' is optional on every transition.';
+    if (rule.states) {
+      const targets=rule.states.length?'issues in '+rule.states.map(id=>states[id]).join(', '):'active issues in any state';
+      return 'New links can point to '+targets+'. '+(rule.onDelete==='block'?'A linked issue must be unlinked before deletion.':'Deleting a linked issue keeps its link marked as deleted.');
+    }
+    if (!rule.fields.length) return 'Select at least one field.';
+    const values = rule.fields.length===1?rule.fields[0]:'The combination of '+rule.fields.join(' + ');
+    return values+' must be unique across '+(scope==='all'?'active and archived':'active')+' issues.';
+  }
+  function fieldRuleLink(id,rule) {
+    let label = rule.kind;
+    if (rule.operator) {
+      const phrase = comparisonPhrase(rule);
+      label=phrase[0].toUpperCase()+phrase.slice(1)+' '+rule.otherField+' when both are set';
+    } else if (rule.fields) label='Unique · '+rule.fields.join(' + ');
+    else if (rule.transitions) label=rule.transitions.length?'Required on '+rule.transitions.map(key=>setupType.transitions[key][0]).join(', '):'Optional';
+    else if (rule.kind==='Required on save') label=rule.required?'Required':'Optional';
+    return '<button type="button" data-edit-rule="'+id+'" class="rule-link">'+label+'</button>';
+  }
+  function fieldsFrame() {
+    const rows=setupType.fields.map(([label,type])=>{
+      const links=Object.entries(setupType.rules).filter(([,rule])=>rule.field===label || rule.fields?.includes(label)).map(([id,rule])=>fieldRuleLink(id,rule));
+      return '<tr'+(setupType===setupTypes.issue && label==='Project'?' class="selected-field"':'')+'><td>'+label+'</td><td>'+type+'</td><td><div class="field-rules">'+(links.join('')||'Optional')+'</div></td></tr>';
+    }).join('');
+    const fields=panel(setupType.label+' fields',table(['Label','Field type','Validation'],rows));
+    if (setupType===setupTypes.project) {
+      const linked=previewIssues.filter(issue=>issue.project===projectPreview.number).map(issue=>'<div class="type-row"><span><small>'+issue.number+
+        '</small><b>'+issue.title+'</b></span>'+statePill(issue.state)+'</div>').join('');
+      return fields+panel('Record preview','<div class="draft-tile"><span class="ws-icon" data-art="type-project">'+markedText('P')+'</span><div><small>'+projectPreview.number+'</small><strong>'+projectPreview.Name+'</strong></div></div>'+
+        '<dl><dt>State</dt><dd>'+statePill('active')+'</dd>'+setupType.fields.filter(([field])=>field!=='Name').map(([field])=>
+          '<dt>'+field+'</dt><dd>'+projectPreview[field]+'</dd>').join('')+'</dl><h3>Linked issues</h3>'+
+        linked);
+    }
+    return fields+panel('New field on Issue','<div class="studio-form">'+setting('Display label','Project')+setting('Stable field ID','project',true)+
+      choice('Field type','Reference')+choice('Target document type','Project')+'</div><p>Each issue can link to one project. The project lists its issues through this field.</p>');
+  }
+  function workflowFrame() {
+    const {label,states:labels,transitions:actions,selectedTransition}=setupType;
+    const [action,from,to]=actions[selectedTransition];
+    const rows=Object.entries(actions).map(([id,[name,source,target]])=>'<tr'+(id===selectedTransition?' class="selected-field"':'')+
+      '><td><button class="rule-link" type="button" data-transition="'+id+'" aria-pressed="'+(id===selectedTransition)+'">'+name+
+      '</button></td><td>'+statePill(source)+'</td><td>'+statePill(target)+'</td></tr>').join('');
+    const requirements=Object.entries(setupType.rules).filter(([,rule])=>rule.transitions);
+    const required=requirements.filter(([,rule])=>rule.transitions.includes(selectedTransition)).map(([,rule])=>rule.field);
+    const editLinks=requirements.filter(([,rule])=>requirements.length===1 || rule.transitions.includes(selectedTransition)).map(([id,rule])=>
+      '<button type="button" class="rule-link" data-edit-rule="'+id+'">'+(requirements.length===1?'Edit transition requirement':'Edit '+rule.field.toLowerCase()+' requirement')+'</button>').join('');
+    const check=setupType===setupTypes.issue && selectedTransition==='close';
+    return panel(label+' workflow','<div class="studio-form">'+choice('Starting state',labels[setupType.initial])+'</div><h3>States</h3>'+
+      '<div class="state-list">'+Object.entries(labels).map(([id,name])=>'<button type="button" data-edit-art="state-'+id+'" aria-label="Edit '+name+' appearance">'+statePill(id)+'</button>').join('')+'</div><h3>Transitions</h3><div class="transition-table">'+table(['Action','From','To'],rows)+'</div>')+
+      panel('Transition settings','<div class="studio-form">'+setting('Action label',action)+
+        '<div class="label-tools"><button type="button" class="rule-link" data-translate="'+label.toLowerCase()+'.transition.'+selectedTransition+'">Translations…</button>'+
+        (setupType===setupTypes.issue?'<a class="rule-link" href="#setup-language-board" data-german-board>Preview German board →</a>':'')+'</div><div class="state-pair">'+
+        choice('From',labels[from])+choice('To',labels[to])+'</div>'+choice(required.length>1?'Required fields':'Required field',required.join(', ')||'None')+
+        (editLinks?'<div class="field-rules">'+editLinks+'</div>':'<a class="rule-link" href="'+setupLink('conditions')+'">Configure field rules</a>')+choice('Check before commit',check?'issue-review':'None')+
+        choice('Notify after commit',check?'issue-reporting':'None')+'</div>'+
+        (check?'<p>While the check is pending, the issue stays in <b>In Progress</b>.</p><a class="concept-link" href="'+setupLink('rule-preview')+'">Preview proposed Close policy →</a>':''));
+  }
+  // Role examples for the Support desk draft.
+  const setupRoles = {
+    editor: {label:"Editor", group:"issue-editors", issue:["create", "read", "edit", "readHistory", "cancelTransition", "archive"], workflow:["start", "review", "resume", "close"], project:["create", "read", "edit", "readHistory", "archive"], projectWorkflow:["launch","complete","reopen"]},
+    closer: {label:"Closer", group:"issue-closers", issue:["read"], workflow:["close"]},
+    assignee: {label:"Assignee", group:"issue-assignees", readWhen:"Assigned to caller"},
+    author: {label:"Author", group:"issue-authors", readWhen:"Created by caller"},
+    receiver: {label:"Receiver", group:"issue-services", issue:["read", "readHistory"]},
+    admin: {label:"Admin", group:"issue-admins", workspace:["manageRoles", "assignRoles", "readDefinition", "editDefinition", "applyMigration", "manageDestinations"]},
+    exporter: {label:"Exporter", group:"issue-exporters", issue:["export"]},
+    reviewer: {label:"Reviewer", group:"issue-reviewers", workspace:["readDefinition"]},
+    destinationManager: {label:"Destination manager", group:"issue-destination-managers", workspace:["manageDestinations"]},
+    deliveryReader: {label:"Delivery reader", group:"issue-delivery-readers", workspace:["readDeliveries"]},
+    deliveryRetrier: {label:"Delivery retrier", group:"issue-delivery-retriers", workspace:["retryDeliveries"]},
+    deliverySkipper: {label:"Delivery skipper", group:"issue-delivery-skippers", workspace:["skipDeliveries"]},
+    purgeRequester: {label:"Purge requester", group:"issue-purge-requesters", workspace:["requestFieldPurge"]},
+    purgeExecutor: {label:"Purge executor", group:"issue-purge-executors", workspace:["executeFieldPurge"]},
+    workspaceAuditor: {label:"Workspace auditor", group:"issue-audit-readers", workspace:["readWorkspaceHistory"]},
+    redactor: {label:"Redactor", group:"issue-redactors", issue:["redactArchived"]},
+    deleter: {label:"Deleter", group:"issue-deleters", project:["deleteArchived"]},
+    restorer: {label:"Restorer", group:"issue-restorers", issue:["read", "readHistory", "restore"]},
+  };
+  const documentActions = {
+    create:'Create', read:'Read', edit:'Edit fields', readHistory:'Read revision history', export:'Export CSV',
+    archive:'Archive', restore:'Restore', cancelTransition:'Cancel pending transition',
+    redactArchived:'Redact archived values', deleteArchived:'Delete archived document'
+  };
+  const workspaceActions = {
+    manageRoles:'Manage role permissions', assignRoles:'Assign roles', manageDocumentGrants:'Manage document read grants',
+    readDefinition:'Read definition', editDefinition:'Edit definition', applyMigration:'Apply migration',
+    readWorkspaceHistory:'Read workspace history', manageDestinations:'Manage destinations',
+    readDeliveries:'Read deliveries', retryDeliveries:'Retry delivery', skipDeliveries:'Skip delivery',
+    requestFieldPurge:'Request field purge', executeFieldPurge:'Execute field purge'
+  };
+  const permissionScopes = {
+    issue:{label:'Issue actions',actions:documentActions},
+    project:{label:'Project actions',actions:Object.fromEntries(Object.entries(documentActions).filter(([id])=>id!=='cancelTransition'))},
+    workflow:{label:'Issue transitions',actions:Object.fromEntries(Object.entries(transitions).map(([id,[label]])=>[id,label]))},
+    projectWorkflow:{label:'Project transitions',actions:Object.fromEntries(Object.entries(setupTypes.project.transitions).map(([id,[label]])=>[id,label]))},
+    workspace:{label:'Workspace actions',actions:workspaceActions},
+    fields:{label:'Field access'}
+  };
+  const permissionNotes = {
+    issue:'A history read or CSV export also requires read access to the issue. Archival and pending checks limit which writes can run.',
+    project:'Reading a project shows its visible fields. Linked issues follow their own read permissions.',
+    workflow:'A transition requires its source state. Close also requires an accepted external check.',
+    projectWorkflow:'A project transition changes the project’s state. Linked issues follow their own workflow.',
+    workspace:'Manage role permissions changes what a role grants. Assign roles controls who receives it. Access to business documents comes from separate grants.'
+  };
+  const resolutionReaders=new Set([setupRoles.editor,setupRoles.assignee,setupRoles.closer,setupRoles.receiver]);
+  const transitionScope=type=>type==='issue'?'workflow':'projectWorkflow';
+  function grantSentence(type,action,conditionId) {
+    const condition=savedConditions.get(conditionId);
+    const noun=setupTypes[type].label.toLowerCase()+'s';
+    const matches=condition?.actor && condition.field==='Assignee subject' && condition.operator==='equals';
+    const when=matches?' assigned to them':condition?' when '+expressionText(condition,libraryFields(type)):'';
+    return 'Can run '+setupTypes[type].transitions[action][0]+' on '+noun+when+'.';
+  }
+
+  function grantText(role,scope,action) {
+    if (role[scope]?.includes(action)) return 'Granted';
+    if (scope==='issue' && action==='read') return role.readWhen;
+  }
+  function scopeCount(role,key) {
+    if (key==='fields') return (issueFields.length+setupTypes.project.fields.length)+' fields';
+    const actions = Object.keys(permissionScopes[key].actions);
+    return actions.filter(action=>grantText(role,key,action)).length+' / '+actions.length;
+  }
+  function scopeButton(role,key,scope,selected) {
+    return '<button type="button" data-scope="'+key+'" aria-pressed="'+(key===selected)+'" aria-controls="grant-panel">'+
+      scope.label+'<span class="scope-count">'+scopeCount(role,key)+'</span></button>';
+  }
+  function fieldPermissions(role) {
+    const read = grantText(role,'issue','read');
+    const edit = role.issue?.includes('edit');
+    const resolutionVisible = resolutionReaders.has(role);
+    const canReadProject = Boolean(grantText(role,'project','read'));
+    const rows = issueFields.map(([field])=>{
+      const visible = read && (field!=='Resolution' || resolutionVisible);
+      const needsTarget = field==='Project' && visible && !canReadProject;
+      const readLabel = needsTarget?'Target read required':visible?read:'No grant';
+      return '<tr><td>'+field+'</td><td>'+readLabel+'</td><td>'+(visible && edit?'Granted':'No grant')+'</td></tr>';
+    }).join('');
+    const projectRows=setupTypes.project.fields.map(([name])=>'<tr><td>'+name+'</td><td>'+(grantText(role,'project','read')||'No grant')+
+      '</td><td>'+(grantText(role,'project','edit')||'No grant')+'</td></tr>').join('');
+    return '<h3>Issue · In Progress</h3>'+table(['Field','Read','Edit'],rows)+
+      '<p>Assignee, Closer and Receiver can read Resolution on readable issues. Editor can also edit it in To Do, In Progress or In Review. A Project reference requires read access to its target.</p>'+
+      '<h3>Project · Active</h3>'+table(['Field','Read','Edit'],projectRows);
+  }
+  function grantPanel(role,key) {
+    const scope = permissionScopes[key];
+    const title = '<h2 class="section-title">'+scope.label+'</h2>';
+    if (key==='fields') return title+fieldPermissions(role);
+    const actions = Object.entries(scope.actions);
+    const granted = actions.filter(([action])=>grantText(role,key,action)).length;
+    const type=key==='projectWorkflow'?setupTypes.project:key==='workflow'?setupTypes.issue:null;
+    const items = actions.map(([id,label])=>{
+      const grant = grantText(role,key,id);
+      const path = type?' · '+type.states[type.transitions[id][1]]+' → '+type.states[type.transitions[id][2]]:'';
+      const typeId=key==='workflow'?'issue':'project';
+      const detail=type && grant?'<small>'+escapeHtml(grantSentence(typeId,id,role.conditions?.[key]?.[id]))+'</small>'+
+        '<button class="rule-link" data-edit-grant="'+id+'" aria-label="Edit '+label+' grant">Edit</button>':'';
+      return '<li data-action="'+id+'" class="'+(grant?'granted':'')+'"><b>'+label+'</b><small>'+
+        (grant?'✓ '+grant:'No grant')+path+'</small>'+detail+'</li>';
+    }).join('');
+    const closeExample = key==='workflow' && role===setupRoles.closer && rules.resolution.transitions.includes('close')?
+      ' A Closer acting alone needs an editor to supply any missing Resolution.':'';
+    const comparison = actions.map(([id,label])=>{
+      const holders = Object.values(setupRoles).filter(item=>grantText(item,key,id)).map(item=>{
+        if (key==='issue' && id==='read' && item.readWhen) return item.label+' ('+item.readWhen.toLowerCase()+')';
+        return item.label;
+      });
+      return '<tr><td>'+label+'</td><td>'+(holders.join(', ')||'No role assigned')+'</td></tr>';
+    }).join('');
+    return title+'<p>'+role.label+' holds '+granted+' of '+actions.length+' grants in this scope.</p>'+
+      '<ul class="permission-grid">'+items+'</ul><p>'+permissionNotes[key]+closeExample+'</p>'+
+      '<details><summary>Compare grants across roles</summary>'+table(['Permission','Roles with a grant'],comparison)+'</details>';
+  }
+  function rolesFrame() {
+    const roleId=setupType.permissionRole||(setupType===setupTypes.issue?'assignee':'editor');
+    const role=setupRoles[roleId];
+    const scope=setupType.permissionScope||(setupType===setupTypes.project?'project':'issue');
+    const options = Object.entries(setupRoles).map(([id,item])=>'<option value="'+id+'"'+(id===roleId?' selected':'')+'>'+item.label+'</option>').join('');
+    return '<div class="permission-browser"><section class="studio-panel"><div class="studio-form"><label>Workspace role'+
+      '<select id="permission-role" aria-label="Workspace role">'+options+'</select></label></div>'+
+      '<p>Identity group · <code id="role-group">'+role.group+'</code></p>'+
+      '<div class="grant-controls" id="role-controls">'+roleControls(role)+'</div><h3>Permission scopes</h3>'+
+      '<div class="scope-picker" id="scope-picker">'+Object.entries(permissionScopes).map(([key,item])=>scopeButton(role,key,item,scope)).join('')+
+      '</div></section>'+
+      '<section class="studio-panel" id="grant-panel" aria-live="polite">'+grantPanel(role,scope)+'</section></div>';
+  }
+  function roleControls(role) {
+    const available=Object.keys(setupTypes).some(type=>ungrantedTransitions(role,type).length);
+    return (available?'<button type="button" class="action-sample" data-add-grant>Add grant</button>':'')+
+      (role===setupRoles.assignee?'<a class="rule-link" href="'+setupLink('grant-board')+'" data-preview-assignee>Try on issue board →</a>':'');
+  }
+  function ungrantedTransitions(role,type) {
+    return Object.keys(setupTypes[type].transitions).filter(id=>!role[transitionScope(type)]?.includes(id));
+  }
+  function updatePermissions(key) {
+    setupType.permissionRole=el('permission-role').value;
+    setupType.permissionScope=key;
+    const role=setupRoles[setupType.permissionRole];
+    el('role-group').textContent=role.group;
+    el('role-controls').innerHTML=roleControls(role);
+    // Update existing buttons in place so keyboard focus stays on the selected scope.
+    for (const button of el('scope-picker').querySelectorAll('[data-scope]')) {
+      const scopeKey = button.dataset.scope;
+      button.setAttribute('aria-pressed',String(scopeKey===key));
+      button.querySelector('.scope-count').textContent=scopeCount(role,scopeKey);
+    }
+    el('grant-panel').innerHTML=grantPanel(role,key);
+  }
+  function ruleExamples(rule,scope=uniqueScope) {
+    let headers = ['Example','Result'];
+    let rows;
+    if (rule.operator) {
+      const date = rule.kind==='Date comparison';
+      const display = value=>date?value+' Aug':value+' h';
+      headers=[rule.otherField,rule.field,'Result'];
+      rows=[11,10,9,null].map(value=>[display(10),value===null?'Blank':display(value),
+        value===null?'Skipped':comparisons[rule.operator].test(value,10)?'Pass':'Fails']);
+    } else if (rule.kind==='Required on save') {
+      rows=[[setupType===setupTypes.project?projectPreview[rule.field]:sampleValues[rule.field][0],'Pass'],['Blank',rule.required?'Fails':'Pass']];
+    } else if (rule.transitions) {
+      headers=['Transition',rule.field,'Result'];
+      rows=Object.entries(setupType.transitions).map(([id,[label]])=>[label,'Blank',rule.transitions.includes(id)?'Fails':'Pass']);
+      const example=rule.transitions[0]||setupType.selectedTransition;
+      const value=rule.field==='Completion note'?'Rollout finished':rule.field==='Project lead'?projectPreview['Project lead']:'Fixed';
+      rows.push([setupType.transitions[example][0],value,'Pass']);
+    } else if (rule.states) {
+      headers=['Action','Result'];
+      rows=Object.entries(states).map(([id,label])=>['Link to an issue in '+label,!rule.states.length||rule.states.includes(id)?'Pass':'Fails']);
+      rows.push(['Link to an archived issue','Fails'],['Delete a linked archived issue',rule.onDelete==='block'?'Blocked':'Link kept']);
+    } else {
+      headers=[ruleName(rule),'Existing match','Result'];
+      const values=rule.fields.map(field=>sampleValues[field][0]);
+      const existing=values.join(' · ');
+      const different=[...values.slice(0,-1),sampleValues[rule.fields.at(-1)][1]].join(' · ');
+      const blank=[...values.slice(0,-1),'Blank'].join(' · ');
+      rows=[[existing,'Active issue','Fails'],[existing,'Archived issue',scope==='all'?'Fails':'Pass'],
+        [different,'None','Pass'],[blank,'—','Skipped']];
+    }
+    const body=rows.map(cells=>'<tr>'+cells.map(value=>'<td'+(value==='Pass'?' class="grant-yes"':'')+'>'+value+'</td>').join('')+'</tr>').join('');
+    return table(headers,body);
+  }
+  function examplePanel(id) {
+    const rule=setupType.rules[id];
+    return '<h2 class="section-title">'+ruleName(rule)+' examples</h2><p>'+ruleSentence(rule)+'</p>'+
+      '<div class="date-examples">'+ruleExamples(rule)+'</div><div class="setup-footer">'+
+      '<button class="action-sample" type="button" data-edit-rule="'+id+'">Edit rule</button></div>';
+  }
+  function conditionsFrame() {
+    const items=Object.entries(setupType.rules).map(([id,rule])=>{
+      let label=rule.kind;
+      if (rule.required===false) label='Optional on save';
+      if (rule.transitions) label=rule.transitions.length?'Required on '+rule.transitions.map(key=>setupType.transitions[key][0]).join(', '):'Optional on every transition';
+      return '<li><button type="button" data-inspect-rule="'+id+'" aria-pressed="'+(id===setupType.selectedRule)+
+        '" aria-controls="rule-examples"><span><b>'+ruleName(rule)+'</b><small>'+label+'</small></span></button></li>';
+    }).join('');
+    return panel('Rules for '+setupType.label,'<ul class="rule-list">'+items+'</ul>')+
+      '<section class="studio-panel" id="rule-examples"></section>';
+  }
+  function reviewFrame() {
+    const types=Object.values(setupTypes);
+    const rows=types.map(type=>'<tr><td><b>'+type.label+'</b></td><td>'+type.fields.length+'</td><td>'+
+      Object.keys(type.states).length+' states · '+Object.keys(type.transitions).length+' transitions<p>Starts in '+type.states[type.initial]+'</p></td></tr>').join('');
+    const conditions=types.map(type=>'<h3>'+type.label+' conditions</h3><ul class="review-rules">'+
+      Object.values(type.rules).map(rule=>'<li>'+ruleSentence(rule,uniqueScope,type)+'</li>').join('')+'</ul>').join('');
+    return panel('Support desk · version 1','<div class="date-examples">'+table(['Document type','Fields','Workflow'],rows)+'</div>'+
+      '<p>'+Object.keys(setupRoles).length+' workspace roles</p>'+conditions)+
+      panel('Activation preview',(firstReview==='draft'?'<span class="tag">Draft</span>':firstReview==='ready'?readyBadge:'<span class="ready">Version 1 active</span>')+'<h3>Administrator mapping</h3>'+
+        '<p>The <code>issue-admins</code> group maps to Admin. Lukas holds this group.</p><h3>Bound destinations</h3>'+
+        '<p><code>issue-review</code> and <code>issue-reporting</code> are configured in this environment.</p>'+
+        '<div class="setup-footer"><button class="action-sample" data-first-review>'+(firstReview==='draft'?'Stage first proposal':firstReview==='ready'?'Activate version 1':'Open activated workspace')+'</button></div>');
+  }
+  const lastSetupRoute = {issue:'setup-conditions',project:'setup-conditions/project'};
+  function escapeHtml(value) {
+    return String(value).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[ch]);
+  }
+  function libraryFields(type) {
+    return setupTypes[type].fields.filter(([,kind])=>kind==='Text'||kind==='Boolean').map(([label,kind])=>({
+      id:label,label,kind:['Assignee subject','Project lead'].includes(label)?'Subject':kind
+    }));
+  }
+  function expressionText(expression,fields) {
+    const field=fields.find(item=>item.id===expression.field);
+    const value=field.kind==='Subject'?'the current user':String(expression.value);
+    return field.label+(expression.operator==='equals'?' equals ':' does not equal ')+value;
+  }
+  function matchesCondition(condition,record,actor='Lukas') {
+    const expected=condition.actor?actor:condition.value;
+    const equal=record[condition.field]===expected;
+    return condition.operator==='equals'?equal:!equal;
+  }
+  function expressionControls(fields,expression) {
+    const field=fields.find(item=>item.id===expression?.field)||fields[0];
+    const value=expression?.value;
+    const values=field.kind==='Boolean'?[[true,'True'],[false,'False']]:[['current','Current user']];
+    const input=field.kind==='Text'?'<label>Value<input name="operand" required maxlength="80" value="'+escapeHtml(value??'')+'"></label>':
+      ruleSelect('operand','Value',values,field.kind==='Boolean'?(value??true):'current');
+    return '<div class="expression-row">'+ruleSelect('field','Field',fields.map(item=>[item.id,item.label]),field.id)+
+      ruleSelect('operator','Operator',[['equals','Equals'],['differs','Does not equal']],expression?.operator||'equals')+input+'</div>';
+  }
+  function readExpression(form,fields) {
+    const field=fields.find(item=>item.id===form.elements.field.value);
+    const value=form.elements.operand.value.trim();
+    return {field:field.id,operator:form.elements.operator.value,actor:field.kind==='Subject',value:field.kind==='Boolean'?value==='true':value};
+  }
+  const savedConditions = new Map([
+    ['assignee',{name:'Caller is the assignee',type:'issue',field:'Assignee subject',operator:'equals',actor:true,value:'current'}],
+    ['flagged',{name:'Issue is flagged',type:'issue',field:'Flagged',operator:'equals',value:true}]
+  ]);
+  const bindings = [
+    {action:'Read Issue',effect:'Grant the Assignee role access when',condition:'assignee'},
+    {action:'Edit Resolution',effect:'Allow an editor only when',condition:'assignee'},
+    {action:'Run Close',effect:'Allow a caller with Close permission only when',condition:'assignee'},
+    {action:'Validate Close',effect:'Require Resolution only when',condition:'flagged'}
+  ];
+  function conditionUses(id) {
+    const uses=bindings.filter(binding=>binding.condition===id).map(binding=>binding.action);
+    for (const role of Object.values(setupRoles)) {
+      for (const [scope,actions] of Object.entries(role.conditions||{})) {
+        for (const [action,condition] of Object.entries(actions)) {
+          if (condition===id) uses.push(role.label+' · '+permissionScopes[scope].actions[action]);
+        }
+      }
+    }
+    return uses.join(' · ');
+  }
+  function displayConditionNames() {
+    for (const element of el('screen').querySelectorAll('[data-condition-name]')) {
+      element.textContent=savedConditions.get(element.dataset.conditionName).name;
+    }
+    for (const select of el('screen').querySelectorAll('[data-binding]')) {
+      const binding=bindings[select.dataset.binding];
+      select.replaceChildren();
+      for (const [id,condition] of savedConditions) {
+        if (condition.type==='issue') select.add(new Option(condition.name,id,false,id===binding.condition));
+      }
+      select.parentElement.querySelector('[data-open-condition]').dataset.openCondition=binding.condition;
+    }
+  }
+  function conditionLibrary() {
+    const rows=Array.from(savedConditions,([id,condition])=>{
+      return '<tr><td><button type="button" class="title-link" data-open-condition="'+id+'" data-condition-name="'+id+'"></button><small>'+
+        escapeHtml(expressionText(condition,libraryFields(condition.type)))+'</small></td><td class="scope-cell">'+setupTypes[condition.type].label+
+        '</td><td class="uses-cell">'+(conditionUses(id)||'Unused')+'</td></tr>';
+    }).join('');
+    return '<div class="library-heading"><div>'+heading('Support desk · Draft version 1','Condition library','Editing a condition updates every draft policy that uses it.')+
+      '</div><button type="button" class="action-sample" data-new-condition>New condition</button></div>'+
+      '<div class="library-table">'+table(['Condition','Document type','Used by'],rows)+'</div>'+
+      '<div class="library-actions"><a class="back-link" href="'+setupLink('rule-preview')+'">Preview Close policy →</a></div>';
+  }
+  function openCondition(id,focus=true) {
+    const slot=el('condition-slot');
+    slot.replaceChildren(el('condition-template').content.cloneNode(true));
+    const condition=savedConditions.get(id);
+    const form=el('condition-form');
+    const type=condition?.type||setupType.label.toLowerCase();
+    form.dataset.id=id||'';
+    form.elements.namedItem('name').value=condition?.name||'';
+    form.elements.type.value=type;
+    form.elements.type.disabled=Boolean(conditionUses(id));
+    el('library-expression').innerHTML=expressionControls(libraryFields(type),condition||{field:type==='issue'?'Flagged':'Project lead'});
+    el('condition-heading').textContent=condition?'Edit condition':'New condition';
+    const uses=conditionUses(id);
+    el('condition-uses').textContent=uses?'Used by '+uses:'';
+    el('condition-uses').hidden=!uses;
+    if (focus) form.elements.namedItem('name').focus();
+  }
+  function policyPreview() {
+    const rows=bindings.map(({action,effect,condition},index)=>'<tr><td><b>'+action+'</b><small>'+effect+'</small></td>'+
+      '<td><div class="binding-choice"><select data-binding="'+index+'" aria-label="Condition for '+action+'"></select>'+
+      '<button type="button" class="rule-link" data-open-condition="'+condition+'" aria-label="Edit saved condition for '+action+'">Edit</button></div></td></tr>').join('');
+    return heading('Support desk · Proposed Issue policies','Preview Close policy','Check when Lukas can close an issue and when Resolution is required.')+
+      '<div class="studio policy-layout">'+panel('Where conditions are used','<div class="binding-table">'+table(['Action','Saved condition'],rows)+'</div>'+
+      '<p>Other read grants still apply. Editing Resolution and running Close each require their own grant.</p>')+
+      panel('Try Close as Lukas','<p>Lukas holds the Closer role on an unlocked issue in <b>In Progress</b>.</p>'+
+        '<div id="close-sample" class="studio-form"><h3>Sample issue</h3>'+
+        '<label class="preview-toggle"><input type="checkbox" id="sample-assigned" checked>Assigned to Lukas</label>'+
+        '<label class="preview-toggle"><input type="checkbox" id="sample-flagged" checked>Flagged</label>'+
+        '<label class="preview-toggle"><input type="checkbox" id="sample-resolved">Resolution already filled in</label></div>'+
+        '<div class="studio-note" id="close-feedback" aria-live="polite"><strong class="preview-result" id="close-outcome"></strong><p id="close-reason"></p></div>')+
+      '</div><div class="setup-footer"><a class="back-link" href="'+setupLink('reusable')+'">← Condition library</a></div>';
+  }
+  function updateClosePreview() {
+    const sample=Object.fromEntries(Object.entries(sampleValues).map(([field,values])=>[field,values[0]]));
+    sample['Assignee subject']=el('sample-assigned').checked?'Lukas':'Maya';
+    sample.Flagged=el('sample-flagged').checked;
+    sample.Resolution=el('sample-resolved').checked?'Fixed':'';
+    const access=savedConditions.get(bindings.find(binding=>binding.action==='Run Close').condition);
+    const required=savedConditions.get(bindings.find(binding=>binding.action==='Validate Close').condition);
+    const canClose=matchesCondition(access,sample);
+    const requiresResolution=matchesCondition(required,sample);
+    const needsResolution=requiresResolution && !el('sample-resolved').checked;
+    let outcome = 'Ready to request Close';
+    let reason = 'The request can go to issue-review. The issue stays In Progress until acceptance.';
+    if (!canClose) {
+      outcome = 'Close unavailable';
+      reason = 'The issue does not match “'+access.name+'”.';
+    } else if (needsResolution) {
+      outcome = 'Resolution required';
+      reason = 'The issue matches “'+required.name+'” and Resolution is blank. Lukas needs edit permission to fill it in.';
+    } else if (!requiresResolution) {
+      reason = 'Resolution is optional for this issue. The request can go to issue-review.';
+    }
+    el('close-outcome').textContent=outcome;
+    el('close-reason').textContent=reason;
+    el('close-feedback').dataset.status=canClose && !needsResolution?'ready':'blocked';
+  }
+  function setupLink(key,type=setupType) {
+    return '#setup-'+key+(key!=='workspace' && type===setupTypes.project?'/project':'');
+  }
+  function setupScreen(step) {
+    const index = setupSteps.indexOf(step);
+    const steps = setupSteps.map((item,i)=>'<a href="'+setupLink(item.key)+'"'+(item===step?' aria-current="step"':'')+
+      '><span class="step-index">'+(i+1)+'</span>'+item.label+'</a>').join('');
+    const navigation = '<nav class="setup-steps" aria-label="Workspace setup steps">'+steps+'</nav>';
+    const back = index===0?'<a class="back-link" href="#workspaces">← Workspaces</a>':
+      '<a class="back-link" href="'+setupLink(setupSteps[index-1].key)+'">← '+setupSteps[index-1].label+'</a>';
+    const next = step.next?'<a class="action-sample" href="'+setupLink(setupSteps[index+1].key)+'">'+step.next+' →</a>':
+      '';
+    const activeReview=step.key==='review' && firstReview==='active';
+    const title=activeReview?'Active definition':step.key==='workflow'?'Configure the '+setupType.label+' workflow':step.title;
+    const picker=['fields','workflow','conditions'].includes(step.key)?typeSwitch():'';
+    return heading(index===0?'Workspace setup':'Support desk · Draft version 1',title,activeReview?'Version 1 is active in Support desk.':step.summary)+
+      navigation+picker+'<div class="studio">'+step.content()+
+      '</div><div class="setup-footer">'+back+next+'</div>';
+  }
+  function ruleSelect(name,label,options,value,required=false) {
+    return '<label>'+label+'<select aria-label="'+label+'" name="'+name+'"'+(required?' required':'')+'>'+options.map(([id,text])=>
+      '<option value="'+escapeHtml(id)+'"'+(id===value?' selected':'')+'>'+escapeHtml(text)+'</option>').join('')+'</select></label>';
+  }
+  function grantFields(type) {
+    const form=el('grant-form');
+    const role=setupRoles[form.dataset.role];
+    const editing=form.dataset.action;
+    const types=Object.keys(setupTypes).filter(key=>editing?key===type:ungrantedTransitions(role,key).length);
+    if (!types.includes(type)) type=types[0];
+    const actions=editing?[editing]:ungrantedTransitions(role,type);
+    const action=editing||(actions.includes('close')?'close':actions[0]);
+    const conditions=Array.from(savedConditions).filter(([,c])=>c.type===type).map(([id,c])=>[id,c.name]);
+    const condition=editing?(role.conditions?.[transitionScope(type)]?.[action]||'always'):'';
+    el('grant-fields').innerHTML=ruleSelect('type','Document type',types.map(key=>[key,setupTypes[key].label]),type)+
+      ruleSelect('action','Action',actions.map(id=>[id,'Run '+setupTypes[type].transitions[id][0]]),action)+
+      ruleSelect('condition','Only when',[['','Choose a condition'],['always','Always'],...conditions],condition,true);
+    form.elements.type.disabled=Boolean(editing);
+    form.elements.action.disabled=Boolean(editing);
+  }
+  function openGrant(action) {
+    const roleId=el('permission-role').value;
+    const scope=el('scope-picker').querySelector('[aria-pressed=true]').dataset.scope;
+    const type=scope==='projectWorkflow'||scope==='project'?'project':'issue';
+    const form=el('grant-form');
+    form.dataset.role=roleId;
+    form.dataset.action=action||'';
+    el('grant-context').textContent=setupRoles[roleId].label+' · Transition permission';
+    el('grant-heading').textContent=action?'Edit grant':'Add grant';
+    grantFields(type);
+    el('grant-dialog').showModal();
+    (action?form.elements.condition:form.elements.type).focus();
+  }
+  el('grant-form').addEventListener('change',event=>{
+    if (event.target.name==='type') {
+      grantFields(event.target.value);
+      event.currentTarget.elements.type.focus();
+    }
+  });
+  el('grant-form').addEventListener('submit',event=>{
+    if (event.submitter?.value!=='save') return;
+    event.preventDefault();
+    const form=event.currentTarget;
+    const role=setupRoles[form.dataset.role];
+    const scope=transitionScope(form.elements.type.value);
+    const action=form.elements.action.value;
+    role[scope]??=[];
+    if (!role[scope].includes(action)) role[scope].push(action);
+    role.conditions??={};
+    role.conditions[scope]??={};
+    role.conditions[scope][action]=form.elements.condition.value;
+    el('grant-dialog').close();
+    updatePermissions(scope);
+    el('grant-panel').querySelector('[data-edit-grant="'+action+'"]').focus({preventScroll:true});
+  });
+  function ruleChecks(name,legend,options,selected) {
+    const items=options.map(([id,label])=>'<label class="preview-toggle"><input type="checkbox" name="'+name+'" value="'+id+'"'+
+      (selected.includes(id)?' checked':'')+'>'+label+'</label>').join('');
+    return '<fieldset class="rule-options"><legend>'+legend+'</legend><div>'+items+'</div></fieldset>';
+  }
+  function ruleControls(rule) {
+    if (rule.operator) {
+      const type=rule.kind==='Date comparison'?'Date':'Quantity';
+      const peers=setupType.fields.filter(([field,kind])=>kind===type && field!==rule.field).map(([field])=>[field,field]);
+      return '<div class="state-pair">'+ruleSelect('operator','Comparison',Object.keys(comparisons).map(id=>[id,'Is '+comparisonPhrase(rule,id)]),rule.operator)+
+        ruleSelect('otherField','Compare with',peers,rule.otherField)+'</div>';
+    }
+    if (rule.kind==='Required on save') return ruleSelect('required','On every save',[['yes','Require a value'],['no','Allow a blank value']],rule.required?'yes':'no');
+    if (rule.transitions) return ruleChecks('transitions','Require '+rule.field+' when running',Object.entries(setupType.transitions).map(([id,[label]])=>[id,label]),rule.transitions);
+    if (rule.states) return ruleChecks('states','Restrict new links to these states',Object.entries(states),rule.states)+
+      '<small>Leave all states unchecked to allow any active issue.</small>'+
+      ruleSelect('onDelete','When deleting a linked issue',[['block','Require unlinking first'],['preserve','Keep the link marked as deleted']],rule.onDelete);
+    return ruleChecks('fields','Fields that must be unique together',issueFields.map(([label])=>[label,label]),rule.fields)+
+      ruleSelect('scope','Check all Issue uniqueness rules against',[['all','Active and archived issues'],['active','Active issues only']],uniqueScope);
+  }
+  function editedRule(form) {
+    const original=setupType.rules[form.dataset.rule];
+    const values=new FormData(form);
+    if (original.operator) return {...original,operator:values.get('operator'),otherField:values.get('otherField')};
+    if (original.kind==='Required on save') return {...original,required:values.get('required')==='yes'};
+    if (original.transitions) return {...original,transitions:values.getAll('transitions')};
+    if (original.states) return {...original,states:values.getAll('states'),onDelete:values.get('onDelete')};
+    const checked=values.getAll('fields');
+    return {...original,fields:[...original.fields.filter(f=>checked.includes(f)),...checked.filter(f=>!original.fields.includes(f))]};
+  }
+  function updateRuleDraft(form) {
+    const draft=editedRule(form);
+    let message=ruleSentence(draft,form.elements.scope?.value);
+    let valid=true;
+    if (draft.fields) {
+      valid=draft.fields.length>0;
+      const duplicate=Object.entries(setupType.rules).some(([id,other])=>id!==form.dataset.rule && other.fields?.length===draft.fields.length && other.fields.every(f=>draft.fields.includes(f)));
+      if (duplicate) {
+        valid=false;
+        message='A uniqueness rule already uses these fields.';
+      }
+    }
+    form.querySelector('[value="save"]').disabled=!valid;
+    el('rule-summary').textContent=message;
+    el('draft-examples').innerHTML=valid?ruleExamples(draft,form.elements.scope?.value):'';
+    return valid;
+  }
+  function openRulePreview() {
+    el('rule-context').textContent='Issue · End date';
+    el('rule-heading').textContent='Proposed validation rule';
+    el('rule-form').innerHTML='<dl class="rule-changes"><dt>Current rule</dt><dd>End date must be after Start date.</dd>'+
+      '<dt>Proposed rule</dt><dd>End date can be on or after Start date.</dd></dl>'+
+      (context.person==='Maya'?'<p class="view-only-note">View only · Ask a workspace administrator for editing access.</p>':'')+
+      '<div class="dialog-actions"><button class="action-sample">Done</button></div>';
+    el('rule-dialog').showModal();
+  }
+  function openRuleEditor(id,focus=true) {
+    const rule=setupType.rules[id];
+    const slot=el('rule-examples')||el('screen').querySelector('.studio > section:last-child');
+    slot.innerHTML='<h2 class="section-title">'+ruleName(rule)+'</h2><form id="edit-rule" data-rule="'+id+'">'+
+      '<div class="studio-form">'+ruleControls(rule)+'</div><p class="rule-summary" id="rule-summary" aria-live="polite"></p>'+
+      '<h3>Examples</h3><div id="draft-examples" class="date-examples"></div>'+
+      '<div class="editor-actions"><button value="cancel" formnovalidate>Cancel</button><button value="save" class="action-sample">Save to draft</button></div></form>';
+    const form=el('edit-rule');
+    updateRuleDraft(form);
+    if (focus) form.querySelector('input,select').focus();
+  }
+  function finishRuleEdit(event) {
+    event.preventDefault();
+    const form=event.target, id=form.dataset.rule;
+    if (event.submitter?.value==='save') {
+      if (!updateRuleDraft(form)) return;
+      setupType.rules[id]=editedRule(form);
+      if (form.elements.scope) uniqueScope=form.elements.scope.value;
+    }
+    setupType.selectedRule=id;
+    render();
+    if (el('rule-examples')) el('rule-examples').innerHTML=examplePanel(id);
+    const trigger=el('screen').querySelector('[data-edit-rule="'+id+'"]')||el('screen').querySelector('[data-transition][aria-pressed=true]');
+    trigger?.focus({preventScroll:true});
+  }
+  function openIssue(id) {
+    const issue = readableIssues().find(item=>item.id===Number(id));
+    if (!issue) return;
+    el('detail').lang='en';
+    el('detail').querySelector('.dismiss').setAttribute('aria-label','Close issue detail');
+    el('issue-id').textContent='ISS-'+issue.id+' · '+context.person+' · '+context.role;
+    el('issue-body').innerHTML='<h2 id="issue-heading">'+issue.title+'</h2><dl><dt>State</dt><dd>'+issueStatePill(issue)+'</dd>'+(issue.project?'<dt>Project</dt><dd>'+project(issue.project)+'</dd>':'')+
+      '<dt>Assignee</dt><dd class="inline">'+avatar(issue.owner)+issue.owner+'</dd></dl>'+
+      (issue.pending?'<section class="check-box">'+pending+'<p>The requested action is <b>Close</b>. The issue stays locked in <b>In Progress</b> until the check finishes.</p>'+
+        '<dl><dt>Requested transition</dt><dd>In Progress → Done</dd>'+(context.role==='Editor'?'<dt>Proposed Resolution</dt><dd>Round once per invoice.</dd>':'')+'</dl></section>':'');
+    el('detail').showModal();
+  }
+  const grantBoardIssues=[
+    {id:1,title:'Verify invoice totals',owner:'Lukas',flagged:true,state:'progress',resolution:''},
+    {id:2,title:'Update billing address',owner:'Lukas',flagged:false,state:'progress',resolution:''},
+    {id:3,title:'Check invoice wording',owner:'Iris',flagged:true,state:'progress',resolution:'Wording approved.',readers:['Lukas']}
+  ];
+  const boardActors={assignee:'Lukas',editor:'Maya'};
+  let previewRole='assignee';
+  const languageIssues=[...grantBoardIssues,
+    {id:4,title:'Review supplier invoice',owner:'Iris',flagged:false,state:'review',resolution:''},
+    {id:5,title:'Add invoice reference',owner:'Lukas',flagged:false,state:'todo',resolution:''}
+  ];
+  const boardRole=()=>onLanguageBoard()?'editor':previewRole;
+  const boardActor=()=>onLanguageBoard()?'Lukas':boardActors[previewRole];
+  const boardLocale=()=>onLanguageBoard()?languagePreview:'en';
+  function languageCard(issue,language) {
+    const body=card(issue,language);
+    if (!boardRights(issue).close) return body;
+    return '<div class="board-action-card">'+body+'<button class="rule-link" data-preview-close="'+issue.id+'">'+
+      workspaceLabel('issue.transition.close',language)+'</button></div>';
+  }
+  function languageBoardScreen() {
+    const german=languagePreview==='de';
+    const labels=Array.from(workflowLabels).filter(([key])=>key.startsWith('issue.'));
+    const missing=labels.filter(([,label])=>!label.de).length;
+    const review='<details><summary>German labels · '+missing+' missing</summary>'+
+      '<label><input type="checkbox"'+(missing?' checked':'')+'> Only missing</label><div class="missing-labels">'+
+      labels.map(([key,label])=>'<button class="rule-link'+(label.de?' translated-label':'')+'" data-translate="'+key+'">'+
+        label.source+' · '+(key.includes('.state.')?'State':'Transition')+'</button>').join('')+'</div></details>';
+    const visible=languageIssues.filter(issue=>boardRights(issue).read);
+    return '<div class="language-tools"><a class="back-link" href="#setup-workflow">← Issue workflow</a>'+
+      '<div class="studio-form">'+ruleSelect('boardLanguage','Preview language',[['de','Deutsch'],['en','English']],languagePreview)+'</div>'+review+'</div>'+
+      '<section lang="'+languagePreview+'">'+heading(german?'Gemeinsame Ansicht':'Shared view',german?'Offene Vorgänge':'Open issues',
+      visible.length+(german?' offene Vorgänge':' open issues'))+
+      '<div class="language-board">'+board(visible,languagePreview)+'</div></section>';
+  }
+  function boardRights(issue,resolution=issue.resolution) {
+    const role=setupRoles[boardRole()], actor=boardActor();
+    const record={Title:issue.title,'Assignee subject':issue.owner,Flagged:issue.flagged,Resolution:issue.resolution};
+    const matches=id=>matchesCondition(savedConditions.get(id),record,actor);
+    const read=role.issue?.includes('read')||issue.readers?.includes(actor)||
+      (role===setupRoles.assignee && matches(bindings.find(binding=>binding.action==='Read Issue').condition));
+    const readResolution=read && resolutionReaders.has(role);
+    const closeCondition=role.conditions?.workflow?.close;
+    const permitsAction=action=>!onLanguageBoard()||matches(bindings.find(binding=>binding.action===action).condition);
+    const close=read && !issue.pending && issue.state===transitions.close[1] && role.workflow?.includes('close') &&
+      (!closeCondition||closeCondition==='always'||matches(closeCondition)) && permitsAction('Run Close');
+    const required=matchesCondition(savedConditions.get(bindings.find(binding=>binding.action==='Validate Close').condition),{...record,Resolution:resolution},actor);
+    return {read,readResolution,edit:readResolution && role.issue?.includes('edit') && !issue.pending && issue.state!=='done' && permitsAction('Edit Resolution'),close,required};
+  }
+  function grantBoardScreen() {
+    const actorOptions=Object.entries(boardActors).map(([role,name])=>[role,name+' · '+setupRoles[role].label]);
+    const visible=grantBoardIssues.filter(issue=>boardRights(issue).read);
+    return heading('Support desk · Draft preview','Issue board','Try the draft role permissions on sample issues.')+
+      '<div class="toolbar"><div class="studio-form">'+ruleSelect('previewRole','View as',actorOptions,previewRole)+'</div>'+
+      '<a class="back-link" href="'+setupLink('roles')+'">← Roles &amp; permissions</a></div>'+board(visible);
+  }
+  function showBoardIssue(issue,closing=false) {
+    const rights=boardRights(issue);
+    if (!rights.read) return;
+    const detail=el('detail');
+    const locale=boardLocale(),de=locale==='de';
+    const action=workspaceLabel('issue.transition.close',locale);
+    const field=de?'Lösung':'Resolution';
+    detail.lang=locale;
+    detail.querySelector('.dismiss').setAttribute('aria-label',de?'Dialog schließen':'Close issue detail');
+    detail.dataset.boardIssue=issue.id;
+    el('issue-id').textContent='ISS-'+issue.id+' · '+boardActor()+' · '+(de?'Bearbeiter':setupRoles[boardRole()].label);
+    const state='<span data-art="state-'+issue.state+'" class="pill '+issue.state+'">'+mark(stateIcon)+workspaceLabel('issue.state.'+issue.state,locale)+'</span>';
+    const factList='<dl><dt>'+(de?'Status':'State')+'</dt><dd>'+state+'</dd><dt>'+(de?'Zuständig':'Assignee')+'</dt><dd>'+issue.owner+'</dd>'+
+      '<dt>'+(de?'Markiert':'Flagged')+'</dt><dd>'+(issue.flagged?(de?'Ja':'On'):(de?'Nein':'Off'))+'</dd></dl>';
+    const resolution=rights.readResolution?'<label>'+field+(rights.edit?'':(de?' · Schreibgeschützt':' · Read only'))+(closing?' <small id="board-required"></small>':'')+
+      '<input name="resolution" aria-label="'+field+'" maxlength="160" value="'+escapeHtml(issue.resolution)+'"'+
+      (!rights.edit?' readonly':'')+'></label>':'';
+    if (closing && rights.close) {
+      el('issue-body').innerHTML='<h2 id="issue-heading">'+(de?action:'Close issue')+'</h2><p lang="en">'+issue.title+'</p>'+factList+
+        '<div class="studio-form">'+resolution+'</div><p class="studio-note" id="board-close-hint" aria-live="polite"></p>'+
+        '<div class="dialog-actions"><button data-board-back>'+(de?'Zurück zum Vorgang':'Back to issue')+'</button><button class="action-sample" data-request-close>'+(de?'Prüfung anfordern':'Request Close')+'</button></div>';
+      updateBoardClose(issue);
+    } else {
+      el('issue-body').innerHTML='<h2 id="issue-heading" lang="en">'+issue.title+'</h2>'+factList+
+        '<form class="studio-form" id="board-issue-fields">'+resolution+
+        (rights.edit?'<div><button class="rule-link">'+(de?'Lösung speichern':'Save Resolution')+'</button></div>':'')+'</form>'+
+        (issue.pending?'<div class="studio-note">'+pendingBadge(locale)+'<p>'+(de?'Der Vorgang wartet auf die externe Prüfung.':'Close awaits the external check in In Progress.')+'</p>'+
+          (rights.readResolution && issue.proposedResolution!==issue.resolution?'<p>'+(de?'Vorgeschlagene Lösung':'Proposed Resolution')+' · '+escapeHtml(issue.proposedResolution)+'</p>':'')+'</div>':'')+
+        (rights.close?'<div class="dialog-actions"><button class="action-sample" data-board-close>'+action+'</button></div>':'');
+    }
+    if (!detail.open) detail.showModal();
+    const title=el('issue-heading');
+    title.tabIndex=-1;
+    title.focus();
+  }
+  function updateBoardClose(issue) {
+    const input=el('issue-body').querySelector('[name=resolution]');
+    const value=(boardRights(issue).edit && input?input.value:issue.resolution).trim();
+    const rights=boardRights(issue,value);
+    const missing=rights.required && !value;
+    const de=boardLocale()==='de';
+    if (el('board-required')) el('board-required').textContent=rights.required?(de?'Erforderlich':'Required'):'Optional';
+    const hint=el('board-close-hint');
+    hint.textContent=missing?(rights.edit?'Enter Resolution to request Close.':'An editor must fill in Resolution before you can close this issue.'):
+      'You can request Close. The issue stays In Progress until the check finishes.';
+    if (de) hint.textContent=missing?(rights.edit?'Gib eine Lösung ein, um die Prüfung anzufordern.':'Eine Person mit Bearbeitungsrecht muss zuerst eine Lösung eintragen.'):'Der Status ändert sich nach erfolgreicher Prüfung.';
+    hint.dataset.status=missing?'blocked':'ready';
+    el('issue-body').querySelector('[data-request-close]').disabled=missing||!rights.close;
+    return {allowed:rights.close && !missing,value};
+  }
+  function dialogBoardIssue() {
+    return (onLanguageBoard()?languageIssues:grantBoardIssues).find(issue=>issue.id===Number(el('detail').dataset.boardIssue));
+  }
+  el('issue-body').addEventListener('input',event=>{
+    if (event.target.name==='resolution' && el('board-close-hint')) updateBoardClose(dialogBoardIssue());
+  });
+  el('issue-body').addEventListener('click',event=>{
+    const button=event.target.closest('[data-board-close],[data-board-back],[data-request-close]');
+    if (!button) return;
+    const issue=dialogBoardIssue();
+    if (button.hasAttribute('data-request-close')) {
+      const {allowed,value}=updateBoardClose(issue);
+      if (!allowed) return;
+      issue.proposedResolution=value;
+      issue.pending=true;
+      const trigger=el('screen').querySelector('[data-issue="'+issue.id+'"]');
+      trigger.querySelector('.card-foot').insertAdjacentHTML('beforebegin',pendingBadge(boardLocale()));
+      el('screen').querySelector('[data-preview-close="'+issue.id+'"]')?.remove();
+    }
+    showBoardIssue(issue,button.hasAttribute('data-board-close'));
+  });
+  el('issue-body').addEventListener('submit',event=>{
+    if (event.target.id!=='board-issue-fields') return;
+    event.preventDefault();
+    const issue=dialogBoardIssue();
+    if (!boardRights(issue).edit) return;
+    issue.resolution=event.target.elements.resolution.value.trim();
+    el('detail').close();
+  });
+  // A fresh Issue draft is independent of the populated Support desk example.
+  const blankDraft={fields:[],condition:null,transition:null};
+  const draftSteps={fields:'Fields',condition:'Condition library',close:'Close rule',preview:'Assignee preview'};
+  function draftStepReady(step) {
+    return step==='fields'||(step==='condition' && blankDraft.fields.length>0)||
+      (step==='close' && !!blankDraft.condition)||(step==='preview' && !!blankDraft.transition);
+  }
+  const draftHref=step=>'#blank-issue'+(step==='fields'?'':'/'+step);
+  function addDraftField(label,kind) {
+    const field={id:'field'+(blankDraft.fields.length+1),label,kind};
+    blankDraft.fields.push(field);
+    return field;
+  }
+  function draftFieldsScreen() {
+    const {fields}=blankDraft;
+    const label=!fields.some(f=>f.label.toLowerCase()==='flagged')?'Flagged':!fields.some(f=>f.label.toLowerCase()==='resolution')?'Resolution':'';
+    const list=fields.length?table(['Field','Type'],fields.map(f=>'<tr><td>'+escapeHtml(f.label)+'</td><td>'+f.kind+'</td></tr>').join('')):
+      '<p>This Issue type has no fields yet.</p>';
+    return '<div class="studio">'+panel('Issue fields',list)+panel('Add a field','<form class="studio-form" id="blank-add-field">'+
+      '<label>Field name<input name="label" value="'+label+'" maxlength="60" required></label>'+
+      ruleSelect('kind','Field type',[['Boolean','Boolean · on or off'],['Text','Text']],label==='Flagged'?'Boolean':'Text')+
+      '<div><button class="action-sample">Add field</button></div></form>')+'</div>'+
+      (fields.length?'<div class="setup-footer"><a class="action-sample" href="'+draftHref('condition')+'">Create condition →</a></div>':'');
+  }
+  function draftConditionScreen() {
+    const {fields,condition}=blankDraft;
+    const field=fields.find(f=>f.kind==='Boolean')||fields[0];
+    const initial=condition||{field:field.id,operator:'equals',value:field.kind==='Boolean'?true:''};
+    const name=condition?.name||(field.label==='Flagged'?'Issue is flagged':'');
+    return '<div class="studio">'+panel(condition?'Edit condition':'New condition','<form class="studio-form" id="blank-condition">'+
+      '<label>Condition name<input name="name" value="'+escapeHtml(name)+'" required maxlength="60"></label>'+
+      '<div id="draft-expression">'+expressionControls(fields,initial)+'</div>'+
+      '<div><button class="action-sample">Save condition</button></div></form>')+
+      panel('Matches when','<p class="rule-summary" id="draft-match" aria-live="polite">'+escapeHtml(expressionText(initial,fields))+'</p>')+'</div>';
+  }
+  function draftWorkflowScreen() {
+    const texts=blankDraft.fields.filter(f=>f.kind==='Text');
+    if (!texts.length) return panel('Required field','<p>Add a text field for the assignee’s resolution.</p>'+
+      '<div class="draft-actions"><a class="action-sample" href="'+draftHref('fields')+'">Add field →</a></div>');
+    const target=blankDraft.transition?.target||texts.find(f=>f.label==='Resolution')?.id||texts[0].id;
+    return '<div class="studio">'+panel('Close transition','<div class="state-list">'+statePill('progress')+'<span aria-hidden="true">→</span>'+statePill('done')+'</div>'+
+      '<form class="studio-form" id="blank-close-rule">'+ruleSelect('target','Require field',texts.map(f=>[f.id,f.label]),target)+
+      ruleSelect('when','Required when',[['','Choose a condition'],['saved',blankDraft.condition.name],['always','Always']],blankDraft.transition?.when||'',true)+
+      '<div><button class="action-sample">Save and preview →</button></div></form>')+
+      panel('Rule preview','<p id="draft-requirement" aria-live="polite"></p>')+'</div>';
+  }
+  function draftRuleSummary(form) {
+    const field=blankDraft.fields.find(f=>f.id===form.elements.target.value);
+    const when=form.elements.when.value;
+    el('draft-requirement').textContent=when?field.label+' is required on Close'+
+      (when==='saved'?' when '+expressionText(blankDraft.condition,blankDraft.fields):' for every issue')+'.':'Choose when '+field.label+' is required.';
+  }
+  function previewFlag() {
+    return blankDraft.fields.find(f=>f.id===blankDraft.condition.field && f.kind==='Boolean')||blankDraft.fields.find(f=>f.kind==='Boolean');
+  }
+  function assigneeScreen() {
+    const flag=previewFlag();
+    const target=blankDraft.fields.find(f=>f.id===blankDraft.transition.target);
+    return '<div class="assignee-pair">'+(flag?[true,false]:[false]).map((on,index)=>'<section class="studio-panel close-example">'+
+      '<header><span class="id">ISS-'+(index+1)+'</span>'+statePill('progress')+'</header><h2 class="section-title">Close issue</h2>'+
+      '<dl><dt>Assignee</dt><dd>Lukas (you)</dd>'+(flag?'<dt>'+escapeHtml(flag.label)+'</dt><dd><b>'+(on?'On':'Off')+'</b></dd>':'')+'</dl>'+
+      '<form class="studio-form" data-close-example="'+on+'"><label>'+escapeHtml(target.label)+' <small data-obligation></small>'+
+      '<textarea name="resolution" rows="2"></textarea></label><small data-feedback aria-live="polite"></small>'+
+      '<div><button class="action-sample">Close issue</button></div></form></section>').join('')+'</div>'+
+      '<div class="setup-footer"><a class="back-link" href="'+draftHref('close')+'">← Close rule</a><button class="rule-link" type="button" data-reset-examples>Reset preview</button></div>';
+  }
+  function checkCloseExample(form) {
+    const field=blankDraft.fields.find(f=>f.id===blankDraft.transition.target);
+    const flag=previewFlag();
+    const input=form.elements.resolution;
+    const record=Object.fromEntries(blankDraft.fields.map(f=>[f.id,f.kind==='Boolean'?false:'']));
+    if (flag) record[flag.id]=form.dataset.closeExample==='true';
+    record[field.id]=input.value.trim();
+    const required=blankDraft.transition.when==='always'||matchesCondition(blankDraft.condition,record);
+    const missing=required && !record[field.id];
+    input.required=required;
+    form.querySelector('[data-obligation]').textContent=required?'Required':'Optional';
+    form.querySelector('[data-feedback]').textContent=missing?'Enter '+field.label+' to close this issue.':required?'Ready to close.':'You can close this issue without '+field.label+'.';
+    form.querySelector('button').disabled=missing;
+    return !missing;
+  }
+  function renderBlankIssue(requested) {
+    const step=draftStepReady(requested)?requested:'fields';
+    if (requested!==step) history.replaceState(null,'',draftHref(step));
+    const title={fields:'Configure Issue fields',condition:'Condition library',close:'Configure Close',preview:'Preview Close as assignee'}[step];
+    const summaries={fields:'Add the fields Lukas will use on an issue.',condition:'Save a condition for this Issue type.',close:'Choose which field the assignee must fill in to close an issue.',
+      preview:'Lukas is assigned to each issue and can edit its fields and run Close.'};
+    const steps=Object.entries(draftSteps).map(([key,label],i)=>{
+      const text='<span class="step-index">'+(i+1)+'</span>'+label;
+      return draftStepReady(key)?'<a href="'+draftHref(key)+'"'+(step===key?' aria-current="step"':'')+'>'+text+'</a>':'<span class="future-step">'+text+'</span>';
+    }).join('');
+    el('views').hidden=true;
+    el('config').hidden=step==='fields' && !blankDraft.fields.length;
+    el('config').innerHTML='<h2 class="nav-label">Configuration</h2>'+navLink('blank-issue','Workspace setup','file',step!=='condition')+
+      (blankDraft.fields.length?navLink('blank-issue/condition','Condition library','grid',step==='condition'):'');
+    el('crumbs').innerHTML='<a href="#workspaces">Workspaces</a><span class="slash">/</span><span>Issue sandbox</span><span class="slash">/</span><span>Issue</span><span class="slash">/</span><b>'+draftSteps[step]+'</b>';
+    const pages={fields:draftFieldsScreen,condition:draftConditionScreen,close:draftWorkflowScreen,preview:assigneeScreen};
+    el('screen').innerHTML=heading('Issue · Workspace draft',title,summaries[step])+'<nav class="setup-steps" aria-label="Issue configuration">'+steps+'</nav>'+pages[step]();
+    if (el('blank-close-rule')) draftRuleSummary(el('blank-close-rule'));
+    for (const form of el('screen').querySelectorAll('[data-close-example]')) checkCloseExample(form);
+  }
+  el('rail-toggle').addEventListener('click',event=>{
+    const button=event.currentTarget;
+    button.setAttribute('aria-expanded',String(button.getAttribute('aria-expanded')==='false'));
+  });
+  function render() {
+    const [path,query]=location.hash.slice(1).split('?');
+    const [route,requestedScope]=path.split('/');
+    const scope=route==='blank-issue' && !draftStepReady(requestedScope)?'fields':requestedScope;
+    const params=new URLSearchParams(query);
+    context=screenContext(route,scope);
+    document.body.dataset.artSpace=context.space||'tracker';
+    for (const dialog of document.querySelectorAll('dialog[open]')) dialog.close();
+    const library=route==='setup-reusable'||route==='setup-rule-preview';
+    const grantBoard=route==='setup-grant-board';
+    const languageBoard=onLanguageBoard();
+    const setup=setupSteps.find(step=>route==='setup-'+step.key);
+    const inventory=route==='stock';
+    const directory=route==='workspaces';
+    const draft=Boolean(setup||library||grantBoard||languageBoard);
+    const definition=route==='definition';
+    const activated=route==='activated';
+    const workspaceNav=directory?'directory-nav':draft||activated||route==='blank-issue'?'setup-nav':inventory?'inventory-nav':context.configuration?'configuration-nav':'tracker-nav';
+    el('setup-nav').hidden=workspaceNav!=='setup-nav' && (firstReview!=='active'||context.person!=='Lukas');
+    el('setup-nav').innerHTML=workspaceBadge('support','SD')+(route==='blank-issue'?'Issue sandbox':'Support desk');
+    el('setup-nav').href=route==='blank-issue'?'#blank-issue':firstReview==='active'?'#activated':'#setup-types';
+    el('directory-nav').href='#'+routeFor('workspaces');
+    el('tracker-nav').href='#'+routeFor('open-board');
+    el('configuration-nav').href='#'+routeFor('config-board');
+    el('inventory-nav').href='#'+routeFor('stock');
+    for (const link of document.querySelectorAll('.workspace-nav a')) {
+      link.classList.toggle('current',link.id===workspaceNav);
+      if (link.id===workspaceNav) link.setAttribute('aria-current','location');
+      else link.removeAttribute('aria-current');
+    }
+    document.querySelector('.account').innerHTML=avatar(context.person)+'<div><strong>'+context.person+'</strong><small>'+context.role+'</small></div>';
+    document.querySelector('.account .avatar').setAttribute('aria-hidden','true');
+    el('private-views').hidden=true;
+    el('appearance-open').hidden=directory;
+    const directoryCrumb='<a href="#'+routeFor('workspaces')+'">Workspaces</a>';
+    const divider='<span class="slash">/</span>';
+    el('views').hidden=directory||draft||activated;
+    el('config').hidden=true;
+    if (directory||activated) {
+      if (activated) {
+        firstReview='active';
+        el('config').hidden=false;
+        el('config').innerHTML='<h2 class="nav-label">Configuration</h2>'+navLink('setup-review','Workspace setup','file',false);
+      }
+      el('crumbs').innerHTML=directory?'<b>Workspaces</b>':directoryCrumb+divider+'<b>Support desk</b>';
+      el('screen').innerHTML=directory?directoryScreen():heading('Workspace','Support desk','Version 1 active · 0 documents.')+
+        '<div class="setup-footer"><a class="back-link" href="#workspaces">← Workspaces</a></div>';
+      return;
+    }
+    if (route==='blank-issue') {
+      renderBlankIssue(requestedScope||'fields');
+      return;
+    }
+    if (draft) {
+      const type=scope==='project'?'project':'issue';
+      setupType=setupTypes[type];
+      if (setup) lastSetupRoute[type]=path;
+      el('config').hidden=setup?.key==='workspace';
+      el('config').innerHTML='<h2 class="nav-label">Configuration</h2>'+navLink(lastSetupRoute[type],'Workspace setup','file',!library)+
+        navLink(setupLink('reusable').slice(1),'Condition library','grid',library);
+      const preview=route==='setup-rule-preview';
+      const setupPage=setup?setup.label:languageBoard?'Board language preview':grantBoard?'Issue board':preview?'Condition library / Preview Close policy':'Condition library';
+      el('crumbs').innerHTML=directoryCrumb+divider+'<span>Support desk</span>'+divider+'<b>'+setupPage+'</b>';
+      el('screen').innerHTML=setup?setupScreen(setup):languageBoard?languageBoardScreen():grantBoard?grantBoardScreen():preview?policyPreview():conditionLibrary();
+      if (library) {
+        const slot=document.createElement('div');
+        slot.id='condition-slot';
+        el('screen').querySelector(preview?'.binding-table':'.library-table').after(slot);
+        displayConditionNames();
+        if (!preview) openCondition('assignee',false);
+      }
+      if (setup?.key==='conditions') openRuleEditor(setupType.selectedRule,false);
+      if (preview) updateClosePreview();
+      return;
+    }
+    const mine=route.includes('mine-');
+    const layout=inventory||route.endsWith('-table')?'table':'board';
+    const source=inventory?'stock':mine?'mine':'open';
+    const presets=privateViews();
+    const preset=presets.find(p=>p.id===params.get('private') && p.source===source);
+    const title=definition?'Review proposal':preset?.name||(inventory?'Stock on hand':mine?'My open issues':'Open issues');
+    view={inventory,source,mine,layout,title,preset};
+    const prefix=context.configuration?'config-':'';
+    el('views').innerHTML='<h2 class="nav-label">Shared views</h2>'+(inventory?navLink(routeFor('stock'),'Stock on hand','table',!preset):
+      navLink(routeFor(prefix+'open-'+layout),'Open issues','grid',!mine&&!definition&&!preset)+navLink(routeFor(prefix+'mine-'+layout),'My open issues','person',mine&&!preset));
+    if (presets.length) {
+      el('private-views').hidden=false;
+      el('private-views').innerHTML='<h2 class="nav-label">Private views</h2>'+presets.map(p=>{
+        const route=routeFor(inventory?'stock':prefix+p.source+'-'+p.layout)+'?private='+encodeURIComponent(p.id);
+        return navLink(route,escapeHtml(p.name),'file',preset===p);
+      }).join('');
+    }
+    el('config').hidden=!context.configuration;
+    el('config').innerHTML=context.configuration?'<h2 class="nav-label">Configuration</h2>'+navLink(routeFor('definition'),'Workspace setup','file',definition):'';
+    el('crumbs').innerHTML=directoryCrumb+divider+'<span>'+context.workspace+'</span>'+divider+'<b>'+escapeHtml(title)+'</b>';
+    el('screen').innerHTML=inventory?inventoryScreen(params):definition?definitionScreen():issueScreen();
+  }
+  function changeCondition(event) {
+    const form=event.target.form;
+    const fields=libraryFields(form.elements.type.value);
+    if (event.target.name==='type') el('library-expression').innerHTML=expressionControls(fields);
+    if (event.target.name==='field') {
+      el('library-expression').innerHTML=expressionControls(fields,{field:event.target.value,operator:form.elements.operator.value});
+      form.elements.field.focus();
+    }
+  }
+  function finishConditionEdit(event) {
+    event.preventDefault();
+    const form=event.target, creating=!form.dataset.id;
+    let id=form.dataset.id;
+    if (event.submitter?.value==='save') {
+      const input=form.elements.namedItem('name');
+      input.value=input.value.trim();
+      form.elements.operand.value=form.elements.operand.value.trim();
+      if (!form.reportValidity()) return;
+      id=id||'condition-'+(savedConditions.size+1);
+      const type=form.elements.type.value;
+      savedConditions.set(id,{name:input.value,type,...readExpression(form,libraryFields(type))});
+    }
+    if (!el('close-sample')) render();
+    el('condition-slot').replaceChildren();
+    displayConditionNames();
+    if (el('close-sample')) updateClosePreview();
+    const trigger=creating && !id?'[data-new-condition]':'[data-open-condition="'+id+'"]';
+    el('screen').querySelector(trigger)?.focus({preventScroll:true});
+  }
+  el('screen').addEventListener('change',event=>{
+    const form=event.target.form;
+    if (form?.id==='edit-rule') updateRuleDraft(form);
+    if (form?.id==='condition-form') changeCondition(event);
+    if (event.target.name==='boardLanguage') {
+      languagePreview=event.target.value;
+      render();
+      document.title=el('screen').querySelector('h1').textContent+' · OpenKern';
+      el('screen').querySelector('[name=boardLanguage]').focus();
+    }
+    if (event.target.name==='previewRole') {
+      previewRole=event.target.value;
+      render();
+      el('screen').querySelector('[name=previewRole]').focus();
+    }
+    if (form?.id==='blank-condition') {
+      if (event.target.name==='field') {
+        el('draft-expression').innerHTML=expressionControls(blankDraft.fields,{field:event.target.value,operator:form.elements.operator.value});
+        form.elements.field.focus();
+      }
+      el('draft-match').textContent=expressionText(readExpression(form,blankDraft.fields),blankDraft.fields);
+    }
+    if (form?.id==='blank-close-rule') draftRuleSummary(form);
+    if (event.target.matches('[data-binding]')) {
+      bindings[event.target.dataset.binding].condition=event.target.value;
+      displayConditionNames();
+      updateClosePreview();
+    }
+    if (event.target.id==='permission-role') updatePermissions(el('scope-picker').querySelector('[aria-pressed=true]').dataset.scope);
+    if (event.target.closest('#close-sample')) updateClosePreview();
+  });
+  el('screen').addEventListener('input',event=>{
+    const form=event.target.form;
+    if (form?.matches('[data-close-example]')) checkCloseExample(form);
+    if (form?.id==='blank-condition' && event.target.name==='operand')
+      el('draft-match').textContent=expressionText(readExpression(form,blankDraft.fields),blankDraft.fields);
+    if (form?.id==='blank-add-field') form.elements.label.setCustomValidity('');
+  });
+  el('screen').addEventListener('submit',event=>{
+    const form=event.target;
+    if (form.id==='edit-rule') return finishRuleEdit(event);
+    if (form.id==='condition-form') return finishConditionEdit(event);
+    if (form.id==='migration-form') {
+      event.preventDefault();
+      if (context.person==='Lukas' && form.reportValidity()) {migrationReview='ready';render();el('screen').querySelector('[data-activate-migration]').focus();}
+      return;
+    }
+    if (!form.matches('#blank-add-field,#blank-condition,#blank-close-rule,[data-close-example]')) return;
+    event.preventDefault();
+    if (form.id==='blank-add-field') {
+      const input=form.elements.label;
+      input.value=input.value.trim();
+      const duplicate=blankDraft.fields.some(f=>f.label.toLowerCase()===input.value.toLowerCase());
+      input.setCustomValidity(duplicate?'An Issue field already has this name.':'');
+      if (!input.reportValidity()) return;
+      addDraftField(input.value,form.elements.kind.value);
+      renderBlankIssue('fields');
+      el('blank-add-field').elements.label.focus();
+    } else if (form.id==='blank-condition') {
+      const input=form.elements.namedItem('name');
+      input.value=input.value.trim();
+      form.elements.operand.value=form.elements.operand.value.trim();
+      if (!form.reportValidity()) return;
+      blankDraft.condition={name:input.value,...readExpression(form,blankDraft.fields)};
+      location.hash=draftHref('close');
+    } else if (form.id==='blank-close-rule') {
+      blankDraft.transition={target:form.elements.target.value,when:form.elements.when.value};
+      location.hash=draftHref('preview');
+    } else if (form.matches('[data-close-example]') && checkCloseExample(form)) {
+      const card=form.closest('section');
+      card.querySelector('.pill').outerHTML=statePill('done');
+      card.querySelector('h2').textContent='Issue closed';
+      const confirmation=document.createElement('p');
+      confirmation.setAttribute('role','status');
+      const target=blankDraft.fields.find(f=>f.id===blankDraft.transition.target);
+      confirmation.textContent=target.label+' · '+(form.elements.resolution.value.trim()||'Left blank');
+      form.replaceWith(confirmation);
+    }
+  });
+  el('screen').addEventListener('click',event=>{
+    const translation=event.target.closest('[data-translate]');
+    if (translation) openTranslation(translation.dataset.translate);
+    if (event.target.closest('[data-german-board]')) languagePreview='de';
+    const previewClose=event.target.closest('[data-preview-close]');
+    if (previewClose) showBoardIssue(languageIssues.find(issue=>issue.id===Number(previewClose.dataset.previewClose)),true);
+    const appearanceButton=event.target.closest('[data-edit-art]');
+    if (appearanceButton) openAppearance(appearanceButton.dataset.editArt);
+    if (event.target.closest('[data-preview-assignee]')) previewRole='assignee';
+    const grantButton=event.target.closest('[data-add-grant],[data-edit-grant]');
+    if (grantButton) openGrant(grantButton.dataset.editGrant);
+    if (event.target.closest('[data-reset-examples]')) {
+      renderBlankIssue('preview');
+      el('screen').querySelector('[data-reset-examples]').focus();
+    }
+    const conditionButton=event.target.closest('[data-open-condition],[data-new-condition]');
+    if (conditionButton) openCondition(conditionButton.dataset.openCondition);
+    const typeButton=event.target.closest('[data-setup-type]');
+    if (typeButton) location.hash=setupLink(location.hash.slice(7).split('/')[0],setupTypes[typeButton.dataset.setupType]);
+    const transitionButton=event.target.closest('[data-transition]');
+    if (transitionButton) {
+      setupType.selectedTransition=transitionButton.dataset.transition;
+      render();
+      el('screen').querySelector('[data-transition="'+setupType.selectedTransition+'"]').focus({preventScroll:true});
+    }
+    const inspect=event.target.closest('[data-inspect-rule]');
+    if (inspect) {
+      setupType.selectedRule=inspect.dataset.inspectRule;
+      for (const button of el('screen').querySelectorAll('[data-inspect-rule]')) button.setAttribute('aria-pressed',String(button===inspect));
+      openRuleEditor(setupType.selectedRule,false);
+      if (matchMedia('(max-width:1020px)').matches) el('rule-examples').scrollIntoView({block:'nearest'});
+    }
+    const ruleButton=event.target.closest('[data-edit-rule]');
+    if (ruleButton) openRuleEditor(ruleButton.dataset.editRule);
+    if (event.target.closest('[data-view-rule]')) openRulePreview();
+    if (event.target.closest('[data-edit-private]')) openPrivateEditor();
+    if (event.target.closest('[data-activate-migration]') && context.person==='Lukas' && migrationReview==='ready') {
+      migrationReview='active';
+      location.hash='config-board';
+    }
+    if (event.target.closest('[data-first-review]')) {
+      if (firstReview==='draft') {firstReview='ready';render();el('screen').querySelector('[data-first-review]').focus();}
+      else {firstReview='active';location.hash='activated';}
+    }
+    const scopeButton = event.target.closest('[data-scope]');
+    if (scopeButton) updatePermissions(scopeButton.dataset.scope);
+    const trigger = event.target.closest('[data-issue]');
+    if (trigger) {
+      if (onLanguageBoard()) showBoardIssue(languageIssues.find(issue=>issue.id===Number(trigger.dataset.issue)));
+      else if (location.hash.split('/')[0]==='#setup-grant-board') showBoardIssue(grantBoardIssues.find(issue=>issue.id===Number(trigger.dataset.issue)));
+      else openIssue(trigger.dataset.issue);
+    }
+  });
+  function showPage(event) {
+    el('rail-toggle').setAttribute('aria-expanded','false');
+    render();
+    const title = el('screen').querySelector('h1');
+    document.title=title.textContent+' · OpenKern';
+    if (event) {
+      const typeButton=el('screen').querySelector('[data-setup-type][aria-pressed=true]');
+      if (typeButton && new URL(event.oldURL).hash.split('/')[0]===location.hash.split('/')[0]) {
+        typeButton.focus({preventScroll:true});
+        return;
+      }
+      title.tabIndex=-1;
+      title.focus({preventScroll:true});
+      window.scrollTo(0,0);
+    }
+  }
+  window.addEventListener('hashchange',showPage);
+  showPage();
+</script>
+</body>
+</html>

@@ -1,0 +1,78 @@
+@using OpenKern.Client.Pages
+@using Microsoft.JSInterop
+@implements IDisposable
+@inject ClientAuthentication Authentication
+@inject ApiSession Session
+@inject IJSRuntime Js
+
+<WorkspaceTopbar/>
+@if (!Authentication.Enabled)
+{
+    <SignInNotice/>
+}
+else
+{
+    <CascadingAuthenticationState>
+        <Router AppAssembly="typeof(App).Assembly" NotFoundPage="typeof(NotFound)">
+            <Found Context="routeData">
+                @if (routeData.PageType == typeof(Authentication))
+                {
+                    <RouteView RouteData="routeData" DefaultLayout="typeof(MainLayout)"/>
+                }
+                else if (Session.SignInRequired)
+                {
+                    <SignInNotice Renew="true"/>
+                }
+                else
+                {
+                    <AuthorizeView>
+                        <Authorized Context="identity">
+                            <CascadingValue Value="identity.User"
+                                            @key='(identity.User.FindFirst("iss")?.Value, identity.User.FindFirst("sub")?.Value)'>
+                                <CascadingValue Value="routeData">
+                                    <AuthorizeRouteView RouteData="routeData" DefaultLayout="typeof(MainLayout)">
+                                        <NotAuthorized><h1>@UiText.Get("Page unavailable")</h1><a
+                                                href="./">@UiText.Get("Return to workspaces")</a></NotAuthorized>
+                                    </AuthorizeRouteView>
+                                </CascadingValue>
+                            </CascadingValue>
+                        </Authorized>
+                        <NotAuthorized>
+                            <SignInNotice/>
+                        </NotAuthorized>
+                        <Authorizing>
+                            <SignInNotice Checking="true"/>
+                        </Authorizing>
+                    </AuthorizeView>
+                }
+                <FocusOnNavigate RouteData="routeData" Selector="h1"/>
+            </Found>
+        </Router>
+    </CascadingAuthenticationState>
+}
+
+<BbPortalHost/>
+
+@code {
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+            await Js.InvokeVoidAsync("document.documentElement.setAttribute", "lang", UiText.Get("Interface language code"));
+    }
+
+    protected override void OnInitialized()
+    {
+        Session.Changed += SessionChanged;
+    }
+
+    private void SessionChanged()
+    {
+        _ = InvokeAsync(StateHasChanged);
+    }
+
+    public void Dispose()
+    {
+        Session.Changed -= SessionChanged;
+    }
+
+}

@@ -1,0 +1,459 @@
+@using OpenKern.Client.Components.QueriesAndExport.Views.Components
+@using OpenKern.Components.WorkspacesAndDefinitions.DefinitionExchange.Contracts
+@{
+    var lanes = OrderedStates.Select((id, index) => (id, index)).ToDictionary(p => p.id, p => p.index);
+
+    RenderFragment StateBadge(string id)
+    {
+        var art = Definition["appearance"]?["states"]?[TypeId]?[id];
+
+        return @<span class="state-chip"
+                      style="--tone:@(BoardDisplay.Color(new ElementAppearance(SetupJson.Text(art, "color"), null)) ?? WorkflowMap.Colors[lanes.GetValueOrDefault(id) % 4])"><span
+                       aria-hidden="true"><LucideIcon
+                           Name="@(string.IsNullOrEmpty(SetupJson.Text(art, "icon")) ? WorkflowMap.Icons[lanes.GetValueOrDefault(id) % 4] : SetupJson.Text(art, "icon"))"
+                           Size="13"/></span>@SetupJson.Label(States, id)</span>;
+    }
+}
+<div class="studio-layout workflow-layout">
+    <div class="workflow-overview">
+        <section class="setup-panel workflow-panel">
+            <div class="panel-heading">
+                <h2>
+                    <LucideIcon Name="workflow" Size="17"/>
+                    Workflow map
+                </h2>
+                <button type="button" disabled="@(!Edits.CanEdit)" @onclick='() => ChooseState("")'>
+                    <LucideIcon Name="plus" Size="15"/>
+                    Add state
+                </button>
+            </div>
+            @if (States.Count > 0)
+            {
+                <WorkflowMap States="States" Transitions="Transitions" Order="OrderedStates"
+                             Appearance='Definition["appearance"]?["states"]?[TypeId]'
+                             Initial='@SetupJson.Text(Flow, "initialState")'
+                             State="@(_stateEditor ? _state : null)" Action="@(_stateEditor ? null : _action)"
+                             StateSelected="ChooseState" ActionSelected="ChooseAction"/>
+            }
+            else
+            {
+                <p>Add the first state to start a workflow.</p>
+            }
+            <footer>@States.Count states · @Transitions.Count transitions <span
+                    class="map-legend">Selected @(_stateEditor ? "state" : "transition")</span></footer>
+        </section>
+        <section class="setup-panel workflow-panel">
+            <div class="panel-heading">
+                <h2>
+                    <LucideIcon Name="route" Size="17"/>
+                    Transitions <small>@Transitions.Count</small></h2>
+                @if (States.Count > 0)
+                {
+                    <button type="button" disabled="@(!Edits.CanEdit)" @onclick='() => ChooseAction("")'>
+                        <LucideIcon Name="plus" Size="15"/>
+                        Add transition
+                    </button>
+                }
+            </div>
+            @if (Transitions.Count > 0)
+            {
+                <div class="studio-sheet">
+                    <table>
+                        <thead>
+                        <tr>
+                            <th>@UiText.Get("Action")</th>
+                            <th>@UiText.Get("From state")</th>
+                            <th>@UiText.Get("To state")</th>
+                        </tr>
+                        </thead>
+                        <tbody>@foreach (var (id, transition) in Transitions.OrderBy(t => lanes.GetValueOrDefault(SetupJson.Text(t.Value, "to"))).ThenBy(t => lanes.GetValueOrDefault(SetupJson.Text(t.Value, "from"))))
+                        {
+                            <tr class="@(!_stateEditor && _action == id ? "selected-row" : null)"
+                                @onclick="() => ChooseAction(id)">
+                                <td>
+                                    <button class="row-link"
+                                            aria-pressed="@(!_stateEditor && _action == id ? "true" : "false")"
+                                            @onclick:stopPropagation
+                                            @onclick="() => ChooseAction(id)">@(transition!["label"])</button>
+                                </td>
+                                <td>@StateBadge(SetupJson.Text(transition, "from"))</td>
+                                <td>@StateBadge(SetupJson.Text(transition, "to"))</td>
+                            </tr>
+                        }
+                        </tbody>
+                    </table>
+                </div>
+            }
+            else
+            {
+                <p>@UiText.Get(States.Count == 0 ? "Add a starting state first." : "No transitions yet.")</p>
+            }
+        </section>
+    </div>
+    <section class="setup-panel flow-inspector" @key="_formVersion">
+        <header>
+            <LucideIcon Name="panel-right" Size="16"/> @(_stateEditor ? "State editor" : "Transition editor")</header>
+        @if (_stateEditor)
+        {
+            <h2 tabindex="-1" @ref="_inspector">@(_state.Length == 0 ? "New state" : States[_state])</h2>
+            <code>@(_state.Length == 0 ? "Workflow state" : $"{TypeId}.states.{_state}")</code>
+            @if (_state != "")
+            {
+                <div class="connect-state">
+                    <small>@Transitions.Count(t => SetupJson.Text(t.Value, "to") == _state) incoming transitions</small>
+                    <button disabled="@(!Edits.CanEdit)" @ref="_connect" type="button" @onclick="Connect">Connect a
+                        transition
+                    </button>
+                </div>
+            }
+
+            <fieldset disabled="@(!Edits.CanEdit)">
+                <form class="setup-form" @onsubmit="SaveState" @onsubmit:preventDefault @oninput="Edits.Mark">
+                    <ElementIdentity Collection="States" LabelCaption="State label" @bind-Label="_stateLabel"
+                                     @bind-Id="_stateId" Creating="@(_state == string.Empty)">
+                        <AppearancePicker Name="@(string.IsNullOrWhiteSpace(_stateLabel) ? "State" : _stateLabel)"
+                                          Value="_look" DefaultIcon="@WorkflowMap.Icons[Palette]"
+                                          DefaultColor="@WorkflowMap.Colors[Palette]" Edited="Edits.Mark"/>
+                    </ElementIdentity>
+                    <label>Position in state order<select
+                            @bind="_position">@for (var i = 0; i < States.Count + (_state == "" ? 1 : 0); i++)
+                            {
+                                <option value="@i">@(i + 1)</option>
+                            }</select></label>
+                    <label class="setup-check"><input type="checkbox" @bind="_initial"
+                                                      disabled="@(States.Count == 0 || _state == (string?)Flow["initialState"])"/>Starting
+                        state</label>
+                    <div class="inspector-actions">
+                        <button type="button" @onclick="Revert">Revert edits</button>
+                        <button class="studio-primary" type="submit"
+                                disabled="@(!CanSaveState)">@(_state == "" ? "Add state to draft" : "Save changes")</button>
+                    </div>
+                </form>
+            </fieldset>
+        }
+        else
+        {
+            <h2 tabindex="-1"
+                @ref="_inspector">@(_action == "" ? "New transition" : SetupJson.Text(Transitions[_action], "label"))</h2>
+            <code>@(_action == "" ? "Workflow transition" : $"{TypeId}.transitions.{_action}")</code>
+            @if (_checks.Length > 0 || _notify.Length > 0)
+            {
+                <div class="delivery-summary">@if (_checks.Length > 0)
+                    {
+                        <div>Check before commit<strong>@_checks</strong></div>
+                    }
+                    @if (_notify.Length > 0)
+                    {
+                        <div>Notify after commit<strong>@_notify</strong></div>
+                    }
+                </div>
+            }
+
+            <fieldset disabled="@(!Edits.CanEdit)">
+                <form class="setup-form" @onsubmit="SaveAction" @onsubmit:preventDefault @oninput="Edits.Mark">
+                    <ElementIdentity Collection="Transitions" LabelCaption="Action label" @bind-Label="_label"
+                                     @bind-Id="_id" Creating="@(_action == string.Empty)"/>
+                    @if (_action != "")
+                    {
+                        <button type="button" class="setup-text"
+                                @onclick="() => Translate.InvokeAsync(_action)">@UiText.Get("Translate action")</button>
+                    }
+                    <div class="state-pair"><label>@UiText.Get("From state")<select aria-label="From state" required
+                                                                                    @bind="_from">
+                                <option value="">Choose a source state</option>
+                                @foreach (var (id, s) in States)
+                                {
+                                    <option value="@id">@s</option>
+                                }</select></label>
+                        <label>@UiText.Get("To state")<select aria-label="To state" required @bind="_to">
+                                <option value="">Choose a destination</option>
+                                @foreach (var (id, s) in States)
+                                {
+                                    <option value="@id">@s</option>
+                                }</select></label>
+                    </div>
+                    <details class="disclosure">
+                        <summary><span class="disclosure-caption">@UiText.Get("Role access") <small>@RoleAccessSummary</small></span></summary>
+                        <p>@UiText.Get(ManageRoles ? "Choose which roles can run this transition from its source state." : "A workspace role manager can change these grants.")</p>
+                        <div class="setup-form">
+                            @foreach (var (role, _) in Roles)
+                            {
+                                <label>@role<select aria-label="@role" disabled="@(!ManageRoles)" value="@RoleChoice(role)"
+                                                    @onchange="e => ChangeRole(role, e.Value?.ToString() ?? string.Empty)">
+                                    <option value="">@UiText.Get("No grant")</option>
+                                    <option value="always">@UiText.Get("Always")</option>
+                                    @foreach (var (id, condition) in Conditions)
+                                    {
+                                        <option value="@("when:" + id)">@UiText.Format("When {0}", SetupJson.Text(condition, "label"))</option>
+                                    }
+                                </select></label>
+                            }
+                        </div>
+                    </details>
+                    <label>@UiText.Get("Run only when")<select @bind="_run" disabled="@(!ManageRoles)">
+                            <option value="">@UiText.Get("Always")</option>
+                            @foreach (var (id, c) in Conditions)
+                            {
+                                <option value="@id">@(c!["label"])</option>
+                            }</select></label>
+                    <details class="disclosure">
+                        <summary>
+                            <span class="disclosure-caption">
+                                @UiText.Get("Required inputs")
+                                @if (_required.Any(p => p.Value.Length > 0))
+                                {
+                                    <small>@string.Join(", ", _required.Where(p => p.Value.Length > 0).Select(p => SetupJson.Label(Fields, p.Key)))</small>
+                                }
+                            </span>
+                        </summary>
+                        <div class="setup-form">@foreach (var (id, f) in Fields)
+                            {
+                                <label>@(f!["label"])<select value="@_required.GetValueOrDefault(id)"
+                                                             @onchange="e => _required[id] = e.Value?.ToString() ?? string.Empty">
+                                        <option value="">@UiText.Get("Optional")</option>
+                                        <option value="@Always">@UiText.Get("Always required")</option>
+                                        @foreach (var (cid, c) in Conditions)
+                                        {
+                                            <option value="@("when:" + cid)">When @(c!["label"])</option>
+                                        }
+                                    </select></label>
+                            }
+                        </div>
+                    </details>
+                    <details class="disclosure">
+                        <summary>External delivery</summary>
+                        <div class="setup-form"><label>@UiText.Get("Check destinations")<input @bind="_checks"
+                                                                                               placeholder="issue-review"/></label>
+                            <label>@UiText.Get("Notification destinations")<input @bind="_notify"
+                                                                                  placeholder="issue-reporting"/></label>
+                            <small>@UiText.Get("Separate destination names with commas.")</small>
+                            <label>@UiText.Get("Check timeout in seconds")<input type="number" min="1" max="2147483647"
+                                                                                 step="1" @bind="_timeout"/></label>
+                        </div>
+                    </details>
+                    <div class="inspector-actions">
+                        <button type="button" @onclick="Revert">Revert edits</button>
+                        <button type="submit" class="studio-primary"
+                                disabled="@(!CanSaveAction)">@(_action == "" ? "Add transition to draft" : "Save changes")</button>
+                    </div>
+                </form>
+            </fieldset>
+        }
+        @if (_error is not null)
+        {
+            <p role="alert">@UiText.Get(_error)</p>
+        }
+    </section>
+</div>
+
+@code {
+    [Parameter][EditorRequired] public JsonObject Definition { get; set; } = null!;
+    [Parameter][EditorRequired] public string TypeId { get; set; } = "";
+    [Parameter] public string? InitialAction { get; set; }
+    [Parameter] public EventCallback<string> ActionSelected { get; set; }
+    [Parameter] public bool ManageRoles { get; set; }
+    [Parameter] public EventCallback Changed { get; set; }
+    [Parameter] public EventCallback<string> Translate { get; set; }
+    private JsonNode Type => Definition["documentTypes"]![TypeId]!;
+    private JsonObject Flow => SetupJson.Map(Type, "workflow");
+    private JsonObject States => SetupJson.Map(Flow, "states");
+    private JsonObject Transitions => SetupJson.Map(Flow, "transitions");
+    private JsonObject Conditions => SetupJson.Map(Type, "conditions");
+    private JsonObject Roles => SetupJson.Map(Definition, "roles");
+    private readonly Dictionary<string, string> _roleChanges = [];
+    private string RoleChoice(string role) => _roleChanges.TryGetValue(role, out var change)
+        ? change : SetupJson.TransitionChoice(Roles[role]?["documents"]?[TypeId], _action);
+    private string RoleAccessSummary => Roles.Count(p => RoleChoice(p.Key).Length > 0) switch
+    {
+        0 => UiText.Get("No role can run this transition."),
+        1 => UiText.Get("1 role"),
+        var count => UiText.Format("{0} roles", count)
+    };
+
+    private void ChangeRole(string role, string choice)
+    {
+        if (!ManageRoles || !Edits.CanEdit) return;
+        _roleChanges[role] = choice;
+        Edits.Mark();
+    }
+    private JsonObject Fields => Type["fields"]!.AsObject();
+    private string[] OrderedStates => SetupJson.StateOrder(Flow);
+    [CascadingParameter] private StudioEditSession Edits { get; set; } = new();
+    private StudioAppearance _look = new();
+    private int _position, _formVersion;
+    private int Palette => (_state.Length == 0 ? States.Count : Math.Max(0, Array.IndexOf(OrderedStates, _state))) % 4;
+    private bool CanSaveState => Edits.CanEdit && _look.Valid && _stateLabel.Trim().Length > 0 && _stateId.Trim().Length > 0 && (_state != "" || !States.ContainsKey(_stateId.Trim()));
+
+    private bool CanSaveAction => Edits.CanEdit && _label.Trim().Length > 0 && _id.Trim().Length > 0 && (_action != "" || !Transitions.ContainsKey(_id.Trim())) &&
+                                  States.ContainsKey(_from) && States.ContainsKey(_to) && (_timeout is null || (_timeout >= 1 && _timeout <= int.MaxValue && _timeout % 1 == 0));
+
+    private ElementReference _connect, _inspector;
+    private bool _focusConnect, _focusInspector;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_focusConnect)
+        {
+            _focusConnect = false;
+            await _connect.FocusAsync();
+        }
+        else if (_focusInspector)
+        {
+            _focusInspector = false;
+            await _inspector.FocusAsync();
+        }
+    }
+
+    private string _contextDestination = "";
+
+    private async Task Connect()
+    {
+        if (!await Edits.LeaveAsync()) return;
+        _contextDestination = _state;
+        Action("");
+        _stateEditor = false;
+        _formVersion++;
+    }
+
+    private void Revert()
+    {
+        Edits.Clear();
+        if (_stateEditor) State(_state);
+        else Action(_action);
+        _formVersion++;
+    }
+
+    private const string Always = "always";
+    private string _state = "", _stateId = "", _stateLabel = "", _action = "", _id = "", _label = "", _from = "", _to = "", _checks = "", _notify = "", _run = "";
+    private double? _timeout;
+    private bool _initial, _stateEditor;
+    private string? _error;
+    private readonly Dictionary<string, string> _required = [];
+
+    protected override void OnInitialized()
+    {
+        State((string?)Flow["initialState"] ?? States.FirstOrDefault().Key ?? "");
+        Action(InitialAction is not null && Transitions.ContainsKey(InitialAction) ? InitialAction : Transitions.FirstOrDefault(t => SetupJson.Names(t.Value?["checks"]).Length > 0).Key ?? Transitions.FirstOrDefault().Key ?? "");
+        _stateEditor = Transitions.Count == 0;
+    }
+
+    private async Task ChooseAction(string id)
+    {
+        if (!await Edits.LeaveAsync()) return;
+        _formVersion++;
+        _contextDestination = "";
+        Action(id);
+        _stateEditor = false;
+        _focusInspector = id.Length > 0;
+        await ActionSelected.InvokeAsync(id);
+    }
+
+    private async Task ChooseState(string id)
+    {
+        if (!await Edits.LeaveAsync()) return;
+        _formVersion++;
+        State(id);
+        _stateEditor = true;
+        _focusInspector = id.Length > 0;
+    }
+
+    private void State(string id)
+    {
+        _position = id == "" ? States.Count : Array.IndexOf(OrderedStates, id);
+        _look = StudioAppearance.Read(Definition, "states", TypeId, id);
+        _state = _stateId = id;
+        _stateLabel = (string?)States[id] ?? "";
+        _initial = States.Count == 0 || id == (string?)Flow["initialState"];
+        _error = null;
+    }
+
+    private async Task SaveState()
+    {
+        if (!CanSaveState) return;
+        var id = _state == "" ? _stateId.Trim() : _state;
+        var order = OrderedStates.ToList();
+        var previousPosition = _state == "" ? order.Count : order.IndexOf(id);
+        var flow = SetupJson.Ensure(Type, "workflow");
+        var states = SetupJson.Ensure(flow, "states");
+        SetupJson.Ensure(flow, "transitions");
+        states[id] = _stateLabel.Trim();
+        if (_initial || states.Count == 1) flow["initialState"] = id;
+        if (_position != previousPosition || (_state == "" && flow.ContainsKey("stateOrder")))
+        {
+            order.Remove(id);
+            order.Insert(_position, id);
+            SetupJson.Strings(flow, "stateOrder", order);
+        }
+
+        _look.Write(Definition, "states", TypeId, id);
+        _focusConnect = _state == "";
+        State(id);
+        Edits.Clear();
+        _formVersion++;
+        await Changed.InvokeAsync();
+    }
+
+    private void Action(string id)
+    {
+        _roleChanges.Clear();
+        _action = _id = id;
+        var t = Transitions[id];
+        _label = SetupJson.Text(t, "label");
+        _from = (string?)t?["from"] ?? "";
+        _to = (string?)t?["to"] ?? _contextDestination;
+        _run = SetupJson.Text(t, "runWhen");
+        _timeout = (double?)t?["timeoutSeconds"];
+        _checks = string.Join(", ", SetupJson.Names(t?["checks"]));
+        _notify = string.Join(", ", SetupJson.Names(t?["notifications"]));
+        _required.Clear();
+        foreach (var key in SetupJson.Names(t?["requiredFields"]))
+            _required[key] = Always;
+        foreach (var (key, c) in SetupJson.Map(t, "requiredFieldsWhen"))
+            _required[key] = "when:" + c;
+        _error = null;
+    }
+
+    private async Task SaveAction()
+    {
+        if (!CanSaveAction) return;
+        var id = _action == "" ? _id.Trim() : _action;
+        if (id.Length == 0 || string.IsNullOrWhiteSpace(_label) || (_action == "" && Transitions.ContainsKey(id)))
+        {
+            _error = "Enter an unused transition ID and an action label.";
+            return;
+        }
+
+        var t = SetupJson.Ensure(SetupJson.Ensure(SetupJson.Ensure(Type, "workflow"), "transitions"), id);
+        t["label"] = _label.Trim();
+        t["from"] = _from;
+        t["to"] = _to;
+        if (ManageRoles)
+        {
+            SetupJson.Reference(t, "runWhen", _run);
+            foreach (var (role, choice) in _roleChanges)
+            {
+                if (SetupJson.TransitionChoice(Roles[role]?["documents"]?[TypeId], id) == choice) continue;
+                var grant = SetupJson.Ensure(SetupJson.Ensure(Roles[role]!, "documents"), TypeId);
+                SetupJson.SetTransitionChoice(grant, id, choice);
+            }
+        }
+        SetupJson.Destinations(t, "checks", _checks);
+        SetupJson.Destinations(t, "notifications", _notify);
+        if (_timeout.HasValue)
+            t["timeoutSeconds"] = _timeout.Value;
+        else
+            t.Remove("timeoutSeconds");
+        SetupJson.Strings(t, "requiredFields", _required.Where(p => p.Value == Always).Select(p => p.Key));
+        var conditional = new JsonObject();
+        foreach (var (field, c) in _required.Where(p => p.Value.StartsWith("when:", StringComparison.Ordinal)))
+            conditional[field] = c[5..];
+        if (conditional.Count > 0)
+            t["requiredFieldsWhen"] = conditional;
+        else
+            t.Remove("requiredFieldsWhen");
+        Edits.Clear();
+        await ChooseAction(id);
+        await Changed.InvokeAsync();
+    }
+
+}

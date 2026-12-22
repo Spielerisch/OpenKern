@@ -1,0 +1,63 @@
+@using OpenKern.Components.WorkspacesAndDefinitions.Themes.Contracts
+@using OpenKern.Client.Components.WorkspacesAndDefinitions.Themes.Components
+@using OpenKern.Client.Components.WorkspacesAndDefinitions.Themes.DataAccess
+@inject InstallationThemeClient Installation
+
+@if (_parent is not null)
+{
+    <ThemeEditor Value="_local" Inherited="_parent" Saved="Save" CanEdit="Edits.CanEdit" DirtyChanged="Mark"/>
+}
+else if (_failed)
+{
+    <section class="setup-panel"><p role="alert">@UiText.Get("Could not load the installation theme.")</p>
+        <button class="studio-secondary" @onclick="Load">@UiText.Get("Try again")</button></section>
+}
+else { <LoadingStatus/> }
+
+@code {
+    [Parameter, EditorRequired] public JsonObject Definition { get; set; } = null!;
+    [Parameter] public EventCallback Changed { get; set; }
+    [CascadingParameter] private StudioEditSession Edits { get; set; } = null!;
+    private ThemePalette _local = new();
+    private ThemePalette? _parent;
+    private bool _failed;
+
+    protected override Task OnInitializedAsync()
+    {
+        _local = Definition["appearance"]?["theme"]?.Deserialize(ThemeJson.Default.ThemePalette) ?? new();
+        return Load();
+    }
+
+    private async Task Load()
+    {
+        _failed = false;
+        try { _parent = (await Installation.ReadAsync()).Palette; }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException) { _failed = true; }
+    }
+
+    private void Mark(bool edited) { if (edited) Edits.Mark(); else Edits.Clear(); }
+
+    private async Task Save(ThemePalette palette)
+    {
+        if (!Edits.CanEdit) return;
+        if (palette.Light.Count == 0 && palette.Dark.Count == 0)
+        {
+            if (Definition["appearance"] is JsonObject art)
+            {
+                art.Remove("theme");
+                if (art.Count == 0) Definition.Remove("appearance");
+            }
+        }
+        else
+        {
+            Definition["appearance"] ??= new JsonObject();
+            var theme = JsonSerializer.SerializeToNode(palette, ThemeJson.Default.ThemePalette)!.AsObject();
+            if (palette.Dark.Count == 0) theme.Remove("dark");
+            if (palette.Light.Count == 0) theme.Remove("light");
+            Definition["appearance"]!["theme"] = theme;
+        }
+        _local = palette;
+        Edits.Clear();
+        await Changed.InvokeAsync();
+    }
+}

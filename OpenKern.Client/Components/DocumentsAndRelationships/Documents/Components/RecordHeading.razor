@@ -1,0 +1,49 @@
+@using OpenKern.Client.Components.QueriesAndExport.Views.Components
+@using OpenKern.Components.DocumentsAndRelationships.Documents.Contracts
+@using OpenKern.Components.WorkspacesAndDefinitions.DefinitionExchange.Contracts
+
+<div class="record-heading">
+    <div class="record-key">
+        <span class="record-type-mark" aria-hidden="true">
+            @if (TypeLook?.Icon is { Length: > 0 } icon)
+            {
+                <LucideIcon Name="@icon" Size="16"/>
+            }
+            else
+            {
+                <LucideIcon Name="file-text" Size="16"/>
+            }
+        </span>
+        <span>@(Record.TypeLabel ?? UiText.Get("Document"))</span>
+        @if (Identifier is { } identifier)
+        {
+            <span class="record-number">@identifier</span>
+        }
+    </div>
+    @ChildContent
+    <div class="record-meta">
+        @if (Record.State is not null)
+        {
+            <span class="state-chip" style="@(BoardDisplay.Color(StateLook) is { } color ? $"--tone:{color}" : null)">
+                <span aria-hidden="true"><AppearanceGlyph Appearance="StateLook" Fallback="●"/></span>
+                <span class="sr-only">@UiText.Get("State")</span>@(Record.StateLabel ?? Record.State)
+            </span>
+        }
+        <span class="record-revision"><LucideIcon Name="history" Size="14" aria-hidden="true"/>@UiText.Format("Revision {0}", Record.Revision)</span>
+        @if (Record.Archived) { <span class="filter-chip">@UiText.Get("Archived")</span> }
+        @if (ShowPending && Record.Capabilities?.Pending == true) { <span class="pending-badge">@UiText.Get("Check pending")</span> }
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public DocumentView Record { get; set; } = null!;
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+    [Parameter] public WorkspaceAppearance? Appearance { get; set; }
+    [Parameter] public bool ShowPending { get; set; } = true;
+
+    private string? Identifier => Record.Number is { } number ? (number == Title ? null : number)
+        : Record.DisplayField is null ? Record.DocumentId.ToString("D") : null;
+    private ElementAppearance? TypeLook => Appearance?.DocumentTypes.GetValueOrDefault(Record.TypeId);
+    private ElementAppearance? StateLook => Record.State is { } state ? Appearance?.States.GetValueOrDefault(Record.TypeId)?.GetValueOrDefault(state) : null;
+}

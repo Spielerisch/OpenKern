@@ -1,0 +1,13 @@
+@if (Palette is not null)
+{
+    <style>@Css</style>
+}
+
+@code {
+    [Parameter] public ThemePalette? Palette { get; set; }
+    private string Css => "html:root:not(.dark),.appearance-samples > .light[data-base-color]{" + Declarations(Palette!.Light) +
+        "}html:root.dark,.appearance-samples > .dark[data-base-color]{" + Declarations(Palette.Dark) + "}";
+
+    internal static string Declarations(Dictionary<string,string> tokens) =>
+        string.Join(';', tokens.Where(t => ThemeTokens.Valid(t.Key, t.Value)).Select(t => $"--{t.Key}:{t.Value}"));
+}

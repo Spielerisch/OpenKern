@@ -1,0 +1,2118 @@
+<?xml version='1.0' encoding='utf-8'?>
+<root>
+    <data name="Choose a person"><value>Person auswählen</value></data>
+    <data name="Search people"><value>Personen suchen</value></data>
+    <data name="No matching people."><value>Keine passenden Personen gefunden.</value></data>
+    <data name="Shadow color" xml:space="preserve"><value>Schattenfarbe</value></data>
+    <data name="Dialog backdrop" xml:space="preserve"><value>Abdunklung hinter Dialogen</value></data>
+    <data name="Selection text" xml:space="preserve"><value>Ausgewählter Text</value></data>
+    <resheader name="resmimetype">
+        <value>text/microsoft-resx</value>
+    </resheader>
+    <resheader name="version">
+        <value>2.0</value>
+    </resheader>
+    <resheader name="reader">
+        <value>System.Resources.ResXResourceReader, System.Windows.Forms</value>
+    </resheader>
+    <resheader name="writer">
+        <value>System.Resources.ResXResourceWriter, System.Windows.Forms</value>
+    </resheader>
+    <data name="A sign-in claim must grant both Manage roles and Assign roles.">
+        <value>Ein Anmeldemerkmal muss sowohl die Verwaltung als auch die Zuweisung von Rollen erlauben.</value>
+    </data>
+    <data name="Action">
+        <value>Aktion</value>
+    </data>
+    <data name="Action label">
+        <value>Aktionsbezeichnung</value>
+    </data>
+    <data name="Activation blocked">
+        <value>Aktivierung gesperrt</value>
+    </data>
+    <data name="Active records only">
+        <value>Nur aktive Datensätze</value>
+    </data>
+    <data name="Active state">
+        <value>Aktiver Status</value>
+    </data>
+    <data name="Add a document type first.">
+        <value>Legen Sie zuerst einen Dokumenttyp an.</value>
+    </data>
+    <data name="Add a role and a transition to try the policy.">
+        <value>Fügen Sie eine Rolle und einen Übergang für die Vorschau hinzu.</value>
+    </data>
+    <data name="Add a starting state first.">
+        <value>Legen Sie zuerst einen Anfangsstatus an.</value>
+    </data>
+    <data name="Add a text or Boolean field to build a condition.">
+        <value>Fügen Sie ein Text- oder Wahrheitsfeld für die Bedingung hinzu.</value>
+    </data>
+    <data name="Add comparison">
+        <value>Vergleich hinzufügen</value>
+    </data>
+    <data name="Add field">
+        <value>Feld hinzufügen</value>
+    </data>
+    <data name="Add mapping">
+        <value>Zuordnung hinzufügen</value>
+    </data>
+    <data name="Add role">
+        <value>Rolle hinzufügen</value>
+    </data>
+    <data name="Add shared view">
+        <value>Gemeinsame Ansicht hinzufügen</value>
+    </data>
+    <data name="Add type">
+        <value>Typ hinzufügen</value>
+    </data>
+    <data name="Add uniqueness rule">
+        <value>Eindeutigkeitsregel hinzufügen</value>
+    </data>
+    <data name="Administrator mapping">
+        <value>Administratorzuordnung</value>
+    </data>
+    <data name="After publishing ·">
+        <value>Nach Veröffentlichung ·</value>
+    </data>
+    <data name="All records">
+        <value>Alle Datensätze</value>
+    </data>
+    <data name="All roles with document permission">
+        <value>Alle Rollen mit Dokumentberechtigung</value>
+    </data>
+    <data name="All workspaces">
+        <value>Alle Arbeitsbereiche</value>
+    </data>
+    <data name="Allow multiple targets">
+        <value>Mehrere Ziele zulassen</value>
+    </data>
+    <data name="Always">
+        <value>Immer</value>
+    </data>
+    <data name="Always required">
+        <value>Immer erforderlich</value>
+    </data>
+    <data name="An authorized operator can activate a ready proposal.">
+        <value>Eine berechtigte Person kann einen freigegebenen Vorschlag aktivieren.</value>
+    </data>
+    <data name="Appearance">
+        <value>Darstellung</value>
+    </data>
+    <data name="Apply to preview">
+        <value>Vorschau übernehmen</value>
+    </data>
+    <data name="Approval applies the move and its proposed changes. A declined or cancelled check keeps the current values.">
+        <value>Bei Freigabe werden der Übergang und die Änderungen übernommen. Bei Ablehnung oder Abbruch bleiben die
+            bisherigen Werte erhalten.
+        </value>
+    </data>
+    <data name="Ascending">
+        <value>Aufsteigend</value>
+    </data>
+    <data name="Available actions">
+        <value>Verfügbare Aktionen</value>
+    </data>
+    <data name="Back">
+        <value>Zurück</value>
+    </data>
+    <data name="Back to record">
+        <value>Zurück zum Datensatz</value>
+    </data>
+    <data name="Blank workspace">
+        <value>Leerer Arbeitsbereich</value>
+    </data>
+    <data name="Board">
+        <value>Board</value>
+    </data>
+    <data name="Board card fields">
+        <value>Kartenfelder</value>
+    </data>
+    <data name="Boolean">
+        <value>Wahrheitswert</value>
+    </data>
+    <data name="Breadcrumb">
+        <value>Navigationspfad</value>
+    </data>
+    <data name="Caller subject">
+        <value>Benutzerkennung</value>
+    </data>
+    <data name="Can read and edit the definition, apply migrations, manage roles and assign roles.">
+        <value>Darf die Definition lesen und bearbeiten, Migrationen anwenden, Rollen verwalten und zuweisen.</value>
+    </data>
+    <data name="Can read documents">
+        <value>Darf Dokumente lesen</value>
+    </data>
+    <data name="Cancel">
+        <value>Abbrechen</value>
+    </data>
+    <data name="Check approved">
+        <value>Prüfung bestanden</value>
+    </data>
+    <data name="Check declined">
+        <value>Prüfung abgelehnt</value>
+    </data>
+    <data name="Check destinations">
+        <value>Ziele für Prüfungen</value>
+    </data>
+    <data name="Check expired">
+        <value>Prüfung abgelaufen</value>
+    </data>
+    <data name="Check pending">
+        <value>Prüfung ausstehend</value>
+    </data>
+    <data name="Check timeout in seconds">
+        <value>Prüffrist in Sekunden</value>
+    </data>
+    <data name="Checking sign-in…">
+        <value>Anmeldung wird geprüft …</value>
+    </data>
+    <data name="Checking the latest transition status…">
+        <value>Prüfstatus wird geladen …</value>
+    </data>
+    <data name="Choose a role">
+        <value>Rolle auswählen</value>
+    </data>
+    <data name="Choose a transition.">
+        <value>Wählen Sie einen Übergang.</value>
+    </data>
+    <data name="Choose a type">
+        <value>Typ auswählen</value>
+    </data>
+    <data name="Choose a view.">
+        <value>Wählen Sie eine Ansicht.</value>
+    </data>
+    <data name="Choose a workspace to open its shared views.">
+        <value>Wählen Sie einen Arbeitsbereich aus, um seine Ansichten zu öffnen.</value>
+    </data>
+    <data name="Claim">
+        <value>Anmeldemerkmal</value>
+    </data>
+    <data name="Claim mappings">
+        <value>Merkmalszuordnungen</value>
+    </data>
+    <data name="Claim value">
+        <value>Merkmalswert</value>
+    </data>
+    <data name="Clear value">
+        <value>Wert löschen</value>
+    </data>
+    <data name="Color">
+        <value>Farbe</value>
+    </data>
+    <data name="Compare active records only for all uniqueness rules">
+        <value>Für alle Eindeutigkeitsregeln nur aktive Datensätze vergleichen</value>
+    </data>
+    <data name="Compare roles">
+        <value>Rollen vergleichen</value>
+    </data>
+    <data name="Compared with">
+        <value>Vergleichen mit</value>
+    </data>
+    <data name="Condition ID">
+        <value>Bedingungs-ID</value>
+    </data>
+    <data name="Condition library">
+        <value>Bedingungsbibliothek</value>
+    </data>
+    <data name="Condition name">
+        <value>Name der Bedingung</value>
+    </data>
+    <data name="Confirm mappings">
+        <value>Zuordnungen bestätigen</value>
+    </data>
+    <data name="Continue">
+        <value>Weiter</value>
+    </data>
+    <data name="Create draft">
+        <value>Entwurf erstellen</value>
+    </data>
+    <data name="Created by">
+        <value>Erstellt von</value>
+    </data>
+    <data name="Created by caller">
+        <value>Von dieser Person erstellt</value>
+    </data>
+    <data name="Current">
+        <value>Aktuell</value>
+    </data>
+    <data name="Current user">
+        <value>Angemeldete Person</value>
+    </data>
+    <data name="Date">
+        <value>Datum</value>
+    </data>
+    <data name="Default icon">
+        <value>Standardsymbol</value>
+    </data>
+    <data name="Delete private view">
+        <value>Private Ansicht löschen</value>
+    </data>
+    <data name="Deleted">
+        <value>Gelöscht</value>
+    </data>
+    <data name="Descending">
+        <value>Absteigend</value>
+    </data>
+    <data name="Direct document read grant">
+        <value>Direkte Leseberechtigung für das Dokument</value>
+    </data>
+    <data name="Discard draft">
+        <value>Entwurf verwerfen</value>
+    </data>
+    <data name="Discard local draft">
+        <value>Lokalen Entwurf verwerfen</value>
+    </data>
+    <data name="Display label">
+        <value>Anzeigename</value>
+    </data>
+    <data name="Document number prefix">
+        <value>Präfix der Dokumentnummer</value>
+    </data>
+    <data name="Document type">
+        <value>Dokumenttyp</value>
+    </data>
+    <data name="Document types">
+        <value>Dokumenttypen</value>
+    </data>
+    <data name="Documents">
+        <value>Dokumente</value>
+    </data>
+    <data name="Does not equal">
+        <value>Ist ungleich</value>
+    </data>
+    <data name="Edit only when">
+        <value>Nur bearbeiten, wenn</value>
+    </data>
+    <data name="Edit private view">
+        <value>Private Ansicht bearbeiten</value>
+    </data>
+    <data name="Edit wording">
+        <value>Wortlaut bearbeiten</value>
+    </data>
+    <data name="Element">
+        <value>Element</value>
+    </data>
+    <data name="Eligible target states">
+        <value>Zulässige Zielstatus</value>
+    </data>
+    <data name="Equals">
+        <value>Ist gleich</value>
+    </data>
+    <data name="False">
+        <value>Falsch</value>
+    </data>
+    <data name="Field">
+        <value>Feld</value>
+    </data>
+    <data name="Field ID">
+        <value>Feld-ID</value>
+    </data>
+    <data name="Field access">
+        <value>Feldzugriff</value>
+    </data>
+    <data name="Field comparisons">
+        <value>Feldvergleiche</value>
+    </data>
+    <data name="Field label">
+        <value>Feldbezeichnung</value>
+    </data>
+    <data name="Field settings">
+        <value>Feldeinstellungen</value>
+    </data>
+    <data name="Field type">
+        <value>Feldtyp</value>
+    </data>
+    <data name="Fields &amp; rules">
+        <value>Felder und Regeln</value>
+    </data>
+    <data name="Filter field">
+        <value>Filterfeld</value>
+    </data>
+    <data name="Filter value">
+        <value>Filterwert</value>
+    </data>
+    <data name="Fix administrator mapping">
+        <value>Administratorzuordnung korrigieren</value>
+    </data>
+    <data name="Follow shared view">
+        <value>Gemeinsame Ansicht übernehmen</value>
+    </data>
+    <data name="From state">
+        <value>Ausgangsstatus</value>
+    </data>
+    <data name="Granted">
+        <value>Erteilt</value>
+    </data>
+    <data name="Icon">
+        <value>Symbol</value>
+    </data>
+    <data name="Impact">
+        <value>Auswirkung</value>
+    </data>
+    <data name="Incoming records">
+        <value>Eingehende Verknüpfungen</value>
+    </data>
+    <data name="Initial proposal">
+        <value>Erster Vorschlag</value>
+    </data>
+    <data name="Keep a deleted link">
+        <value>Verweis auf das gelöschte Ziel behalten</value>
+    </data>
+    <data name="Keep editing">
+        <value>Weiter bearbeiten</value>
+    </data>
+    <data name="Label">
+        <value>Bezeichnung</value>
+    </data>
+    <data name="Layout">
+        <value>Ansicht</value>
+    </data>
+    <data name="Linked record">
+        <value>Verknüpfter Datensatz</value>
+    </data>
+    <data name="Loading record…">
+        <value>Datensatz wird geladen …</value>
+    </data>
+    <data name="Loading workspace setup…">
+        <value>Konfiguration wird geladen …</value>
+    </data>
+    <data name="Loading…">
+        <value>Wird geladen …</value>
+    </data>
+    <data name="Local draft">
+        <value>Lokaler Entwurf</value>
+    </data>
+    <data name="Map a sign-in claim to a role. Activation requires a claim that grants both Manage roles and Assign roles.">
+        <value>Ordnen Sie ein Anmeldemerkmal einer Rolle zu. Zur Aktivierung muss ein Merkmal sowohl die Verwaltung als
+            auch die Zuweisung von Rollen erlauben.
+        </value>
+    </data>
+    <data name="Mapped role">
+        <value>Zugewiesene Rolle</value>
+    </data>
+    <data name="Move to">
+        <value>Verschieben nach</value>
+    </data>
+    <data name="Move…">
+        <value>Verschieben …</value>
+    </data>
+    <data name="Name">
+        <value>Name</value>
+    </data>
+    <data name="New condition">
+        <value>Neue Bedingung</value>
+    </data>
+    <data name="New state">
+        <value>Neuer Status</value>
+    </data>
+    <data name="New transition">
+        <value>Neuer Übergang</value>
+    </data>
+    <data name="New type">
+        <value>Neuer Typ</value>
+    </data>
+    <data name="New workspace">
+        <value>Neuer Arbeitsbereich</value>
+    </data>
+    <data name="Next">
+        <value>Weiter</value>
+    </data>
+    <data name="Next setup step">
+        <value>Nächster Einrichtungsschritt</value>
+    </data>
+    <data name="No">
+        <value>Nein</value>
+    </data>
+    <data name="No cards on this page">
+        <value>Keine Karten auf dieser Seite</value>
+    </data>
+    <data name="No changes.">
+        <value>Keine Änderungen.</value>
+    </data>
+    <data name="No fields yet.">
+        <value>Noch keine Felder.</value>
+    </data>
+    <data name="No grant">
+        <value>Nicht erteilt</value>
+    </data>
+    <data name="No incoming records.">
+        <value>Keine eingehenden Verknüpfungen.</value>
+    </data>
+    <data name="No matching records on this page.">
+        <value>Keine passenden Datensätze auf dieser Seite.</value>
+    </data>
+    <data name="No matching {0}">
+        <value>Keine passenden {0}</value>
+    </data>
+    <data name="No moves are currently available.">
+        <value>Derzeit ist kein Übergang verfügbar.</value>
+    </data>
+    <data name="No workspace actions">
+        <value>Keine Arbeitsbereichsaktionen</value>
+    </data>
+    <data name="None">
+        <value>Keine</value>
+    </data>
+    <data name="Not set">
+        <value>Nicht gesetzt</value>
+    </data>
+    <data name="Notification destinations">
+        <value>Ziele für Benachrichtigungen</value>
+    </data>
+    <data name="Number">
+        <value>Nummer</value>
+    </data>
+    <data name="On the board now">
+        <value>Aktuell auf dem Board</value>
+    </data>
+    <data name="Only missing">
+        <value>Nur fehlende</value>
+    </data>
+    <data name="Open record">
+        <value>Datensatz öffnen</value>
+    </data>
+    <data name="OpenKern account">
+        <value>OpenKern-Konto</value>
+    </data>
+    <data name="Operator">
+        <value>Operator</value>
+    </data>
+    <data name="Optional">
+        <value>Optional</value>
+    </data>
+    <data name="Page unavailable">
+        <value>Seite nicht verfügbar</value>
+    </data>
+    <data name="Page unavailable · OpenKern">
+        <value>Seite nicht verfügbar · OpenKern</value>
+    </data>
+    <data name="Pending proposals">
+        <value>Offene Vorschläge</value>
+    </data>
+    <data name="Permission">
+        <value>Berechtigung</value>
+    </data>
+    <data name="Press Escape to return to the view.">
+        <value>Drücken Sie Escape, um zur Ansicht zurückzukehren.</value>
+    </data>
+    <data name="Preview role">
+        <value>Testrolle</value>
+    </data>
+    <data name="Previous">
+        <value>Zurück</value>
+    </data>
+    <data name="Private">
+        <value>Privat</value>
+    </data>
+    <data name="Private view">
+        <value>Private Ansicht</value>
+    </data>
+    <data name="Private views">
+        <value>Private Ansichten</value>
+    </data>
+    <data name="Proposed">
+        <value>Vorgeschlagen</value>
+    </data>
+    <data name="Proposed state">
+        <value>Vorgeschlagener Status</value>
+    </data>
+    <data name="Quantity">
+        <value>Menge</value>
+    </data>
+    <data name="Read only">
+        <value>Schreibgeschützt</value>
+    </data>
+    <data name="Ready for activation">
+        <value>Bereit zur Aktivierung</value>
+    </data>
+    <data name="Record">
+        <value>Datensatz</value>
+    </data>
+    <data name="Reference">
+        <value>Verknüpfung</value>
+    </data>
+    <data name="Reload saved proposal">
+        <value>Gespeicherten Vorschlag neu laden</value>
+    </data>
+    <data name="Remove">
+        <value>Entfernen</value>
+    </data>
+    <data name="Remove comparison">
+        <value>Vergleich entfernen</value>
+    </data>
+    <data name="Remove mapping">
+        <value>Zuordnung entfernen</value>
+    </data>
+    <data name="Remove rule">
+        <value>Regel entfernen</value>
+    </data>
+    <data name="Remove view">
+        <value>Ansicht entfernen</value>
+    </data>
+    <data name="Request cancelled">
+        <value>Anfrage abgebrochen</value>
+    </data>
+    <data name="Request {0}">
+        <value>{0} anfordern</value>
+    </data>
+    <data name="Requested transition">
+        <value>Angeforderter Übergang</value>
+    </data>
+    <data name="Require a value on save">
+        <value>Beim Speichern einen Wert verlangen</value>
+    </data>
+    <data name="Require unlinking first">
+        <value>Zuerst Verknüpfung entfernen</value>
+    </data>
+    <data name="Required">
+        <value>Erforderlich</value>
+    </data>
+    <data name="Required inputs">
+        <value>Erforderliche Eingaben</value>
+    </data>
+    <data name="Reset sample">
+        <value>Beispiel zurücksetzen</value>
+    </data>
+    <data name="Restricted">
+        <value>Zugriff eingeschränkt</value>
+    </data>
+    <data name="Result pages">
+        <value>Ergebnisseiten</value>
+    </data>
+    <data name="Retry request">
+        <value>Erneut anfordern</value>
+    </data>
+    <data name="Return to OpenKern">
+        <value>Zurück zu OpenKern</value>
+    </data>
+    <data name="Return to workspace">
+        <value>Zurück zum Arbeitsbereich</value>
+    </data>
+    <data name="Return to workspaces">
+        <value>Zurück zu den Arbeitsbereichen</value>
+    </data>
+    <data name="Reusable conditions">
+        <value>Wiederverwendbare Bedingungen</value>
+    </data>
+    <data name="Review">
+        <value>Prüfen</value>
+    </data>
+    <data name="Review translation">
+        <value>Übersetzung prüfen</value>
+    </data>
+    <data name="Role ID">
+        <value>Rollen-ID</value>
+    </data>
+    <data name="Role to configure">
+        <value>Zu bearbeitende Rolle</value>
+    </data>
+    <data name="Roles">
+        <value>Rollen</value>
+    </data>
+    <data name="Roles &amp; permissions">
+        <value>Rollen und Berechtigungen</value>
+    </data>
+    <data name="Run only when">
+        <value>Nur ausführen, wenn</value>
+    </data>
+    <data name="Sample inputs">
+        <value>Beispielwerte</value>
+    </data>
+    <data name="Save">
+        <value>Speichern</value>
+    </data>
+    <data name="Save comparison">
+        <value>Vergleich speichern</value>
+    </data>
+    <data name="Save condition">
+        <value>Bedingung speichern</value>
+    </data>
+    <data name="Save corrections">
+        <value>Korrekturen speichern</value>
+    </data>
+    <data name="Save field">
+        <value>Feld speichern</value>
+    </data>
+    <data name="Save name">
+        <value>Namen speichern</value>
+    </data>
+    <data name="Save private view">
+        <value>Private Ansicht speichern</value>
+    </data>
+    <data name="Save reviewed label">
+        <value>Geprüfte Übersetzung speichern</value>
+    </data>
+    <data name="Save state">
+        <value>Status speichern</value>
+    </data>
+    <data name="Save transition">
+        <value>Übergang speichern</value>
+    </data>
+    <data name="Save type settings">
+        <value>Typeinstellungen speichern</value>
+    </data>
+    <data name="Saving…">
+        <value>Wird gespeichert …</value>
+    </data>
+    <data name="Select one of two date fields or two quantity fields to compare them.">
+        <value>Wählen Sie eines von zwei Datums- oder Mengenfeldern für den Vergleich aus.</value>
+    </data>
+    <data name="Selected roles">
+        <value>Ausgewählte Rollen</value>
+    </data>
+    <data name="Separate destination names with commas.">
+        <value>Trennen Sie die Zielnamen durch Kommas.</value>
+    </data>
+    <data name="Set mapping">
+        <value>Zuordnen</value>
+    </data>
+    <data name="Setting">
+        <value>Einstellung</value>
+    </data>
+    <data name="Setup steps">
+        <value>Einrichtungsschritte</value>
+    </data>
+    <data name="Shared view">
+        <value>Gemeinsame Ansicht</value>
+    </data>
+    <data name="Shared views">
+        <value>Gemeinsame Ansichten</value>
+    </data>
+    <data name="Show more impact">
+        <value>Weitere Auswirkungen anzeigen</value>
+    </data>
+    <data name="Sign in">
+        <value>Anmelden</value>
+    </data>
+    <data name="Sign in again to continue.">
+        <value>Melden Sie sich erneut an, um fortzufahren.</value>
+    </data>
+    <data name="Sign in to open your workspaces.">
+        <value>Melden Sie sich an, um Ihre Arbeitsbereiche zu öffnen.</value>
+    </data>
+    <data name="Sign in · OpenKern">
+        <value>Anmelden · OpenKern</value>
+    </data>
+    <data name="Sign out">
+        <value>Abmelden</value>
+    </data>
+    <data name="Sign-in is unavailable. Ask your administrator to configure OpenKern’s identity provider.">
+        <value>Die Anmeldung ist nicht verfügbar. Bitten Sie Ihre Administration, den Identitätsanbieter einzurichten.
+        </value>
+    </data>
+    <data name="Signed in">
+        <value>Angemeldet</value>
+    </data>
+    <data name="Sort direction">
+        <value>Sortierrichtung</value>
+    </data>
+    <data name="Sort field">
+        <value>Sortierfeld</value>
+    </data>
+    <data name="Source">
+        <value>Ausgangstext</value>
+    </data>
+    <data name="Stable type ID">
+        <value>Stabile Typ-ID</value>
+    </data>
+    <data name="Stage changes">
+        <value>Änderungen zur Prüfung speichern</value>
+    </data>
+    <data name="Stage first proposal">
+        <value>Ersten Vorschlag zur Prüfung speichern</value>
+    </data>
+    <data name="Stage the current wording to request a suggestion for it.">
+        <value>Speichern Sie den Vorschlag, um für diesen Wortlaut eine Übersetzung anzufordern.</value>
+    </data>
+    <data name="Staged proposal">
+        <value>Gespeicherter Vorschlag</value>
+    </data>
+    <data name="Start a board with a To do lane">
+        <value>Board mit einer Spalte „To do“ anlegen</value>
+    </data>
+    <data name="Starting point">
+        <value>Ausgangspunkt</value>
+    </data>
+    <data name="Starting state">
+        <value>Anfangsstatus</value>
+    </data>
+    <data name="State">
+        <value>Status</value>
+    </data>
+    <data name="State ID">
+        <value>Status-ID</value>
+    </data>
+    <data name="State label">
+        <value>Statusbezeichnung</value>
+    </data>
+    <data name="State mapping">
+        <value>Statuszuordnung</value>
+    </data>
+    <data name="State mappings">
+        <value>Statuszuordnungen</value>
+    </data>
+    <data name="Submitting…">
+        <value>Wird gesendet …</value>
+    </data>
+    <data name="Table">
+        <value>Tabelle</value>
+    </data>
+    <data name="Table columns">
+        <value>Tabellenspalten</value>
+    </data>
+    <data name="Target">
+        <value>Ziel</value>
+    </data>
+    <data name="Target language">
+        <value>Zielsprache</value>
+    </data>
+    <data name="Target type">
+        <value>Zieltyp</value>
+    </data>
+    <data name="Text">
+        <value>Text</value>
+    </data>
+    <data name="That move is no longer available.">
+        <value>Dieser Übergang ist nicht mehr verfügbar.</value>
+    </data>
+    <data name="The record stays in its current state while the external check runs.">
+        <value>Während der externen Prüfung bleibt der Datensatz im aktuellen Status.</value>
+    </data>
+    <data name="The proposed changes were discarded.">
+        <value>Die vorgeschlagenen Änderungen wurden verworfen.</value>
+    </data>
+    <data name="The proposed move and field changes were discarded.">
+        <value>Der Übergang und die vorgeschlagenen Feldänderungen wurden verworfen.</value>
+    </data>
+    <data name="The transition and its proposed changes were committed.">
+        <value>Der Übergang und die vorgeschlagenen Änderungen wurden übernommen.</value>
+    </data>
+    <data name="There are no shared views available to you here.">
+        <value>Hier sind keine gemeinsamen Ansichten für Sie verfügbar.</value>
+    </data>
+    <data name="This record is unavailable.">
+        <value>Dieser Datensatz ist nicht verfügbar.</value>
+    </data>
+    <data name="This view excludes this state.">
+        <value>Diese Ansicht schließt diesen Status aus.</value>
+    </data>
+    <data name="To state">
+        <value>Zielstatus</value>
+    </data>
+    <data name="Transition ID">
+        <value>Übergangs-ID</value>
+    </data>
+    <data name="Transitions">
+        <value>Übergänge</value>
+    </data>
+    <data name="Translate action">
+        <value>Aktion übersetzen</value>
+    </data>
+    <data name="Translated label">
+        <value>Übersetzung</value>
+    </data>
+    <data name="Translations">
+        <value>Übersetzungen</value>
+    </data>
+    <data name="True">
+        <value>Wahr</value>
+    </data>
+    <data name="Try again">
+        <value>Erneut versuchen</value>
+    </data>
+    <data name="Try on a sample record">
+        <value>An einem Beispieldatensatz testen</value>
+    </data>
+    <data name="Unique combination">
+        <value>Eindeutige Kombination</value>
+    </data>
+    <data name="Uniqueness">
+        <value>Eindeutigkeit</value>
+    </data>
+    <data name="Unstaged changes">
+        <value>Ungespeicherte Änderungen</value>
+    </data>
+    <data name="Use default">
+        <value>Standard verwenden</value>
+    </data>
+    <data name="Use suggestion">
+        <value>Vorschlag übernehmen</value>
+    </data>
+    <data name="Use the current user’s subject">
+        <value>Kennung der angemeldeten Person verwenden</value>
+    </data>
+    <data name="Value">
+        <value>Wert</value>
+    </data>
+    <data name="View ID">
+        <value>Ansichts-ID</value>
+    </data>
+    <data name="View filters and sort">
+        <value>Ansichtsfilter und Sortierung</value>
+    </data>
+    <data name="View layout">
+        <value>Ansichtslayout</value>
+    </data>
+    <data name="View name">
+        <value>Ansichtsname</value>
+    </data>
+    <data name="View only · Ask a definition editor to change this proposal.">
+        <value>Nur Lesezugriff · Änderungen sind durch eine berechtigte Person möglich.</value>
+    </data>
+    <data name="When target is deleted">
+        <value>Beim Löschen des Ziels</value>
+    </data>
+    <data name="Workflow">
+        <value>Workflow</value>
+    </data>
+    <data name="Workflow states">
+        <value>Workflowstatus</value>
+    </data>
+    <data name="Workspace">
+        <value>Arbeitsbereich</value>
+    </data>
+    <data name="Workspace administrator">
+        <value>Arbeitsbereichsadministrator</value>
+    </data>
+    <data name="Workspace appearance">
+        <value>Darstellung des Arbeitsbereichs</value>
+    </data>
+    <data name="Workspace configuration">
+        <value>Arbeitsbereich konfigurieren</value>
+    </data>
+    <data name="Workspace details">
+        <value>Arbeitsbereichsdetails</value>
+    </data>
+    <data name="Workspace directory">
+        <value>Arbeitsbereichsübersicht</value>
+    </data>
+    <data name="Workspace labels">
+        <value>Bezeichnungen des Arbeitsbereichs</value>
+    </data>
+    <data name="Workspace name">
+        <value>Name des Arbeitsbereichs</value>
+    </data>
+    <data name="Workspace navigation">
+        <value>Arbeitsbereichsnavigation</value>
+    </data>
+    <data name="Workspace permissions">
+        <value>Arbeitsbereichsrechte</value>
+    </data>
+    <data name="Workspace preview">
+        <value>Arbeitsbereichsvorschau</value>
+    </data>
+    <data name="Workspace setup">
+        <value>Arbeitsbereich einrichten</value>
+    </data>
+    <data name="Workspaces">
+        <value>Arbeitsbereiche</value>
+    </data>
+    <data name="Yes">
+        <value>Ja</value>
+    </data>
+    <data name="You don’t have access to any workspaces yet.">
+        <value>Sie haben noch keinen Zugriff auf Arbeitsbereiche.</value>
+    </data>
+    <data name="You’re signed out.">
+        <value>Sie sind abgemeldet.</value>
+    </data>
+    <data name="across {0} {1}">
+        <value>in {0} {1}</value>
+    </data>
+    <data name="assigned to me">
+        <value>mir zugewiesen</value>
+    </data>
+    <data name="group">
+        <value>Gruppe</value>
+    </data>
+    <data name="groups">
+        <value>Gruppen</value>
+    </data>
+    <data name="is waiting for an external check. This record stays locked in">
+        <value>wartet auf eine externe Prüfung. Der Datensatz bleibt gesperrt im Status</value>
+    </data>
+    <data name="issue">
+        <value>Vorgang</value>
+    </data>
+    <data name="issues">
+        <value>Vorgänge</value>
+    </data>
+    <data name="me">
+        <value>ich</value>
+    </data>
+    <data name="of">
+        <value>von</value>
+    </data>
+    <data name="or">
+        <value>oder</value>
+    </data>
+    <data name="project">
+        <value>Projekt</value>
+    </data>
+    <data name="projects">
+        <value>Projekten</value>
+    </data>
+    <data name="records">
+        <value>Datensätze</value>
+    </data>
+    <data name="until the check finishes.">
+        <value>bis die Prüfung abgeschlossen ist.</value>
+    </data>
+    <data name="Enter {0} to continue.">
+        <value>Geben Sie einen Wert für {0} ein, um fortzufahren.</value>
+    </data>
+    <data name="Ask an editor to fill in {0} before requesting {1}.">
+        <value>Bitten Sie eine berechtigte Person, {0} auszufüllen, bevor Sie {1} anfordern.</value>
+    </data>
+    <data name="Enter a valid value for {0}.">
+        <value>Geben Sie einen gültigen Wert für {0} ein.</value>
+    </data>
+    <data name="Enter document IDs separated by commas.">
+        <value>Geben Sie Dokument-IDs durch Kommas getrennt ein.</value>
+    </data>
+    <data name="Enter a document ID.">
+        <value>Geben Sie eine Dokument-ID ein.</value>
+    </data>
+    <data name="Proposed {0}">
+        <value>Vorschlag für {0}</value>
+    </data>
+    <data name="Sort by {0}">
+        <value>Sortieren nach {0}</value>
+    </data>
+    <data name="Saved for your account in this browser. Filters and permissions come from {0}.">
+        <value>Diese Ansicht wird für Ihr Konto in diesem Browser gespeichert. Filter und Berechtigungen stammen aus
+            {0}.
+        </value>
+    </data>
+    <data name="Move {0}">
+        <value>{0} verschieben</value>
+    </data>
+    <data name="Get suggestion from {0}">
+        <value>Vorschlag von {0} abrufen</value>
+    </data>
+    <data name="Board preview · {0}">
+        <value>Board-Vorschau · {0}</value>
+    </data>
+    <data name="Preview state">
+        <value>Teststatus</value>
+    </data>
+    <data name="Role">
+        <value>Rolle</value>
+    </data>
+    <data name="Read">
+        <value>Lesen</value>
+    </data>
+    <data name="Edit">
+        <value>Bearbeiten</value>
+    </data>
+    <data name="Show IDs of restricted targets">
+        <value>IDs zugriffsbeschränkter Ziele anzeigen</value>
+    </data>
+    <data name="Activate version {0}">
+        <value>Version {0} aktivieren</value>
+    </data>
+    <data name="Review proposal {0}">
+        <value>Vorschlag {0} prüfen</value>
+    </data>
+    <data name="Move submitted for review.">
+        <value>Der Übergang wurde zur Prüfung eingereicht.</value>
+    </data>
+    <data name="Move completed.">
+        <value>Der Übergang wurde abgeschlossen.</value>
+    </data>
+    <data name="Transition completed.">
+        <value>Der Übergang wurde abgeschlossen.</value>
+    </data>
+    <data name="This workspace is unavailable to you.">
+        <value>Dieser Arbeitsbereich ist für Sie nicht verfügbar.</value>
+    </data>
+    <data name="This workspace or view is unavailable to you.">
+        <value>Dieser Arbeitsbereich oder diese Ansicht ist für Sie nicht verfügbar.</value>
+    </data>
+    <data name="This private view is unavailable in this account and workspace.">
+        <value>Diese private Ansicht ist für dieses Konto und diesen Arbeitsbereich nicht verfügbar.</value>
+    </data>
+    <data name="This shared view is unavailable to you.">
+        <value>Diese gemeinsame Ansicht ist für Sie nicht verfügbar.</value>
+    </data>
+    <data name="This record is unavailable to you.">
+        <value>Dieser Datensatz ist für Sie nicht verfügbar.</value>
+    </data>
+    <data name="Couldn’t load the latest record details.">
+        <value>Die aktuellen Datensatzdetails konnten nicht geladen werden.</value>
+    </data>
+    <data name="The record changed. Review its current state before trying again.">
+        <value>Der Datensatz hat sich geändert. Prüfe den aktuellen Status, bevor du es erneut versuchst.</value>
+    </data>
+    <data name="Your access changed. The available actions have been refreshed.">
+        <value>Ihre Berechtigungen haben sich geändert. Die verfügbaren Aktionen wurden aktualisiert.</value>
+    </data>
+    <data name="The request could not be applied. Ask an editor to check the requirements.">
+        <value>Die Anfrage konnte nicht ausgeführt werden. Bitten Sie eine berechtigte Person, die Voraussetzungen zu
+            prüfen.
+        </value>
+    </data>
+    <data name="Workflow state">
+        <value>Workflowstatus</value>
+    </data>
+    <data name="Person">
+        <value>Person</value>
+    </data>
+    <data name="Record marker">
+        <value>Datensatzmarkierung</value>
+    </data>
+    <data name="Navigation">
+        <value>Navigation</value>
+    </data>
+    <data name="Status badge">
+        <value>Statusanzeige</value>
+    </data>
+    <data name="circle">
+        <value>Kreis</value>
+    </data>
+    <data name="diamond">
+        <value>Raute</value>
+    </data>
+    <data name="flag">
+        <value>Fahne</value>
+    </data>
+    <data name="star">
+        <value>Stern</value>
+    </data>
+    <data name="check">
+        <value>Häkchen</value>
+    </data>
+    <data name="square">
+        <value>Quadrat</value>
+    </data>
+    <data name="triangle">
+        <value>Dreieck</value>
+    </data>
+    <data name="light">
+        <value>Hell</value>
+    </data>
+    <data name="dark">
+        <value>Dunkel</value>
+    </data>
+    <data name="Manage roles ({0})">
+        <value>Rollen verwalten ({0})</value>
+    </data>
+    <data name="Claim mappings ({0})">
+        <value>Claim-Zuordnungen ({0})</value>
+    </data>
+    <data name="Role permissions">
+        <value>Rollenberechtigungen</value>
+    </data>
+    <data name="Compare with">
+        <value>Vergleichen mit</value>
+    </data>
+    <data name="No comparison">
+        <value>Kein Vergleich</value>
+    </data>
+    <data name="{0} workspace actions · {1} document actions · {2} transition grants">
+        <value>{0} Arbeitsbereichsaktionen · {1} Dokumentaktionen · {2} Übergangsberechtigungen</value>
+    </data>
+    <data name="Additional read grants · {0}">
+        <value>Zusätzliche Leseberechtigungen · {0}</value>
+    </data>
+    <data name="This comparison already exists.">
+        <value>Dieser Vergleich ist bereits vorhanden.</value>
+    </data>
+    <data name="New comparison">
+        <value>Neuer Vergleich</value>
+    </data>
+    <data name="Target read required">
+        <value>Leseberechtigung für das Ziel erforderlich</value>
+    </data>
+    <data name="No matching labels.">
+        <value>Keine passenden Bezeichnungen.</value>
+    </data>
+    <data name="Use a well-formed BCP 47 language tag.">
+        <value>Gib eine gültige Sprachkennung nach BCP 47 ein.</value>
+    </data>
+    <data name="Enter a valid language tag.">
+        <value>Geben Sie einen gültigen Sprachcode ein.</value>
+    </data>
+    <data name="Return to record">
+        <value>Zurück zum Datensatz</value>
+    </data>
+    <data name="Read access">
+        <value>Lesezugriff</value>
+    </data>
+    <data name="Edit access">
+        <value>Schreibzugriff</value>
+    </data>
+    <data name="Readable states · any if empty">
+        <value>Lesen in diesen Status · ohne Auswahl in allen</value>
+    </data>
+    <data name="Editable states · any if empty">
+        <value>Bearbeiten in diesen Status · ohne Auswahl in allen</value>
+    </data>
+    <data name="Read access to {0} is required to open the link.">
+        <value>Zum Öffnen der Verknüpfung ist Lesezugriff auf {0} erforderlich.</value>
+    </data>
+    <data name="Active version {0}">
+        <value>Aktive Version {0}</value>
+    </data>
+    <data name="Manage roles">
+        <value>Rollen verwalten</value>
+    </data>
+    <data name="Assign roles">
+        <value>Rollen zuweisen</value>
+    </data>
+    <data name="Read definition">
+        <value>Definition lesen</value>
+    </data>
+    <data name="Edit definition">
+        <value>Definition bearbeiten</value>
+    </data>
+    <data name="Apply migration">
+        <value>Migration anwenden</value>
+    </data>
+    <data name="Manage destinations">
+        <value>Ziele verwalten</value>
+    </data>
+    <data name="Manage document grants">
+        <value>Dokumentberechtigungen verwalten</value>
+    </data>
+    <data name="Request field purge">
+        <value>Feldbereinigung anfordern</value>
+    </data>
+    <data name="Execute field purge">
+        <value>Feldbereinigung ausführen</value>
+    </data>
+    <data name="Read workspace history">
+        <value>Arbeitsbereichsverlauf lesen</value>
+    </data>
+    <data name="Read deliveries">
+        <value>Zustellungen lesen</value>
+    </data>
+    <data name="Retry deliveries">
+        <value>Zustellungen wiederholen</value>
+    </data>
+    <data name="Skip deliveries">
+        <value>Zustellungen überspringen</value>
+    </data>
+    <data name="Create">
+        <value>Erstellen</value>
+    </data>
+    <data name="Read history">
+        <value>Verlauf lesen</value>
+    </data>
+    <data name="Export">
+        <value>Exportieren</value>
+    </data>
+    <data name="Archive">
+        <value>Archivieren</value>
+    </data>
+    <data name="Restore">
+        <value>Wiederherstellen</value>
+    </data>
+    <data name="Cancel transition">
+        <value>Übergang abbrechen</value>
+    </data>
+    <data name="Redact archived">
+        <value>Archivierte Daten schwärzen</value>
+    </data>
+    <data name="Delete archived">
+        <value>Archivierte Daten löschen</value>
+    </data>
+    <data name="Choose a distinct field label for this type.">
+        <value>Wählen Sie für diesen Typ eine eindeutige Feldbezeichnung.</value>
+    </data>
+    <data name="Changes from version {0}">
+        <value>Änderungen gegenüber Version {0}</value>
+    </data>
+    <data name="Workspace summary">
+        <value>Arbeitsbereich im Überblick</value>
+    </data>
+    <data name="Add a field under Fields to configure its rules." xml:space="preserve"><value>Lege unter „Felder“ ein Feld an, um Regeln zu konfigurieren.</value></data>
+    <data name="Choose two single-value date or quantity fields of the same type." xml:space="preserve"><value>Wähle zwei Datums- oder Mengenfelder desselben Typs mit jeweils einem Wert.</value></data>
+    <data name="Condition" xml:space="preserve"><value>Bedingung</value></data>
+    <data name="Configuration" xml:space="preserve"><value>Konfiguration</value></data>
+    <data name="Configure field rules" xml:space="preserve"><value>Feldregeln konfigurieren</value></data>
+    <data name="Configure fields" xml:space="preserve"><value>Felder konfigurieren</value></data>
+    <data name="Configure the {0} workflow" xml:space="preserve"><value>Workflow für {0} konfigurieren</value></data>
+    <data name="Define document types" xml:space="preserve"><value>Dokumenttypen definieren</value></data>
+    <data name="Dismiss" xml:space="preserve"><value>Schließen</value></data>
+    <data name="Draft version {0}" xml:space="preserve"><value>Entwurf für Version {0}</value></data>
+    <data name="Edit field rules" xml:space="preserve"><value>Feldregeln bearbeiten</value></data>
+    <data name="New field" xml:space="preserve"><value>Neues Feld</value></data>
+    <data name="New field on {0}" xml:space="preserve"><value>Neues Feld für {0}</value></data>
+    <data name="No document types yet." xml:space="preserve"><value>Noch keine Dokumenttypen.</value></data>
+    <data name="No reusable conditions yet." xml:space="preserve"><value>Noch keine wiederverwendbaren Bedingungen.</value></data>
+    <data name="No transitions yet." xml:space="preserve"><value>Noch keine Übergänge.</value></data>
+    <data name="Permission scope" xml:space="preserve"><value>Berechtigungsbereich</value></data>
+    <data name="Reference to {0}" xml:space="preserve"><value>Verweis auf {0}</value></data>
+    <data name="Required on save" xml:space="preserve"><value>Beim Speichern erforderlich</value></data>
+    <data name="Required on {0}" xml:space="preserve"><value>Bei {0} erforderlich</value></data>
+    <data name="Required on {0} when {1}" xml:space="preserve"><value>Bei {0} erforderlich, wenn {1}</value></data>
+    <data name="Scope" xml:space="preserve"><value>Bereich</value></data>
+    <data name="Setup navigation" xml:space="preserve"><value>Konfigurationsnavigation</value></data>
+    <data name="Unique" xml:space="preserve"><value>Eindeutig</value></data>
+    <data name="Unused" xml:space="preserve"><value>Unbenutzt</value></data>
+    <data name="Used by" xml:space="preserve"><value>Verwendet von</value></data>
+    <data name="Validation" xml:space="preserve"><value>Validierung</value></data>
+    <data name="{0} field rules" xml:space="preserve"><value>Feldregeln für {0}</value></data>
+    <data name="{0} fields" xml:space="preserve"><value>Felder für {0}</value></data>
+    <data name="{0} workflow" xml:space="preserve"><value>Workflow für {0}</value></data>
+    <data name="Definition preview" xml:space="preserve"><value>Definitionsvorschau</value></data>
+    <data name="Review the first definition" xml:space="preserve"><value>Erste Definition prüfen</value></data>
+    <data name="Choose the fields and validation rules for each document type." xml:space="preserve"><value>Wähle die Felder und Validierungsregeln für jeden Dokumenttyp.</value></data>
+    <data name="Choose a rule to see which values it accepts." xml:space="preserve"><value>Wähle eine Regel, um zu sehen, welche Werte sie akzeptiert.</value></data>
+    <data name="Choose a starting state and the transitions between states." xml:space="preserve"><value>Wähle den Startzustand und die Übergänge zwischen den Zuständen.</value></data>
+    <data name="Choose a document type to configure its fields and workflow." xml:space="preserve"><value>Wähle einen Dokumenttyp, um Felder und Workflow zu konfigurieren.</value></data>
+    <data name="Choose a role to see its grants by scope." xml:space="preserve"><value>Wähle eine Rolle, um ihre Berechtigungen nach Bereich zu sehen.</value></data>
+    <data name="Editing a condition updates every draft policy that uses it." xml:space="preserve"><value>Änderungen an einer Bedingung gelten für alle Regeln im Entwurf, die sie verwenden.</value></data>
+    <data name="Document actions" xml:space="preserve"><value>Dokumentaktionen</value></data>
+    <data name="Workspace actions" xml:space="preserve"><value>Arbeitsbereichsaktionen</value></data>
+    <data name="State settings" xml:space="preserve"><value>Zustandseinstellungen</value></data>
+    <data name="Transition settings" xml:space="preserve"><value>Übergangseinstellungen</value></data>
+    <data name="Field rules" xml:space="preserve"><value>Feldregeln</value></data>
+    <data name="Reference eligibility" xml:space="preserve"><value>Zulässige Verweise</value></data>
+    <data name="Edit condition" xml:space="preserve"><value>Bedingung bearbeiten</value></data>
+    <data name="When {0}" xml:space="preserve"><value>Wenn {0}</value></data>
+    <data name="Worked examples" xml:space="preserve"><value>Beispiele</value></data>
+    <data name="Fails" xml:space="preserve"><value>Ungültig</value></data>
+    <data name="Passes" xml:space="preserve"><value>Gültig</value></data>
+    <data name="Skipped" xml:space="preserve"><value>Übersprungen</value></data>
+    <data name="Result" xml:space="preserve"><value>Ergebnis</value></data>
+    <data name="Grant without a condition">
+        <value>Ohne Bedingung gewähren</value>
+    </data>
+    <data name="Theme">
+        <value>Design</value>
+    </data>
+    <data name="Preview as role">
+        <value>Vorschau als Rolle</value>
+    </data>
+    <data name="Sample {0}">
+        <value>Beispiel für {0}</value>
+    </data>
+    <data name="Readable fields">
+        <value>Lesbare Felder</value>
+    </data>
+    <data name="Record unavailable for this role.">
+        <value>Für diese Rolle ist der Datensatz nicht sichtbar.</value>
+    </data>
+    <data name="{0} sample record">
+        <value>{0} am Beispieldatensatz ausführen</value>
+    </data>
+    <data name="Waiting for {0}.">
+        <value>Wartet auf {0}.</value>
+    </data>
+    <data name="Moved to {0}.">
+        <value>Zu {0} gewechselt.</value>
+    </data>
+    <data name="{0} is unavailable.">
+        <value>{0} ist nicht verfügbar.</value>
+    </data>
+    <data name="{0} needs an unavailable input.">
+        <value>Für {0} ist eine erforderliche Eingabe nicht verfügbar.</value>
+    </data>
+    <data name="Enter {0} to run {1}.">
+        <value>{0} eingeben, um {1} auszuführen.</value>
+    </data>
+    <data name="{0} is read only. An editor must fill it before {1} can run.">
+        <value>{0} ist schreibgeschützt. Jemand mit Bearbeitungsrechten muss das Feld ausfüllen, bevor {1} ausgeführt
+            werden kann.
+        </value>
+    </data>
+    <data name="Ready to run {0}.">
+        <value>{0} kann ausgeführt werden.</value>
+    </data>
+    <data name="{0} when {1}">
+        <value>{0}, wenn „{1}“ gilt</value>
+    </data>
+    <data name="{0} requires {1} and waits for {2} before moving to {3}.">
+        <value>{0} erfordert {1} und wartet auf {2}, bevor der Datensatz zu {3} wechselt.</value>
+    </data>
+    <data name="{0} requires {1} before moving to {2}.">
+        <value>{0} erfordert {1}, bevor der Datensatz zu {2} wechselt.</value>
+    </data>
+    <data name="{0} waits for {1} before moving to {2}.">
+        <value>{0} wartet auf {1}, bevor der Datensatz zu {2} wechselt.</value>
+    </data>
+    <data name="{0} moves the record to {1}.">
+        <value>{0} verschiebt den Datensatz nach {1}.</value>
+    </data>
+    <data name="It can run only when {0}.">
+        <value>Die Aktion ist nur verfügbar, wenn „{0}“ gilt.</value>
+    </data>
+    <data name="After the move, it notifies {0}.">
+        <value>Nach dem Wechsel wird {0} benachrichtigt.</value>
+    </data>
+    <data name="warehouse">
+        <value>Lager</value>
+    </data>
+    <data name="warehouses">
+        <value>Lagern</value>
+    </data>
+    <data name="Review invoice totals">
+        <value>Rechnungsbeträge prüfen</value>
+    </data>
+    <data name="Start a draft, add a document type, and set up administrator access. You choose when the workspace goes live.">
+        <value>Erstellen Sie einen Entwurf, fügen Sie einen Dokumenttyp hinzu und richten Sie den Administratorzugriff
+            ein. Sie entscheiden, wann der Arbeitsbereich aktiviert wird.
+        </value>
+    </data>
+    <data name="General">
+        <value>Allgemein</value>
+    </data>
+    <data name="Document type settings">
+        <value>Dokumenttypeinstellungen</value>
+    </data>
+    <data name="Workspace settings">
+        <value>Arbeitsbereichseinstellungen</value>
+    </data>
+    <data name="Review changes">
+        <value>Änderungen prüfen</value>
+    </data>
+    <data name="Setup guide">
+        <value>Einrichtungsassistent</value>
+    </data>
+    <data name="Add a document type">
+        <value>Dokumenttyp hinzufügen</value>
+    </data>
+    <data name="Set up administrator access">
+        <value>Administratorzugriff einrichten</value>
+    </data>
+    <data name="Review and activate">
+        <value>Prüfen und aktivieren</value>
+    </data>
+    <data name="To do">
+        <value>Ausstehend</value>
+    </data>
+    <data name="Complete">
+        <value>Abgeschlossen</value>
+    </data>
+    <data name="Draft saved in this tab">
+        <value>Entwurf in diesem Tab gespeichert</value>
+    </data>
+    <data name="Browser storage unavailable. Keep this tab open.">
+        <value>Browserspeicher nicht verfügbar. Lassen Sie diesen Tab geöffnet.</value>
+    </data>
+    <data name="Saving draft…">
+        <value>Entwurf wird gespeichert…</value>
+    </data>
+    <data name="Proposal saved on the server">
+        <value>Vorschlag auf dem Server gespeichert</value>
+    </data>
+    <data name="Viewing live settings">
+        <value>Aktive Einstellungen</value>
+    </data>
+    <data name="This workspace goes live when version 1 is activated.">
+        <value>Dieser Arbeitsbereich steht nach Aktivierung von Version 1 zur Verfügung.</value>
+    </data>
+    <data name="Version {0} is live.">
+        <value>Version {0} ist aktiv.</value>
+    </data>
+    <data name="Save proposal for review">
+        <value>Vorschlag zur Prüfung speichern</value>
+    </data>
+    <data name="Update saved proposal">
+        <value>Gespeicherten Vorschlag aktualisieren</value>
+    </data>
+    <data name="Discard the changes saved in this tab?">
+        <value>Die in diesem Tab gespeicherten Änderungen verwerfen?</value>
+    </data>
+    <data name="Activated version {0}.">
+        <value>Version {0} wurde aktiviert.</value>
+    </data>
+    <data name="Untitled workspace">
+        <value>Unbenannter Arbeitsbereich</value>
+    </data>
+    <data name="The local draft could not be read.">
+        <value>Der lokale Entwurf konnte nicht gelesen werden.</value>
+    </data>
+    <data name="More settings">
+        <value>Weitere Einstellungen</value>
+    </data>
+    <data name="State mappings need confirmation">
+        <value>Statuszuordnungen müssen bestätigt werden</value>
+    </data>
+    <data name="Working…">
+        <value>Wird verarbeitet…</value>
+    </data>
+    <data name="Up next">
+        <value>Als Nächstes</value>
+    </data>
+    <data name="New {0}" xml:space="preserve"><value>Neu · {0}</value></data>
+    <data name="Edit {0}" xml:space="preserve"><value>{0} bearbeiten</value></data>
+    <data name="Create {0}" xml:space="preserve"><value>{0} erstellen</value></data>
+    <data name="Revision {0}" xml:space="preserve"><value>Revision {0}</value></data>
+    <data name="Choose a record" xml:space="preserve"><value>Datensatz auswählen</value></data>
+    <data name="Search by name or number" xml:space="preserve"><value>Nach Name oder Nummer suchen</value></data>
+    <data name="No available records." xml:space="preserve"><value>Keine Datensätze verfügbar.</value></data>
+    <data name="Couldn’t load reference choices." xml:space="preserve"><value>Verknüpfbare Datensätze konnten nicht geladen werden.</value></data>
+    <data name="Current value" xml:space="preserve"><value>Aktueller Wert</value></data>
+    <data name="Save changes" xml:space="preserve"><value>Änderungen speichern</value></data>
+    <data name="This document form is unavailable to you." xml:space="preserve"><value>Dieses Dokumentformular ist für dich nicht verfügbar.</value></data>
+    <data name="Couldn’t load the document form." xml:space="preserve"><value>Das Dokumentformular konnte nicht geladen werden.</value></data>
+    <data name="This record changed. Review the current values before saving your changes." xml:space="preserve"><value>Der Datensatz wurde geändert. Prüfe die aktuellen Werte vor dem Speichern.</value></data>
+    <data name="Discard unsaved document changes?" xml:space="preserve"><value>Ungespeicherte Dokumentänderungen verwerfen?</value></data>
+    <data name="This collection is unavailable to you." xml:space="preserve"><value>Diese Dokumentliste ist für dich nicht verfügbar.</value></data>
+    <data name="No documents yet." xml:space="preserve"><value>Noch keine Dokumente.</value></data>
+    <data name="Choose a view or document type." xml:space="preserve"><value>Ansicht oder Dokumenttyp auswählen.</value></data>
+    <data name="Document saved." xml:space="preserve"><value>Dokument gespeichert.</value></data>
+    <data name="Edit document" xml:space="preserve"><value>Dokument bearbeiten</value></data>
+    <data name="Document fields" xml:space="preserve"><value>Dokumentfelder</value></data>
+    <data name="Document" xml:space="preserve"><value>Dokument</value></data>
+    <data name="Archived" xml:space="preserve"><value>Archiviert</value></data>
+    <data name="Return to collection" xml:space="preserve"><value>Zurück zur Dokumentliste</value></data>
+    <data name="Related records">
+        <value>Verknüpfte Dokumente</value>
+    </data>
+    <data name="Relationship">
+        <value>Verknüpfung</value>
+    </data>
+    <data name="{0} records">
+        <value>{0} Dokumente</value>
+    </data>
+    <data name="1 record">
+        <value>1 Dokument</value>
+    </data>
+    <data name="Open destination">
+        <value>Zieldokument öffnen</value>
+    </data>
+    <data name="Move to another {0}">
+        <value>Neues Ziel für {0}</value>
+    </data>
+    <data name="Moving…">
+        <value>Wird verschoben…</value>
+    </data>
+    <data name="Move">
+        <value>Verschieben</value>
+    </data>
+    <data name="Couldn’t load related records.">
+        <value>Die verknüpften Dokumente konnten nicht geladen werden.</value>
+    </data>
+    <data name="Record moved.">
+        <value>Dokument verschoben.</value>
+    </data>
+    <data name="The record or your access changed. Review the refreshed list before moving it.">
+        <value>Das Dokument oder Ihre Berechtigung hat sich geändert. Prüfen Sie vor dem Verschieben die aktualisierte
+            Liste.
+        </value>
+    </data>
+    <data name="This move would create a duplicate record at the destination.">
+        <value>Durch das Verschieben würde am Ziel ein doppeltes Dokument entstehen.</value>
+    </data>
+    <data name="That destination is unavailable. Choose another record.">
+        <value>Dieses Ziel ist nicht verfügbar. Wählen Sie ein anderes Dokument.</value>
+    </data>
+    <data name="Open document">
+        <value>Dokument öffnen</value>
+    </data>
+    <data name="Revision history">
+        <value>Revisionsverlauf</value>
+    </data>
+    <data name="View snapshot">
+        <value>Stand anzeigen</value>
+    </data>
+    <data name="Empty text">
+        <value>Leerer Text</value>
+    </data>
+    <data name="Changes in revision {0}">
+        <value>Änderungen in Revision {0}</value>
+    </data>
+    <data name="From">
+        <value>Von</value>
+    </data>
+    <data name="To">
+        <value>Nach</value>
+    </data>
+    <data name="Snapshot at revision {0}">
+        <value>Stand in Revision {0}</value>
+    </data>
+    <data name="Actor issuer">
+        <value>Identitätsanbieter</value>
+    </data>
+    <data name="Created">
+        <value>Erstellt</value>
+    </data>
+    <data name="Edited">
+        <value>Bearbeitet</value>
+    </data>
+    <data name="Moved">
+        <value>Verschoben</value>
+    </data>
+    <data name="Restored">
+        <value>Wiederhergestellt</value>
+    </data>
+    <data name="Migrated">
+        <value>Migriert</value>
+    </data>
+    <data name="Redacted">
+        <value>Geschwärzt</value>
+    </data>
+    <data name="Revision snapshot">
+        <value>Revisionsstand</value>
+    </data>
+    <data name="No visible revisions.">
+        <value>Keine sichtbaren Revisionen.</value>
+    </data>
+    <data name="Latest revisions">
+        <value>Neueste Revisionen</value>
+    </data>
+    <data name="Older revisions">
+        <value>Ältere Revisionen</value>
+    </data>
+    <data name="Back to document">
+        <value>Zurück zum Dokument</value>
+    </data>
+    <data name="This revision history is unavailable.">
+        <value>Dieser Revisionsverlauf ist nicht verfügbar.</value>
+    </data>
+    <data name="Couldn’t load revision history.">
+        <value>Der Revisionsverlauf konnte nicht geladen werden.</value>
+    </data>
+    <data name="Archive document">
+        <value>Dokument archivieren</value>
+    </data>
+    <data name="Restore document">
+        <value>Dokument wiederherstellen</value>
+    </data>
+    <data name="Restore {0}?">
+        <value>{0} wiederherstellen?</value>
+    </data>
+    <data name="Archive {0}?">
+        <value>{0} archivieren?</value>
+    </data>
+    <data name="Confirm archive">
+        <value>Archivierung bestätigen</value>
+    </data>
+    <data name="Confirm restore">
+        <value>Wiederherstellung bestätigen</value>
+    </data>
+    <data name="The document will return to active collections with its revision history.">
+        <value>Das Dokument wird mit seinem Versionsverlauf wieder in den aktiven Sammlungen angezeigt.</value>
+    </data>
+    <data name="The document will move to the archive with its revision history.">
+        <value>Das Dokument wird mit seinem Versionsverlauf ins Archiv verschoben.</value>
+    </data>
+    <data name="Destination state">
+        <value>Zielstatus</value>
+    </data>
+    <data name="Choose a state">
+        <value>Status auswählen</value>
+    </data>
+    <data name="Correct fields on restore">
+        <value>Felder bei der Wiederherstellung korrigieren</value>
+    </data>
+    <data name="Change {0}">
+        <value>{0} ändern</value>
+    </data>
+    <data name="Couldn’t load the restore form.">
+        <value>Das Formular zur Wiederherstellung konnte nicht geladen werden.</value>
+    </data>
+    <data name="The record or your permissions changed. Review the current document.">
+        <value>Der Datensatz oder Ihre Berechtigungen haben sich geändert. Prüfen Sie das aktuelle Dokument.</value>
+    </data>
+    <data name="Document restored.">
+        <value>Dokument wiederhergestellt.</value>
+    </data>
+    <data name="Document archived.">
+        <value>Dokument archiviert.</value>
+    </data>
+    <data name="Archive section">
+        <value>Archiv</value>
+    </data>
+    <data name="Open archive">
+        <value>Archiv öffnen</value>
+    </data>
+    <data name="Return to archive">
+        <value>Zurück zum Archiv</value>
+    </data>
+    <data name="All document types">
+        <value>Alle Dokumenttypen</value>
+    </data>
+    <data name="No archived documents.">
+        <value>Keine archivierten Dokumente.</value>
+    </data>
+    <data name="{0} archived documents">
+        <value>Archivierte Dokumente: {0}</value>
+    </data>
+    <data name="1 archived document">
+        <value>1 archiviertes Dokument</value>
+    </data>
+    <data name="Access">
+        <value>Zugriff</value>
+    </data>
+    <data name="Manage team views">
+        <value>Teamansichten verwalten</value>
+    </data>
+    <data name="View">
+        <value>Ansicht</value>
+    </data>
+    <data name="All documents">
+        <value>Alle Dokumente</value>
+    </data>
+    <data name="Team views">
+        <value>Teamansichten</value>
+    </data>
+    <data name="Unsaved view">
+        <value>Ungespeicherte Ansicht</value>
+    </data>
+    <data name="Customize view">
+        <value>Ansicht anpassen</value>
+    </data>
+    <data name="Filters">
+        <value>Filter</value>
+    </data>
+    <data name="Match">
+        <value>Verknüpfung</value>
+    </data>
+    <data name="All conditions">
+        <value>Alle Bedingungen</value>
+    </data>
+    <data name="Any condition">
+        <value>Mindestens eine Bedingung</value>
+    </data>
+    <data name="Visible columns">
+        <value>Sichtbare Spalten</value>
+    </data>
+    <data name="Sort by">
+        <value>Sortieren nach</value>
+    </data>
+    <data name="Direction">
+        <value>Richtung</value>
+    </data>
+    <data name="Document ID">
+        <value>Dokument-ID</value>
+    </data>
+    <data name="Apply">
+        <value>Anwenden</value>
+    </data>
+    <data name="Share with team">
+        <value>Mit dem Team teilen</value>
+    </data>
+    <data name="Private view layout">
+        <value>Layout der privaten Ansicht</value>
+    </data>
+    <data name="Choose a sort field for the team view.">
+        <value>Wählen Sie ein Sortierfeld für die Teamansicht.</value>
+    </data>
+    <data name="Review team view changes">
+        <value>Änderungen an Teamansichten prüfen</value>
+    </data>
+    <data name="Publish changes">
+        <value>Änderungen veröffentlichen</value>
+    </data>
+    <data name="Back to team views">
+        <value>Zurück zu den Teamansichten</value>
+    </data>
+    <data name="This proposal is waiting for review and activation.">
+        <value>Dieser Vorschlag wartet auf Prüfung und Aktivierung.</value>
+    </data>
+    <data name="Review proposal">
+        <value>Vorschlag prüfen</value>
+    </data>
+    <data name="Editing team views requires definition editing permission.">
+        <value>Zum Bearbeiten von Teamansichten ist die Berechtigung zum Bearbeiten der Definition erforderlich.</value>
+    </data>
+    <data name="Couldn’t run this query. Check the selected fields and your workspace access.">
+        <value>Die Abfrage konnte nicht ausgeführt werden. Prüfen Sie die Felder und Ihren Zugriff auf den Arbeitsbereich.</value>
+    </data>
+    <data name="This query uses a field or value that is no longer available.">
+        <value>Ein Feld oder Wert dieser Abfrage ist nicht mehr verfügbar.</value>
+    </data>
+    <data name="Enter a compatible value for each filter condition.">
+        <value>Geben Sie für jede Filterbedingung einen passenden Wert ein.</value>
+    </data>
+    <data name="Choose a workspace to browse its documents.">
+        <value>Wählen Sie einen Arbeitsbereich, um seine Dokumente zu öffnen.</value>
+    </data>
+    <data name="There are no documents available to you here.">
+        <value>Hier sind keine Dokumente für Sie verfügbar.</value>
+    </data>
+    <data name="Couldn’t remove this view. Check this browser’s storage settings.">
+        <value>Die Ansicht konnte nicht entfernt werden. Prüfen Sie die Speichereinstellungen des Browsers.</value>
+    </data>
+    <data name="{0} is me">
+        <value>{0} entspricht meinem Konto</value>
+    </data>
+    <data name="Length of {0}">
+        <value>Länge von {0}</value>
+    </data>
+    <data name="Choose an available field for each condition.">
+        <value>Wählen Sie für jede Bedingung ein verfügbares Feld.</value>
+    </data>
+    <data name="Add a condition to the empty group or remove it.">
+        <value>Fügen Sie der leeren Gruppe eine Bedingung hinzu oder entfernen Sie die Gruppe.</value>
+    </data>
+    <data name="Upper bound for {0}">
+        <value>Obergrenze für {0}</value>
+    </data>
+    <data name="is empty">
+        <value>ist leer</value>
+    </data>
+    <data name="is not empty">
+        <value>ist nicht leer</value>
+    </data>
+    <data name="contains">
+        <value>enthält</value>
+    </data>
+    <data name="does not contain">
+        <value>enthält nicht</value>
+    </data>
+    <data name="starts with">
+        <value>beginnt mit</value>
+    </data>
+    <data name="ends with">
+        <value>endet mit</value>
+    </data>
+    <data name="between">
+        <value>zwischen</value>
+    </data>
+    <data name="in">
+        <value>in</value>
+    </data>
+    <data name="not in">
+        <value>nicht in</value>
+    </data>
+    <data name="is">
+        <value>ist</value>
+    </data>
+    <data name="is not">
+        <value>ist nicht</value>
+    </data>
+    <data name="Past ranges include today (UTC). Choosing 7 days matches today and the 7 previous days, 8 dates in all.">
+        <value>Rückblicke schließen den heutigen Tag (UTC) ein. Bei 7 Tagen zählen heute und die 7 Tage davor, insgesamt also 8 Kalendertage.</value>
+    </data>
+    <data name="{0} today (UTC) and the previous {1} {2}">
+        <value>{0} heute (UTC) und {1} {2} davor</value>
+    </data>
+    <data name="day"><value>Tag</value></data>
+    <data name="days"><value>Tage</value></data>
+    <data name="week"><value>Woche</value></data>
+    <data name="weeks"><value>Wochen</value></data>
+    <data name="month"><value>Monat</value></data>
+    <data name="months"><value>Monate</value></data>
+    <data name="hour"><value>Stunde</value></data>
+    <data name="hours"><value>Stunden</value></data>
+    <data name="minute"><value>Minute</value></data>
+    <data name="minutes"><value>Minuten</value></data>
+    <data name="second"><value>Sekunde</value></data>
+    <data name="seconds"><value>Sekunden</value></data>
+    <data name="in the next">
+        <value>in den nächsten</value>
+    </data>
+    <data name="More views" xml:space="preserve"><value>Weitere Ansichten</value></data>
+    <data name="View options" xml:space="preserve"><value>Ansichtsoptionen</value></data>
+    <data name="Record actions" xml:space="preserve"><value>Dokumentaktionen</value></data>
+    <data name="Details" xml:space="preserve"><value>Details</value></data>
+    <data name="Draft" xml:space="preserve"><value>Entwurf</value></data>
+    <data name="Save to draft" xml:space="preserve"><value>Im Entwurf speichern</value></data>
+    <data name="New team view" xml:space="preserve"><value>Neue Teamansicht</value></data>
+    <data name="Unsaved form edits" xml:space="preserve"><value>Ungespeicherte Formulareingaben</value></data>
+    <data name="Views" xml:space="preserve"><value>Ansichten</value></data>
+    <data name="Revision" xml:space="preserve"><value>Revision</value></data>
+    <data name="Proposed version {0}" xml:space="preserve"><value>Vorgeschlagene Version {0}</value></data>
+    <data name="Add view" xml:space="preserve"><value>Ansicht hinzufügen</value></data>
+    <data name="Discard unapplied edits?" xml:space="preserve"><value>Nicht übernommene Änderungen verwerfen?</value></data>
+    <data name="Interface language code" xml:space="preserve"><value>de</value></data>
+    <data name="Language"><value>Sprache</value></data>
+    <data name="Browser default"><value>Browsersprache</value></data>
+    <data name="This page will reload. Your choice applies to this browser."><value>Die Seite wird neu geladen. Ihre Auswahl gilt für diesen Browser.</value></data>
+    <data name="Couldn’t save your language. Check your browser’s storage settings."><value>Die Sprache konnte nicht gespeichert werden. Prüfen Sie die Speichereinstellungen Ihres Browsers.</value></data>
+    <data name="Fields" xml:space="preserve"><value>Felder</value></data>
+    <data name="Default language" xml:space="preserve"><value>Standardsprache</value></data>
+    <data name="Allow multiple links" xml:space="preserve"><value>Mehrere Verknüpfungen zulassen</value></data>
+    <data name="Show restricted target IDs" xml:space="preserve"><value>IDs eingeschränkt sichtbarer Ziele anzeigen</value></data>
+    <data name="Read and edit restrictions" xml:space="preserve"><value>Lese- und Bearbeitungsrechte</value></data>
+    <data name="Readable roles" xml:space="preserve"><value>Rollen mit Leserecht</value></data>
+    <data name="Editable roles" xml:space="preserve"><value>Rollen mit Bearbeitungsrecht</value></data>
+    <data name="Readable states" xml:space="preserve"><value>Lesbar in diesen Zuständen</value></data>
+    <data name="Editable states" xml:space="preserve"><value>Bearbeitbar in diesen Zuständen</value></data>
+    <data name="Preserve a deleted link" xml:space="preserve"><value>Verweis auf das gelöschte Ziel erhalten</value></data>
+    <data name="Revert edits" xml:space="preserve"><value>Änderungen verwerfen</value></data>
+    <data name="Back to editor" xml:space="preserve"><value>Zurück zum Editor</value></data>
+    <data name="Enter a valid language tag such as de-CH." xml:space="preserve"><value>Gib eine gültige Sprachkennung wie de-CH ein.</value></data>
+    <data name="Discard edits" xml:space="preserve"><value>Änderungen verwerfen</value></data>
+    <data name="The current form has changes awaiting submission." xml:space="preserve"><value>Dieses Formular enthält ungespeicherte Änderungen.</value></data>
+    <data name="Saved for this session" xml:space="preserve"><value>Für diese Sitzung gespeichert</value></data>
+    <data name="View label" xml:space="preserve"><value>Ansichtsname</value></data>
+    <data name="Card fields" xml:space="preserve"><value>Kartenfelder</value></data>
+    <data name="title" xml:space="preserve"><value>Titel</value></data>
+    <data name="assignee" xml:space="preserve"><value>Zuständige Person</value></data>
+    <data name="flagged" xml:space="preserve"><value>Markierung</value></data>
+    <data name="Role access" xml:space="preserve"><value>Berechtigte Rollen</value></data>
+    <data name="A workspace role manager can change these grants." xml:space="preserve"><value>Wer die Rollen des Arbeitsbereichs verwaltet, kann diese Berechtigungen ändern.</value></data>
+    <data name="No role can run this transition." xml:space="preserve"><value>Keine Rolle darf diesen Übergang ausführen.</value></data>
+    <data name="Choose which roles can run this transition from its source state." xml:space="preserve"><value>Wähle die Rollen, die diesen Übergang aus dem Ausgangszustand ausführen dürfen.</value></data>
+    <data name="1 role" xml:space="preserve"><value>1 Rolle</value></data>
+    <data name="{0} roles" xml:space="preserve"><value>{0} Rollen</value></data>
+    <data name="No transitions are available to you from this state." xml:space="preserve"><value>Für dich ist aus diesem Zustand kein Übergang verfügbar.</value></data>
+    <data name="Back to workspace" xml:space="preserve"><value>Zurück zum Arbeitsbereich</value></data>
+    <data name="Back to workspaces" xml:space="preserve"><value>Zurück zu den Arbeitsbereichen</value></data>
+    <data name="Appearance for this browser." xml:space="preserve"><value>Darstellung für diesen Browser.</value></data>
+    <data name="Color mode" xml:space="preserve"><value>Farbmodus</value></data>
+    <data name="Preset" xml:space="preserve"><value>Voreinstellung</value></data>
+    <data name="Custom" xml:space="preserve"><value>Benutzerdefiniert</value></data>
+    <data name="Base palette" xml:space="preserve"><value>Grundpalette</value></data>
+    <data name="Accent color" xml:space="preserve"><value>Akzentfarbe</value></data>
+    <data name="Custom colors" xml:space="preserve"><value>Eigene Farben</value></data>
+    <data name="Interface element" xml:space="preserve"><value>Oberflächenelement</value></data>
+    <data name="Hex color" xml:space="preserve"><value>Hex-Farbe</value></data>
+    <data name="Enter # followed by six hexadecimal digits." xml:space="preserve"><value>Geben Sie # und sechs Hexadezimalziffern ein.</value></data>
+    <data name="Reset color" xml:space="preserve"><value>Farbe zurücksetzen</value></data>
+    <data name="Reset palette" xml:space="preserve"><value>Palette zurücksetzen</value></data>
+    <data name="Design options" xml:space="preserve"><value>Darstellungsoptionen</value></data>
+    <data name="Corners" xml:space="preserve"><value>Eckenradius</value></data>
+    <data name="Density" xml:space="preserve"><value>Dichte</value></data>
+    <data name="Font" xml:space="preserve"><value>Schriftart</value></data>
+    <data name="Surface" xml:space="preserve"><value>Oberfläche</value></data>
+    <data name="Menu color" xml:space="preserve"><value>Menüfarbe</value></data>
+    <data name="Menu accent" xml:space="preserve"><value>Menüakzent</value></data>
+    <data name="Surfaces" xml:space="preserve"><value>Flächen</value></data>
+    <data name="Page background" xml:space="preserve"><value>Seitenhintergrund</value></data>
+    <data name="Page text" xml:space="preserve"><value>Seitentext</value></data>
+    <data name="Panel background" xml:space="preserve"><value>Kartenhintergrund</value></data>
+    <data name="Panel text" xml:space="preserve"><value>Kartentext</value></data>
+    <data name="Menu background" xml:space="preserve"><value>Menühintergrund</value></data>
+    <data name="Menu text" xml:space="preserve"><value>Menütext</value></data>
+    <data name="Muted surface" xml:space="preserve"><value>Gedämpfte Fläche</value></data>
+    <data name="Secondary text" xml:space="preserve"><value>Sekundärtext</value></data>
+    <data name="Controls" xml:space="preserve"><value>Bedienelemente</value></data>
+    <data name="Primary action" xml:space="preserve"><value>Primäre Aktion</value></data>
+    <data name="Primary action text" xml:space="preserve"><value>Text primärer Aktionen</value></data>
+    <data name="Secondary action" xml:space="preserve"><value>Sekundäre Aktion</value></data>
+    <data name="Secondary action text" xml:space="preserve"><value>Text sekundärer Aktionen</value></data>
+    <data name="Hover background" xml:space="preserve"><value>Hintergrund bei Mauszeigerkontakt</value></data>
+    <data name="Hover text" xml:space="preserve"><value>Text bei Mauszeigerkontakt</value></data>
+    <data name="Links" xml:space="preserve"><value>Links</value></data>
+    <data name="Border" xml:space="preserve"><value>Rahmen</value></data>
+    <data name="Input border" xml:space="preserve"><value>Rahmen von Eingabefeldern</value></data>
+    <data name="Focus ring" xml:space="preserve"><value>Fokusrahmen</value></data>
+    <data name="Selection background" xml:space="preserve"><value>Auswahlhintergrund</value></data>
+    <data name="Selection outline" xml:space="preserve"><value>Auswahlrahmen</value></data>
+    <data name="Sidebar background" xml:space="preserve"><value>Hintergrund der Seitenleiste</value></data>
+    <data name="Sidebar text" xml:space="preserve"><value>Text der Seitenleiste</value></data>
+    <data name="Sidebar accent" xml:space="preserve"><value>Akzent der Seitenleiste</value></data>
+    <data name="Selected navigation" xml:space="preserve"><value>Ausgewählter Navigationseintrag</value></data>
+    <data name="Selected navigation text" xml:space="preserve"><value>Text ausgewählter Navigationseinträge</value></data>
+    <data name="Sidebar border" xml:space="preserve"><value>Rahmen der Seitenleiste</value></data>
+    <data name="Sidebar focus" xml:space="preserve"><value>Fokusrahmen der Seitenleiste</value></data>
+    <data name="Status and charts" xml:space="preserve"><value>Status und Diagramme</value></data>
+    <data name="Destructive action" xml:space="preserve"><value>Löschaktion</value></data>
+    <data name="Destructive action text" xml:space="preserve"><value>Text von Löschaktionen</value></data>
+    <data name="Pending background" xml:space="preserve"><value>Hintergrund ausstehender Prüfungen</value></data>
+    <data name="Pending text" xml:space="preserve"><value>Text ausstehender Prüfungen</value></data>
+    <data name="Pending border" xml:space="preserve"><value>Rahmen ausstehender Prüfungen</value></data>
+    <data name="Chart color 1" xml:space="preserve"><value>Diagrammfarbe 1</value></data>
+    <data name="Chart color 2" xml:space="preserve"><value>Diagrammfarbe 2</value></data>
+    <data name="Chart color 3" xml:space="preserve"><value>Diagrammfarbe 3</value></data>
+    <data name="Chart color 4" xml:space="preserve"><value>Diagrammfarbe 4</value></data>
+    <data name="Chart color 5" xml:space="preserve"><value>Diagrammfarbe 5</value></data>
+    <data name="Standard" xml:space="preserve"><value>Standard</value></data>
+    <data name="Balanced" xml:space="preserve"><value>Ausgewogen</value></data>
+    <data name="Compact" xml:space="preserve"><value>Kompakt</value></data>
+    <data name="Spacious" xml:space="preserve"><value>Geräumig</value></data>
+    <data name="Sharp" xml:space="preserve"><value>Eckig</value></data>
+    <data name="Dense" xml:space="preserve"><value>Dicht</value></data>
+    <data name="Glass" xml:space="preserve"><value>Glas</value></data>
+    <data name="Flat" xml:space="preserve"><value>Flach</value></data>
+    <data name="Elevated" xml:space="preserve"><value>Erhöht</value></data>
+    <data name="System" xml:space="preserve"><value>System</value></data>
+    <data name="Serif" xml:space="preserve"><value>Serifenschrift</value></data>
+    <data name="Mono" xml:space="preserve"><value>Festbreitenschrift</value></data>
+    <data name="NunitoSans" xml:space="preserve"><value>Nunito Sans</value></data>
+    <data name="Default" xml:space="preserve"><value>Standard</value></data>
+    <data name="Muted" xml:space="preserve"><value>Gedämpft</value></data>
+    <data name="Primary" xml:space="preserve"><value>Primär</value></data>
+    <data name="Inverse" xml:space="preserve"><value>Invertiert</value></data>
+    <data name="Subtle" xml:space="preserve"><value>Dezent</value></data>
+    <data name="Zinc" xml:space="preserve"><value>Zink</value></data>
+    <data name="Slate" xml:space="preserve"><value>Schiefer</value></data>
+    <data name="Gray" xml:space="preserve"><value>Grau</value></data>
+    <data name="Neutral" xml:space="preserve"><value>Neutral</value></data>
+    <data name="Stone" xml:space="preserve"><value>Stein</value></data>
+    <data name="Blue" xml:space="preserve"><value>Blau</value></data>
+    <data name="Violet" xml:space="preserve"><value>Violett</value></data>
+    <data name="Purple" xml:space="preserve"><value>Purpur</value></data>
+    <data name="Rose" xml:space="preserve"><value>Rosé</value></data>
+    <data name="Red" xml:space="preserve"><value>Rot</value></data>
+    <data name="Orange" xml:space="preserve"><value>Orange</value></data>
+    <data name="Amber" xml:space="preserve"><value>Bernstein</value></data>
+    <data name="Yellow" xml:space="preserve"><value>Gelb</value></data>
+    <data name="Lime" xml:space="preserve"><value>Lindgrün</value></data>
+    <data name="Green" xml:space="preserve"><value>Grün</value></data>
+    <data name="Emerald" xml:space="preserve"><value>Smaragd</value></data>
+    <data name="Teal" xml:space="preserve"><value>Blaugrün</value></data>
+    <data name="Cyan" xml:space="preserve"><value>Cyan</value></data>
+    <data name="Sky" xml:space="preserve"><value>Himmelblau</value></data>
+    <data name="Indigo" xml:space="preserve"><value>Indigo</value></data>
+    <data name="Fuchsia" xml:space="preserve"><value>Fuchsia</value></data>
+    <data name="Pink" xml:space="preserve"><value>Pink</value></data>
+    <data name="Manage OpenKern theme" xml:space="preserve"><value>OpenKern-Design verwalten</value></data>
+    <data name="OpenKern appearance" xml:space="preserve"><value>OpenKern-Erscheinungsbild</value></data>
+    <data name="Workspace theme" xml:space="preserve"><value>Arbeitsbereichsdesign</value></data>
+    <data name="Color palette" xml:space="preserve"><value>Farbpalette</value></data>
+    <data name="Edit palette for" xml:space="preserve"><value>Farbpalette bearbeiten für</value></data>
+    <data name="Advanced tokens" xml:space="preserve"><value>Weitere Designvariablen</value></data>
+    <data name="Theme token" xml:space="preserve"><value>Designvariable</value></data>
+    <data name="Choose a preset" xml:space="preserve"><value>Vorlage auswählen</value></data>
+    <data name="Import shadcn theme" xml:space="preserve"><value>shadcn-Design importieren</value></data>
+    <data name="Paste tweakcn CSS or shadcn registry JSON" xml:space="preserve"><value>tweakcn-CSS oder shadcn-Registry-JSON einfügen</value></data>
+    <data name="Import into preview" xml:space="preserve"><value>In Vorschau importieren</value></data>
+    <data name="Inherit color or value" xml:space="preserve"><value>Farbe oder Wert erben</value></data>
+    <data name="Reset" xml:space="preserve"><value>Zurücksetzen</value></data>
+    <data name="Invalid value for {0} in {1}." xml:space="preserve"><value>Ungültiger Wert für {0} in {1}.</value></data>
+    <data name="Import failed" xml:space="preserve"><value>Import fehlgeschlagen</value></data>
+    <data name="Publish OpenKern theme" xml:space="preserve"><value>OpenKern-Design veröffentlichen</value></data>
+    <data name="Published colors apply across OpenKern. Workspaces inherit them unless they set an override." xml:space="preserve"><value>Veröffentlichte Farben gelten in ganz OpenKern. Arbeitsbereiche können einzelne Werte überschreiben.</value></data>
+    <data name="Theme published" xml:space="preserve"><value>Design veröffentlicht</value></data>
+    <data name="Reload published theme" xml:space="preserve"><value>Veröffentlichtes Design neu laden</value></data>
+    <data name="The installation theme manager role is required." xml:space="preserve"><value>Für diese Aktion ist die Rolle zur Designverwaltung der Installation erforderlich.</value></data>
+    <data name="Could not load the installation theme." xml:space="preserve"><value>Das Design der Installation konnte nicht geladen werden.</value></data>
+    <data name="Someone published a newer theme. Reload it before publishing again." xml:space="preserve"><value>Ein neueres Design wurde veröffentlicht. Laden Sie es vor dem erneuten Veröffentlichen.</value></data>
+    <data name="Could not publish the installation theme." xml:space="preserve"><value>Das Design konnte nicht veröffentlicht werden.</value></data>
+    <data name="Colors, font families and corner radius are imported for both modes." xml:space="preserve"><value>Farben, Schriftfamilien und Eckenradien werden für beide Modi importiert.</value></data>
+    <data name="Discard unpublished changes?" xml:space="preserve"><value>Unveröffentlichte Änderungen verwerfen?</value></data>
+    <data name="Workspace search" xml:space="preserve"><value>Arbeitsbereich durchsuchen</value></data>
+    <data name="Search" xml:space="preserve"><value>Suchen</value></data>
+    <data name="Phrase or document number" xml:space="preserve"><value>Suchtext oder Dokumentnummer</value></data>
+    <data name="Enter a phrase or document number" xml:space="preserve"><value>Suchtext oder Dokumentnummer eingeben</value></data>
+    <data name="All types" xml:space="preserve"><value>Alle Typen</value></data>
+    <data name="Active records" xml:space="preserve"><value>Aktive Datensätze</value></data>
+    <data name="Archived records" xml:space="preserve"><value>Archivierte Datensätze</value></data>
+    <data name="Active and archived" xml:space="preserve"><value>Aktive und archivierte Datensätze</value></data>
+    <data name="Search by text or document number, such as ISS-1." xml:space="preserve"><value>Nach Text oder Dokumentnummer suchen, zum Beispiel ISS-1.</value></data>
+    <data name="Search results" xml:space="preserve"><value>Suchergebnisse</value></data>
+    <data name="No matching records" xml:space="preserve"><value>Keine passenden Datensätze</value></data>
+    <data name="Try another phrase, document number, or filter." xml:space="preserve"><value>Anderen Suchtext, eine andere Dokumentnummer oder andere Filter versuchen.</value></data>
+    <data name="Document number match" xml:space="preserve"><value>Treffer in der Dokumentnummer</value></data>
+    <data name="Exact number match" xml:space="preserve"><value>Dokumentnummer stimmt überein</value></data>
+    <data name="Match in {0}" xml:space="preserve"><value>Treffer in {0}</value></data>
+    <data name="Page {0}" xml:space="preserve"><value>Seite {0}</value></data>
+    <data name="{0} matches for “{1}”" xml:space="preserve"><value>{0} Treffer für „{1}“</value></data>
+    <data name="Record preview" xml:space="preserve"><value>Datensatzvorschau</value></data>
+    <data name="Back to results" xml:space="preserve"><value>Zurück zu den Ergebnissen</value></data>
+    <data name="Return to search" xml:space="preserve"><value>Zurück zur Suche</value></data>
+    <data name="Couldn’t load search results." xml:space="preserve"><value>Suchergebnisse konnten nicht geladen werden.</value></data>
+    <data name="Pagination" xml:space="preserve"><value>Seitennavigation</value></data>
+    <data name="1 match for “{0}”" xml:space="preserve"><value>1 Treffer für „{0}“</value></data>
+  <data name="Integrations" xml:space="preserve"><value>Integrationen</value></data>
+  <data name="Workflows use these destination names to send checks and notifications." xml:space="preserve"><value>Workflows verwenden diese Zielnamen für Prüfungen und Benachrichtigungen.</value></data>
+  <data name="Destination" xml:space="preserve"><value>Ziel</value></data>
+  <data name="Add a destination…" xml:space="preserve"><value>Ziel hinzufügen…</value></data>
+  <data name="Connection settings" xml:space="preserve"><value>Verbindungseinstellungen</value></data>
+  <data name="Destination name" xml:space="preserve"><value>Zielname</value></data>
+  <data name="Service URL" xml:space="preserve"><value>Dienst-URL</value></data>
+  <data name="Receiver subject" xml:space="preserve"><value>Subjektkennung des Empfängers</value></data>
+  <data name="Receiver issuer (optional)" xml:space="preserve"><value>Aussteller der Empfängerkennung (optional)</value></data>
+  <data name="Webhook token" xml:space="preserve"><value>Webhook-Token</value></data>
+  <data name="Keep saved token" xml:space="preserve"><value>Gespeichertes Token behalten</value></data>
+  <data name="No token configured" xml:space="preserve"><value>Kein Token eingerichtet</value></data>
+  <data name="Set a new token" xml:space="preserve"><value>Neues Token festlegen</value></data>
+  <data name="Send without a token" xml:space="preserve"><value>Ohne Token senden</value></data>
+  <data name="New webhook token" xml:space="preserve"><value>Neues Webhook-Token</value></data>
+  <data name="Choose a new token or send without a token for the new URL." xml:space="preserve"><value>Für die neue URL ein neues Token wählen oder ohne Token senden.</value></data>
+  <data name="Save connection" xml:space="preserve"><value>Verbindung speichern</value></data>
+  <data name="Restore the installation connection? A destination without an installation binding will be removed." xml:space="preserve"><value>Verbindung aus der Installation wiederherstellen? Ziele ohne Installationsbindung werden entfernt.</value></data>
+  <data name="Restore installation settings" xml:space="preserve"><value>Installationseinstellungen wiederherstellen</value></data>
+  <data name="Reload connections" xml:space="preserve"><value>Verbindungen neu laden</value></data>
+  <data name="A destination with this name already exists." xml:space="preserve"><value>Ein Ziel mit diesem Namen ist bereits vorhanden.</value></data>
+  <data name="Connection saved." xml:space="preserve"><value>Verbindung gespeichert.</value></data>
+  <data name="Installation settings restored." xml:space="preserve"><value>Installationseinstellungen wiederhergestellt.</value></data>
+  <data name="You do not have access to these connections." xml:space="preserve"><value>Du hast keinen Zugriff auf diese Verbindungen.</value></data>
+  <data name="This connection changed. Reload before saving." xml:space="preserve"><value>Diese Verbindung wurde geändert. Lade sie vor dem Speichern neu.</value></data>
+  <data name="Check the destination name, URL, receiver identity and token. Remote URLs require HTTPS." xml:space="preserve"><value>Prüfe Zielname, URL, Empfängerkennung und Token. Entfernte URLs erfordern HTTPS.</value></data>
+  <data name="Could not reach the integrations service." xml:space="preserve"><value>Der Integrationsdienst ist nicht erreichbar.</value></data>
+  <data name="Private view saved." xml:space="preserve"><value>Private Ansicht gespeichert.</value></data>
+  <data name="Private view deleted." xml:space="preserve"><value>Private Ansicht gelöscht.</value></data>
+  <data name="More transitions ({0})" xml:space="preserve"><value>Weitere Übergänge ({0})</value></data>
+    <data name="Fill missing values" xml:space="preserve"><value>Fehlende Werte ergänzen</value></data>
+    <data name="Preview a value for active records that are missing a required field. Activation saves the changes." xml:space="preserve"><value>Vorschau für aktive Datensätze, denen ein Pflichtwert fehlt. Die Änderungen werden bei der Aktivierung gespeichert.</value></data>
+    <data name="Visible records to fill: {0}" xml:space="preserve"><value>Sichtbare betroffene Datensätze: {0}</value></data>
+    <data name="Backfill value" xml:space="preserve"><value>Einzusetzender Wert</value></data>
+    <data name="Choose a value" xml:space="preserve"><value>Wert auswählen</value></data>
+    <data name="Preview backfill" xml:space="preserve"><value>Vorschau anzeigen</value></data>
+    <data name="Saving corrections clears the saved backfill values. Preview them again before activation." xml:space="preserve"><value>Beim Speichern von Korrekturen werden die hinterlegten Werte zum Nachtragen gelöscht. Prüfen Sie die Werte vor der Aktivierung erneut.</value></data>
+    <data name="Discard changes" xml:space="preserve"><value>Änderungen verwerfen</value></data>
+    <data name="Reload current revision" xml:space="preserve"><value>Aktuelle Revision laden</value></data>
+    <data name="Proposed change" xml:space="preserve"><value>Vorgeschlagene Änderung</value></data>
+    <data name="Missing → {0}" xml:space="preserve"><value>Fehlend → {0}</value></data>
+  <data name="Download OpenAPI JSON"><value>OpenAPI-JSON herunterladen</value></data>
+  <data name="Couldn’t download the active workspace contract. Check your access and try again."><value>Die aktive OpenAPI-Beschreibung konnte nicht heruntergeladen werden. Prüfe deine Berechtigung und versuche es erneut.</value></data>
+    <data name="Blocking fields" xml:space="preserve"><value>Blockierende Felder</value></data>
+    <data name="Visible records: {0}" xml:space="preserve"><value>Sichtbare Datensätze: {0}</value></data>
+    <data name="Edit backfill" xml:space="preserve"><value>Nachtragen bearbeiten</value></data>
+    <data name="Choose a value or copy a field from each active record. Activation fills the missing values." xml:space="preserve"><value>Wählen Sie einen Wert oder kopieren Sie ein Feld aus dem jeweiligen aktiven Datensatz. Bei der Aktivierung werden die fehlenden Werte ergänzt.</value></data>
+    <data name="Fill with" xml:space="preserve"><value>Befüllen mit</value></data>
+    <data name="Fixed value" xml:space="preserve"><value>Fester Wert</value></data>
+    <data name="Copy from another field" xml:space="preserve"><value>Aus einem anderen Feld kopieren</value></data>
+    <data name="Source field" xml:space="preserve"><value>Quellfeld</value></data>
+    <data name="Choose a field" xml:space="preserve"><value>Feld auswählen</value></data>
+    <data name="Copy from {0}" xml:space="preserve"><value>Kopieren aus {0}</value></data>
+    <data name="Remove field from draft" xml:space="preserve"><value>Feld aus Entwurf entfernen</value></data>
+    <data name="Your account needs edit access to this field on the affected records." xml:space="preserve"><value>Ihr Konto benötigt Schreibzugriff auf dieses Feld in den betroffenen Datensätzen.</value></data>
+    <data name="Activation requires read access to the source values and edit access to every affected record and destination field." xml:space="preserve"><value>Für die Aktivierung benötigen Sie Lesezugriff auf die Quellwerte und Schreibzugriff auf alle betroffenen Datensätze und Zielfelder.</value></data>
+    <data name="Your current roles do not allow you to activate this proposal." xml:space="preserve"><value>Ihre aktuellen Rollen erlauben Ihnen die Aktivierung dieses Vorschlags nicht.</value></data>
+    <data name="You don’t have access to this workspace or proposal." xml:space="preserve"><value>Sie haben keinen Zugriff auf diesen Arbeitsbereich oder Vorschlag.</value></data>
+    <data name="Proposal is blocked" xml:space="preserve"><value>Aktivierung blockiert</value></data>
+    <data name="Copy {0} to {1}." xml:space="preserve"><value>{0} nach {1} kopieren.</value></data>
+    <data name="Fill missing {0}." xml:space="preserve"><value>Fehlende Werte für {0} ergänzen.</value></data>
+    <data name="No draft changes" xml:space="preserve"><value>Keine Änderungen im Entwurf</value></data>
+    <data name="1 draft change" xml:space="preserve"><value>1 Änderung im Entwurf</value></data>
+    <data name="{0} draft changes" xml:space="preserve"><value>{0} Änderungen im Entwurf</value></data>
+    <data name="The draft matches its base definition." xml:space="preserve"><value>Der Entwurf entspricht der Ausgangsversion.</value></data>
+    <data name="Added" xml:space="preserve"><value>Hinzugefügt</value></data>
+    <data name="Changed" xml:space="preserve"><value>Geändert</value></data>
+    <data name="Removed" xml:space="preserve"><value>Entfernt</value></data>
+    <data name="Data administrator" xml:space="preserve"><value>Datenadministrator</value></data>
+    <data name="Can read all workspace records and their history, edit any field on active records, and prepare and apply migrations." xml:space="preserve"><value>Kann alle Datensätze im Arbeitsbereich und deren Verlauf lesen, jedes Feld aktiver Datensätze bearbeiten und Migrationen vorbereiten und aktivieren.</value></data>
+    <data name="Granted by data administration" xml:space="preserve"><value>Über die Datenverwaltung gewährt</value></data>
+    <data name="Administer data" xml:space="preserve"><value>Daten verwalten</value></data>
+    <data name="Configure data access in a separate proposal" xml:space="preserve"><value>Datenzugriff in einem separaten Vorschlag konfigurieren</value></data>
+    <data name="Roles and claim mappings" xml:space="preserve"><value>Rollen und Claim-Zuordnungen</value></data>
+    <data name="Permissions" xml:space="preserve"><value>Berechtigungen</value></data>
+    <data name="New role" xml:space="preserve"><value>Neue Rolle</value></data>
+    <data name="Add role to draft" xml:space="preserve"><value>Rolle zum Entwurf hinzufügen</value></data>
+    <data name="New claim mapping" xml:space="preserve"><value>Neue Claim-Zuordnung</value></data>
+    <data name="Edit claim mapping" xml:space="preserve"><value>Claim-Zuordnung bearbeiten</value></data>
+    <data name="Add mapping to draft" xml:space="preserve"><value>Zuordnung zum Entwurf hinzufügen</value></data>
+    <data name="Search this collection"><value>In dieser Sammlung suchen</value></data>
+    <data name="Clear search"><value>Suche löschen</value></data>
+    <data name="No matching records."><value>Keine passenden Datensätze.</value></data>
+    <data name="Exporting…"><value>Export läuft…</value></data>
+    <data name="Export CSV"><value>CSV exportieren</value></data>
+    <data name="Export is no longer available for this view."><value>Der Export ist für diese Ansicht nicht mehr verfügbar.</value></data>
+    <data name="Couldn’t download the CSV. Try again."><value>CSV-Download fehlgeschlagen. Bitte erneut versuchen.</value></data>
+    <data name="Keep waiting"><value>Weiter warten</value></data>
+    <data name="Confirm cancellation"><value>Abbruch bestätigen</value></data>
+    <data name="Cancel request"><value>Anfrage abbrechen</value></data>
+    <data name="This request has already finished."><value>Diese Anfrage wurde bereits abgeschlossen.</value></data>
+    <data name="Couldn’t confirm cancellation. Check the latest status."><value>Der Abbruch konnte nicht bestätigt werden. Prüfen Sie den aktuellen Status.</value></data>
+    <data name="Show linked records"><value>Verknüpfte Datensätze anzeigen</value></data>
+    <data name="Link existing…"><value>Vorhandenen Datensatz verknüpfen…</value></data>
+    <data name="Record linked."><value>Datensatz verknüpft.</value></data>
+    <data name="Link removed."><value>Verknüpfung entfernt.</value></data>
+    <data name="Choose a record to link through {0}."><value>Wählen Sie einen Datensatz für die Verknüpfung über {0}.</value></data>
+    <data name="Link {0}"><value>{0} verknüpfen</value></data>
+    <data name="Remove link to {0}"><value>Verknüpfung mit {0} entfernen</value></data>
+    <data name="Link…"><value>Verknüpfen…</value></data>
+    <data name="Remove link…"><value>Verknüpfung entfernen…</value></data>
+    <data name="Link {0} to this record?"><value>{0} mit diesem Datensatz verknüpfen?</value></data>
+    <data name="Remove this link from {0}?"><value>Diese Verknüpfung von {0} entfernen?</value></data>
+    <data name="Other links will stay unchanged."><value>Andere Verknüpfungen bleiben unverändert.</value></data>
+    <data name="Link record"><value>Datensatz verknüpfen</value></data>
+    <data name="Remove link"><value>Verknüpfung entfernen</value></data>
+    <data name="The record or your access changed. Review the refreshed list."><value>Der Datensatz oder Ihre Zugriffsrechte haben sich geändert. Prüfen Sie die aktualisierte Liste.</value></data>
+    <data name="Proposal"><value>Vorschlag</value></data>
+    <data name="Issuer"><value>Aussteller</value></data>
+    <data name="Subject"><value>Subjekt-ID</value></data>
+    <data name="Review the full configuration proposal before activation."><value>Prüfen Sie vor der Aktivierung den vollständigen Konfigurationsvorschlag.</value></data>
+    <data name="Retiring fields"><value>Stillzulegende Felder</value></data>
+    <data name="These fields leave active use. Archived values and revision history keep their read restrictions. Field IDs stay reserved. Purging values requires a separate operation."><value>Diese Felder entfallen im aktiven Betrieb. Für archivierte Werte und den Revisionsverlauf gelten weiterhin die Lesebeschränkungen. Die Feld-IDs bleiben reserviert. Das endgültige Löschen der Werte erfordert einen separaten Vorgang.</value></data>
+    <data name="Role assignments to revoke"><value>Zu entziehende Rollenzuweisungen</value></data>
+    <data name="Activation removes these direct assignments. Assign a replacement role first if access should continue."><value>Bei der Aktivierung werden diese direkten Zuweisungen entfernt. Weisen Sie vorher eine Ersatzrolle zu, wenn der Zugriff erhalten bleiben soll.</value></data>
+    <data name="Reload"><value>Neu laden</value></data>
+    <data name="The saved proposal changed. Reload it to review the latest changes."><value>Der gespeicherte Vorschlag wurde geändert. Laden Sie ihn erneut, um die Änderungen zu prüfen.</value></data>
+    <data name="Review current revision"><value>Aktuelle Revision prüfen</value></data>
+    <data name="The active version changed while opening this proposal. Reload the review."><value>Die aktive Version hat sich beim Öffnen des Vorschlags geändert. Laden Sie die Prüfung neu.</value></data>
+    <data name="The workspace has advanced. This tab retains your draft against its original version."><value>Der Arbeitsbereich hat eine neue Version. Ihr Entwurf bleibt in diesem Tab auf Basis der ursprünglichen Version erhalten.</value></data>
+    <data name="Review the differences from the current proposal revision before submitting your correction."><value>Prüfen Sie vor dem Senden Ihrer Korrektur die Unterschiede zur aktuellen Revision des Vorschlags.</value></data>
+</root>

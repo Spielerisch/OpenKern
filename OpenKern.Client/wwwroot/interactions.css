@@ -1,0 +1,142 @@
+/* Routine interactions share a short response. Administration uses static confirmations
+   and shorter disclosures, including when a workspace supplies a custom palette. */
+:root {
+    --interaction-time: 160ms;
+    --interaction-ease: cubic-bezier(.2, .75, .25, 1);
+    --control-target: 36px;
+}
+
+.occasional-action {
+    --interaction-time: 80ms;
+}
+
+.state-icon {
+    display: inline-grid;
+    place-items: center;
+    flex: none;
+    width: 1rem;
+    height: 1rem;
+    pointer-events: none;
+}
+
+.state-icon > * { grid-area: 1 / 1; }
+.state-icon > :last-child { opacity: 0; }
+:is([aria-expanded="true"], details[open] > summary) > .state-icon > :first-child { opacity: 0; }
+:is([aria-expanded="true"], details[open] > summary) > .state-icon > :last-child { opacity: 1; }
+
+.confirmation-mark {
+    display: inline-grid;
+    place-items: center;
+    width: 1.35rem;
+    height: 1.35rem;
+    margin-inline-end: .4rem;
+    vertical-align: middle;
+    border-radius: 50%;
+    color: var(--primary-foreground);
+    background: var(--primary);
+}
+
+.loading-status {
+    display: inline-flex;
+    align-items: center;
+    gap: .55rem;
+    color: var(--subtext);
+}
+
+.loading-status::before {
+    content: "";
+    width: .75rem;
+    height: .75rem;
+    flex: none;
+    border: 2px solid var(--line);
+    border-inline-start-color: var(--primary);
+    border-radius: 50%;
+}
+
+/* The larger touch targets also apply on hybrid devices. */
+@media (any-pointer: coarse) {
+    :root { --control-target: 44px; }
+}
+
+:is(.toolbar-button, .icon-button, .studio-primary, .studio-secondary, .studio-danger,
+    .action-menu-items :is(button, a), .transition-buttons button, .layout-switch a,
+    .setup-link, .reference-pages :is(button, a), .search-pages a, .board-footer a,
+    .card-move, .record-identity, .rail-link, .workspace-menu summary, .search-back, .view-tab,
+    .theme-mode button, .collection-filter select, .workspace-search-filters select) {
+    min-block-size: var(--control-target);
+}
+
+:is(.icon-button, .card-move, .workspace-topbar .toolbar-button, .issue-detail > button[aria-label]) {
+    min-inline-size: var(--control-target);
+    min-block-size: var(--control-target);
+}
+
+:is(.board-footer, .search-pages, .reference-pages) a, .card-move {
+    display: inline-flex;
+    align-items: center;
+}
+
+:is(button:enabled, summary, .studio-primary, .studio-secondary, .setup-link, .view-tab, .layout-switch a):active {
+    filter: brightness(.92);
+}
+
+.rail-content:focus-visible { outline: 2px solid var(--sidebar-ring); outline-offset: -2px; }
+.search-options { margin-block: .75rem 0; }
+.search-options .workspace-search-filters { margin: 0; }
+.workspace-search #search-hint { margin: .55rem 0 1.5rem; }
+.record-identity { align-content: center; }
+.result-table { overscroll-behavior-x: none; }
+
+@media (prefers-reduced-motion: no-preference) {
+    .state-icon > * {
+        transition: opacity var(--interaction-time) ease, filter var(--interaction-time) ease;
+    }
+    .state-icon > :last-child,
+    :is([aria-expanded="true"], details[open] > summary) > .state-icon > :first-child { filter: blur(2px); }
+    :is([aria-expanded="true"], details[open] > summary) > .state-icon > :last-child { filter: blur(0); }
+
+    .confirmation-mark { animation: confirm-action 280ms var(--interaction-ease); }
+    .occasional-action .confirmation-mark { animation: none; }
+    .loading-status::before { animation: loading-turn 900ms linear 320ms infinite; }
+
+    @supports (interpolate-size: allow-keywords) and selector(details::details-content) {
+        :is(.disclosure, .workspace-picker, .rail-group)::details-content {
+            interpolate-size: allow-keywords;
+            block-size: 0;
+            overflow: clip;
+            transition: block-size var(--interaction-time) var(--interaction-ease),
+                content-visibility var(--interaction-time) allow-discrete;
+        }
+        :is(.disclosure, .workspace-picker, .rail-group)[open]::details-content {
+            block-size: auto;
+            content-visibility: visible;
+            overflow: visible;
+            animation: clip-expansion var(--interaction-time) step-end;
+        }
+        :is(.disclosure, .workspace-picker, .rail-group):has(> summary:focus-visible)::details-content {
+            transition: none;
+            animation: none;
+        }
+    }
+
+    /* Reveal the content behind its stationary trigger. The mask is removed on finish. */
+    .action-menu[open] > .action-menu-items, .search-preview-body > dl,
+    .relationship-move, .transition-form > .transition-field {
+        animation: reveal-content var(--interaction-time) var(--interaction-ease);
+    }
+    @media (max-width: 760px) {
+        .rail-content.expanded { animation: reveal-content var(--interaction-time) var(--interaction-ease); }
+    }
+}
+
+@keyframes clip-expansion { from, to { overflow: clip; } }
+@keyframes confirm-action {
+    0% { transform: scale(.85); }
+    55% { transform: scale(1.14); box-shadow: 0 0 0 .22rem var(--selection); }
+    100% { transform: scale(1); }
+}
+@keyframes loading-turn { to { transform: rotate(1turn); } }
+@keyframes reveal-content {
+    from { mask-image: linear-gradient(black 80%, transparent); mask-size: 100% 10%; mask-repeat: no-repeat; }
+    to { mask-image: linear-gradient(black 80%, transparent); mask-size: 100% 125%; mask-repeat: no-repeat; }
+}

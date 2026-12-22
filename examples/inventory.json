@@ -1,0 +1,193 @@
+{
+  "label": "Inventory",
+  "views": {
+    "stockOnHand": {
+      "label": "Stock on hand",
+      "typeId": "stock",
+      "card": {
+        "group": "warehouse"
+      },
+      "columns": [
+        "warehouse",
+        "product",
+        "quantity"
+      ],
+      "sort": {
+        "field": "quantity",
+        "direction": "desc"
+      }
+    }
+  },
+  "documentTypes": {
+    "warehouse": {
+      "label": "Warehouse",
+      "displayField": "name",
+      "fields": {
+        "name": {
+          "label": "Name",
+          "type": "text",
+          "required": true
+        }
+      }
+    },
+    "product": {
+      "label": "Product",
+      "displayField": "name",
+      "fields": {
+        "name": {
+          "label": "Name",
+          "type": "text",
+          "required": true
+        }
+      }
+    },
+    "stock": {
+      "label": "Stock",
+      "fields": {
+        "warehouse": {
+          "label": "Warehouse",
+          "type": "reference",
+          "targetType": "warehouse",
+          "required": true
+        },
+        "product": {
+          "label": "Product",
+          "type": "reference",
+          "targetType": "product",
+          "required": true
+        },
+        "quantity": {
+          "label": "On hand",
+          "type": "quantity",
+          "required": true
+        }
+      },
+      "unique": [
+        [
+          "warehouse",
+          "product"
+        ]
+      ]
+    },
+    "stocktake": {
+      "label": "Stocktake",
+      "fields": {
+        "stock": {
+          "label": "Stock record",
+          "type": "reference",
+          "targetType": "stock",
+          "required": true
+        },
+        "count": {
+          "label": "Counted quantity",
+          "type": "quantity"
+        }
+      },
+      "workflow": {
+        "initialState": "draft",
+        "states": {
+          "draft": "Draft",
+          "inReview": "In Review",
+          "approved": "Approved"
+        },
+        "transitions": {
+          "submit": {
+            "label": "Submit",
+            "from": "draft",
+            "to": "inReview"
+          },
+          "approve": {
+            "label": "Approve",
+            "from": "inReview",
+            "to": "approved",
+            "requiredFields": [
+              "count"
+            ],
+            "notifications": [
+              "inventory-service"
+            ]
+          }
+        }
+      }
+    }
+  },
+  "roles": {
+    "admin": {
+      "workspaceActions": [
+        "manageRoles",
+        "assignRoles",
+        "readDefinition",
+        "editDefinition",
+        "applyMigration",
+        "manageDestinations"
+      ]
+    },
+    "counter": {
+      "documents": {
+        "warehouse": {
+          "actions": [
+            "create",
+            "read"
+          ]
+        },
+        "product": {
+          "actions": [
+            "create",
+            "read"
+          ]
+        },
+        "stock": {
+          "actions": [
+            "create",
+            "read"
+          ]
+        },
+        "stocktake": {
+          "actions": [
+            "create",
+            "read",
+            "edit",
+            "readHistory"
+          ],
+          "transitions": [
+            "submit",
+            "approve"
+          ]
+        }
+      }
+    },
+    "receiver": {
+      "documents": {
+        "stocktake": {
+          "actions": [
+            "read",
+            "readHistory"
+          ]
+        },
+        "stock": {
+          "actions": [
+            "read",
+            "edit"
+          ]
+        }
+      }
+    }
+  },
+  "claimMappings": [
+    {
+      "claim": "groups",
+      "value": "inventory-admins",
+      "role": "admin"
+    },
+    {
+      "claim": "groups",
+      "value": "inventory-counters",
+      "role": "counter"
+    },
+    {
+      "claim": "groups",
+      "value": "inventory-services",
+      "role": "receiver"
+    }
+  ]
+}

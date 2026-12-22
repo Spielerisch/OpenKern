@@ -1,0 +1,9 @@
+<span class="state-icon" aria-hidden="true">
+    <LucideIcon Name="@Resting" Size="16"/>
+    <LucideIcon Name="@Active" Size="16"/>
+</span>
+
+@code {
+    [Parameter, EditorRequired] public string Resting { get; set; } = "";
+    [Parameter, EditorRequired] public string Active { get; set; } = "";
+}

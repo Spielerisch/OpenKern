@@ -1,0 +1,160 @@
+@using System.Globalization
+@foreach (var compact in new[] { false, true })
+{
+    var positions = Positions(compact);
+    var height = positions.Values.Max(p => p.Y) + 56;
+    var arrow = _marker + (compact ? "small" : "wide");
+    <svg class="workflow-map @(compact ? "compact" : "wide")" viewBox="@($"0 0 {(compact ? 368 : 620)} {height}")"
+         aria-label="Interactive workflow map">
+        <defs>@foreach (var active in new[] { false, true })
+            {
+                <marker id="@(arrow + active)" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6"
+                        orient="auto">
+                    <path d="m1 1 7 4-7 4" fill="none" stroke="@(active ? "var(--primary)" : "var(--muted-foreground)")" stroke-width="1.7"/>
+                </marker>
+            }
+        </defs>
+        @foreach (var (id, t) in Transitions)
+        {
+            if (!positions.TryGetValue(SetupJson.Text(t, "from"), out var start) || !positions.TryGetValue(SetupJson.Text(t, "to"), out var end)) continue;
+            var edge = Edge(start, end);
+            var active = Action == id;
+            var label = SetupJson.Text(t, "label");
+            <g class="workflow-edge" role="button" tabindex="0" aria-label="@($"Edit transition {label}")"
+               aria-pressed="@Pressed(active)" @onclick="() => ActionSelected.InvokeAsync(id)"
+               @onkeydown="e => Key(e, ActionSelected, id)">
+                <title>@label</title>
+                <path d="@edge.Path" fill="none" stroke="transparent" stroke-width="18"/>
+                <path d="@edge.Path" class="edge-line" marker-end="@($"url(#{arrow}{active})")"/>
+                <g transform="@($"translate({edge.X} {edge.Y})")">
+                    <rect x="@(-Width(label) / 2)" y="-12" width="@Width(label)" height="21" rx="5"/>
+                    <text text-anchor="middle" y="3">@Short(label, 16)</text>
+                </g>
+            </g>
+        }
+        @foreach (var (id, p) in positions)
+        {
+            var label = SetupJson.Label(States, id);
+            var index = Array.IndexOf(Order, id);
+            var look = Appearance?[id];
+            var color = SetupJson.Text(look, "color");
+            var icon = SetupJson.Text(look, "icon");
+            var tone = color.Length == 7 && color[0] == '#' && color.Skip(1).All(char.IsAsciiHexDigit) ? color : Colors[index % 4];
+            <g class="workflow-node" transform="@($"translate({p.X} {p.Y})")" role="button" tabindex="0"
+               aria-pressed="@Pressed(State == id)"
+               aria-label="@($"Edit state {label}{(id == Initial ? ", starting state" : "")}")"
+               @onclick="() => StateSelected.InvokeAsync(id)" @onkeydown="e => Key(e, StateSelected, id)">
+                <title>@label</title>
+                @if (id == Initial)
+                {
+                    <g>
+                        <text class="start-caption" y="-35" text-anchor="middle">STARTING STATE</text>
+                    </g>
+                }
+                <rect class="node-border" x="-65" y="-22" width="130" height="44" rx="9"/>
+                <rect x="-55" y="-12" width="24" height="24" rx="6" fill="@tone" fill-opacity=".15"/>
+                <svg x="-51" y="-8" width="16" height="16" viewBox="0 0 24 24" color="@tone">
+                    <LucideIcon Name="@(icon.Length == 0 ? Icons[index % 4] : icon)"/>
+                </svg>
+                <g>
+                    <text class="node-name" x="-24" y="5">@Short(label, 12)</text>
+                </g>
+            </g>
+        }
+    </svg>
+}
+
+@code {
+    [Parameter][EditorRequired] public JsonObject States { get; set; } = null!;
+    [Parameter][EditorRequired] public JsonObject Transitions { get; set; } = null!;
+    [Parameter][EditorRequired] public string[] Order { get; set; } = [];
+    [Parameter] public JsonNode? Appearance { get; set; }
+    [Parameter] public string? State { get; set; }
+    [Parameter] public string? Action { get; set; }
+    [Parameter] public string Initial { get; set; } = "";
+    [Parameter] public EventCallback<string> StateSelected { get; set; }
+    [Parameter] public EventCallback<string> ActionSelected { get; set; }
+    internal static readonly string[] Colors = ["var(--chart-1)", "var(--chart-2)", "var(--chart-3)", "var(--chart-4)"];
+    internal static readonly string[] Icons = ["circle", "diamond", "triangle", "check"];
+    private readonly string _marker = $"arrow-{Guid.NewGuid():N}";
+    private static string Pressed(bool value)
+    {
+        return value ? "true" : "false";
+    }
+
+    private static Task Key(KeyboardEventArgs e, EventCallback<string> callback, string id)
+    {
+        return e.Key is "Enter" or " " ? callback.InvokeAsync(id) : Task.CompletedTask;
+    }
+
+    private static string Short(string value, int length)
+    {
+        return StringInfo.ParseCombiningCharacters(value) is var chars && chars.Length > length ? value[..chars[length - 1]] + "…" : value;
+    }
+
+    private static int Width(string label)
+    {
+        return Math.Clamp(label.Length * 7 + 12, 42, 127);
+    }
+
+    private Dictionary<string, (int X, int Y)> Positions(bool compact)
+    {
+        // Put the starting state and its successor on the main path, with a terminal state at the end.
+        var order = Order.ToList();
+        var main = new List<string>();
+
+        void Take(string id)
+        {
+            if (order.Remove(id)) main.Add(id);
+        }
+
+        Take(Initial);
+        var successor = Transitions.FirstOrDefault(p => SetupJson.Text(p.Value, "from") == Initial && SetupJson.Text(p.Value, "to") != Initial).Value;
+        if (successor != null) Take(SetupJson.Text(successor, "to"));
+        if (main.Count == 2)
+        {
+            var targets = Transitions.Where(p => SetupJson.Text(p.Value, "from") == main[1]).Select(p => SetupJson.Text(p.Value, "to")).Where(order.Contains);
+            var terminal = order.FirstOrDefault(id => targets.Contains(id) && !Transitions.Any(p => SetupJson.Text(p.Value, "from") == id));
+            if (terminal != null) Take(terminal);
+        }
+
+        var result = new Dictionary<string, (int, int)>();
+        foreach (var id in main.Concat(order))
+        {
+            var i = result.Count;
+            result[id] = compact ? i switch { 0 => (184, 52), 1 => (184, 147), _ => (i % 2 == 0 ? 278 : 90, 260 + (i - 2) / 2 * 116) } : (i switch { 3 => 310, 4 => 533, 5 => 87, _ => 87 + i % 3 * 223 }, 79 + i / 3 * 125);
+        }
+
+        return result;
+    }
+
+    private static (string Path, int X, int Y) Edge((int X, int Y) p, (int X, int Y) q)
+    {
+        var dx = Math.Sign(q.X - p.X);
+        var dy = Math.Sign(q.Y - p.Y);
+        if (dx == 0 && dy == 0) return ($"M{p.X - 32} {p.Y - 22} q0 -48 32 -48 t32 48", p.X, p.Y - 61);
+        if (dy == 0)
+        {
+            var bend = dx < 0 ? 34 : 0;
+            return ($"M{p.X + dx * 65} {p.Y} C{p.X + dx * 94} {p.Y + bend} {q.X - dx * 94} {q.Y + bend} {q.X - dx * 67} {q.Y}", (p.X + q.X) / 2, p.Y + bend - 13);
+        }
+
+        // A fork on a narrow screen has two branches and may also have a return edge.
+        if (p.X == 184 && p.Y == 147 && q.Y == 260)
+        {
+            var elbow = q.X < p.X ? p.X - 46 : p.X + 46;
+            return ($"M{elbow} {p.Y + 22} V185 Q{elbow} 195 {elbow + dx * 10} 195 H{q.X - dx * 10} Q{q.X} 195 {q.X} 205 V{q.Y - 25}", q.X, 181);
+        }
+
+        if (p.Y == 260 && q.X == 184 && q.Y == 147)
+        {
+            var elbow = q.X - dx * 17;
+            return ($"M{p.X + dx * 23} {p.Y - 22} V221 Q{p.X + dx * 23} 211 {p.X + dx * 33} 211 H{elbow - dx * 10} Q{elbow} 211 {elbow} 201 V{q.Y + 25}", elbow, 228);
+        }
+
+        var offset = -dy * 29;
+        var mid = (p.Y + q.Y) / 2;
+        return ($"M{p.X + offset} {p.Y + dy * 22} C{p.X + offset} {mid} {q.X + offset} {mid} {q.X + offset} {q.Y - dy * 25}", (p.X + q.X) / 2 + offset - dy * 32, mid - 3);
+    }
+
+}

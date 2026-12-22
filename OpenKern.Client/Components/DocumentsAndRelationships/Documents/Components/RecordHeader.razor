@@ -1,0 +1,39 @@
+@using System.Text.Json
+@using OpenKern.Components.DocumentsAndRelationships.Documents.Contracts
+
+<header class="record-header">
+    @{ var title = Label(Record); }
+    <RecordHeading Record="Record" Title="@title"><h1 tabindex="-1">@title</h1></RecordHeading>
+    <div class="record-actions">@Actions</div>
+</header>
+@if (Record.Capabilities?.CanReadHistory == true || History)
+{
+    <nav class="record-tabs view-tabs" aria-label='@UiText.Get("Document")'>
+        <a class="view-tab" href="@DetailsUrl" aria-current="@(History ? null : "page")"><LucideIcon Name="list" Size="15"/>@UiText.Get("Details")</a>
+        <a class="view-tab" href="@HistoryUrl" aria-current="@(History ? "page" : null)"><LucideIcon Name="history" Size="15"/>@UiText.Get("Revision history")</a>
+    </nav>
+}
+
+@code {
+    [Parameter, EditorRequired] public DocumentView Record { get; set; } = null!;
+    [Parameter, EditorRequired] public string DetailsUrl { get; set; } = "";
+    [Parameter, EditorRequired] public string HistoryUrl { get; set; } = "";
+    [Parameter] public bool History { get; set; }
+    [Parameter] public RenderFragment? Actions { get; set; }
+
+    internal static string Label(DocumentView record)
+    {
+        if (record.DisplayField is { } field && record.Fields.TryGetProperty(field, out var value) &&
+            value.ValueKind == JsonValueKind.String && !string.IsNullOrWhiteSpace(value.GetString()))
+            return value.GetString()!;
+        if (record.Number is not null) return record.Number;
+
+        var references = record.ArchivedReferenceFields ??
+            record.FieldSchema?.Where(f => f.TargetType is not null && !f.Multiple).Select(f => f.FieldId).ToArray() ?? [];
+        var names = references.Where(f => record.Fields.TryGetProperty(f, out var link) &&
+                                          link.ValueKind == JsonValueKind.String && link.TryGetGuid(out _))
+            .Select(f => record.ReferenceLabels?.GetValueOrDefault(record.Fields.GetProperty(f).GetGuid())).OfType<string>();
+        var label = string.Join(" · ", names);
+        return label.Length > 0 ? label : record.TypeLabel ?? UiText.Get("Document");
+    }
+}

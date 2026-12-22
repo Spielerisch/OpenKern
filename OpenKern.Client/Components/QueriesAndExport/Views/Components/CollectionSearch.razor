@@ -1,0 +1,29 @@
+<form class="collection-search" role="search" aria-label='@UiText.Get("Search this collection")'
+      @onsubmit="Submit" @onsubmit:preventDefault>
+    <input type="search" @bind="_text" @bind:event="oninput" placeholder='@UiText.Get("Search this collection")'
+           aria-label='@UiText.Get("Search this collection")'/>
+    @if (!string.IsNullOrEmpty(Text))
+    {
+        <button type="button" class="toolbar-button" aria-label='@UiText.Get("Clear search")'
+                @onclick='() => OnSearch.InvokeAsync("")'><LucideIcon Name="x" Size="16"/></button>
+    }
+    <button type="submit" class="toolbar-button" aria-label='@UiText.Get("Search")'>
+        <LucideIcon Name="search" Size="16"/>
+    </button>
+</form>
+
+@code {
+    [Parameter] public string? Text { get; set; }
+    [Parameter] public EventCallback<string> OnSearch { get; set; }
+    private string? _previous;
+    private string _text = "";
+
+    protected override void OnParametersSet()
+    {
+        if (Text == _previous) return;
+        _previous = Text;
+        _text = Text ?? "";
+    }
+
+    private Task Submit() => OnSearch.InvokeAsync(_text);
+}
