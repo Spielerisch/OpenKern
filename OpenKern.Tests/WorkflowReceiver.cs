@@ -26,7 +26,12 @@ internal sealed class WorkflowReceiver : IAsyncDisposable
             await checks.Writer.WriteAsync(request, context.RequestAborted);
             var reply = await request.Response.Task.WaitAsync(context.RequestAborted);
             context.Response.StatusCode = reply.Status;
-            if (reply.Accepted.HasValue)
+            if (reply.RawBody is { } raw)
+            {
+                context.Response.ContentType = "application/json";
+                await context.Response.WriteAsync(raw, context.RequestAborted);
+            }
+            else if (reply.Accepted.HasValue)
                 await context.Response.WriteAsJsonAsync(new { accepted = reply.Accepted, reason = reply.Reason },
                     context.RequestAborted);
         });
@@ -73,7 +78,10 @@ internal sealed class WorkflowReceiver : IAsyncDisposable
         return notifications.Reader.ReadAsync().AsTask().WaitAsync(TimeSpan.FromSeconds(20));
     }
 
-    internal sealed record Reply(int Status, bool? Accepted = null, string? Reason = null);
+    internal sealed record Reply(int Status, bool? Accepted = null, string? Reason = null)
+    {
+        public string? RawBody { get; init; }
+    }
 
     internal sealed record Notification(JsonElement Envelope)
     {

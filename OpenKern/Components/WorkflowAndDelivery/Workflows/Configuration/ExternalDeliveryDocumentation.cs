@@ -31,12 +31,13 @@ internal static class ExternalDeliveryDocumentation
             ["transitionCheck"] = Post("Check a transition before commit",
                 "Use checkId to read the proposed transition, then answer this POST within 15 seconds. " +
                 "Return the same decision for repeated deliveries of a checkId. " +
-                "Timeouts, non-2xx responses and malformed decisions are retried while the attempt is pending.",
+                "OpenKern retries timeouts, non-2xx responses, HTTP 202, and empty or malformed decisions while the attempt is pending.",
                 check, new OpenApiResponses
                 {
+                    ["202"] = new OpenApiResponse { Description = "Processing is pending. OpenKern retries regardless of the body." },
                     ["2XX"] = new OpenApiResponse
                     {
-                        Description = "An empty body approves. For a JSON decision, return one boolean accepted property. " +
+                        Description = "Return one boolean accepted property. To approve, return `{\"accepted\":true}`. " +
                             "To decline, return e.g. `{\"accepted\":false,\"reason\":\"Equipment is unavailable.\"}`. " +
                             "The submitter can see the reason. Keep the body within 4 KiB.",
                         Content = JsonContent(reply)

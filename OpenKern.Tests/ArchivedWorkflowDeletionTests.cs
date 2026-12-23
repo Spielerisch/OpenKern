@@ -28,7 +28,7 @@ public sealed partial class DocumentApiTests
             HttpStatusCode.Accepted);
         var attempt = staged.GetProperty("attemptId").GetGuid();
         var check = await receiver.NextCheck();
-        check.Response.SetResult(new WorkflowReceiver.Reply(204));
+        check.Response.SetResult(new WorkflowReceiver.Reply(200, true));
         var notification = await receiver.NextNotificationRequest();
         Assert.Equal(doc, notification.Envelope.GetProperty("documentId").GetGuid());
 

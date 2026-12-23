@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Microsoft.Extensions.Configuration;
@@ -68,7 +69,7 @@ public sealed partial class DocumentApiTests
         var retry = await receiver.NextCheck();
         Assert.Equal(request.Id, retry.Id);
         Assert.Equal(2, Revision(await author.GetFromJsonAsync<JsonElement>(document)));
-        retry.Response.SetResult(new WorkflowReceiver.Reply(204));
+        retry.Response.SetResult(new WorkflowReceiver.Reply(200, true));
         await WaitForAttempt(author, document + "/attempts/" + staged.GetProperty("attemptId").GetGuid(), "accepted");
     }
 
@@ -106,6 +107,7 @@ public sealed partial class DocumentApiTests
     [Theory]
     [InlineData("credential")]
     [InlineData("legacy")]
+    [InlineData("v1")]
     [InlineData("unchanged")]
     public async Task APartialApprovalSurvivesRestartOnlyForItsCurrentReceiver(string change)
     {
@@ -114,7 +116,7 @@ public sealed partial class DocumentApiTests
         var definition = Example("issue-tracker");
         definition["documentTypes"]!["issue"]!["workflow"]!["transitions"]!["close"]!["checks"] =
             new JsonArray("issue-review", "inventory-service");
-        Guid workspace, document, checkId;
+        Guid workspace, document, checkId, attemptId;
         await using (var setup = fixture.OpenHost())
         {
             setup.DeliveryRetrySeconds = 3;
@@ -127,20 +129,35 @@ public sealed partial class DocumentApiTests
             document = await CreateIssue(author, workspace, "Two approvals");
             var path = DocumentUrl(workspace, document);
             await Transition(author, path, "start", 1);
-            await Write(author, HttpMethod.Post, path + "/transitions/close",
+            var staged = await Write(author, HttpMethod.Post, path + "/transitions/close",
                 new { expectedRevision = 2, fields = new { resolution = "Complete" } }, HttpStatusCode.Accepted);
-            var answered = await Task.WhenAll(AnswerAndWait(review, 204), AnswerAndWait(finance, 503));
+            attemptId = staged.GetProperty("attemptId").GetGuid();
+            var answered = await Task.WhenAll(AnswerAndWait(review, 200), AnswerAndWait(finance, 503));
             checkId = answered[0];
         }
 
-        if (change == "legacy")
+        if (change is "legacy" or "v1")
         {
             await using var db = new NpgsqlConnection(fixture.ConnectionString);
             await db.OpenAsync();
+            byte[]? evidence = null;
+            if (change == "v1")
+            {
+                // This earlier format recorded the same approval for an empty response and an explicit yes.
+                await using var key = new NpgsqlCommand("SELECT delivery_key FROM workspaces WHERE id = $1", db);
+                key.Parameters.AddWithValue(workspace);
+                var input = JsonSerializer.SerializeToUtf8Bytes(new object?[]
+                {
+                    "OpenKern/check-approval/v1", checkId, attemptId, "issue-review",
+                    review.BaseAddress + "/check", null, "purchasing", "fixture-before"
+                });
+                evidence = HMACSHA256.HashData(Assert.IsType<byte[]>(await key.ExecuteScalarAsync()), input);
+            }
             await using var legacy = new NpgsqlCommand(
-                "UPDATE transition_checks SET accepted_receiver = NULL WHERE id = $1 AND accepted AND octet_length(accepted_receiver) = 32",
+                "UPDATE transition_checks SET accepted_receiver = $2 WHERE id = $1 AND accepted AND octet_length(accepted_receiver) = 32",
                 db);
             legacy.Parameters.AddWithValue(checkId);
+            legacy.Parameters.AddWithValue(NpgsqlTypes.NpgsqlDbType.Bytea, (object?)evidence ?? DBNull.Value);
             Assert.Equal(1, await legacy.ExecuteNonQueryAsync());
         }
 
@@ -154,14 +171,14 @@ public sealed partial class DocumentApiTests
         restarted.StartupSettings[prefix + "issue-reporting:Endpoint"] = review.BaseAddress + "/notify";
         restarted.Services.GetRequiredService<IConfiguration>()["DocumentWrites:ReceiptKey"] = "";
         var final = await finance.NextCheck();
-        final.Response.SetResult(new WorkflowReceiver.Reply(204));
+        final.Response.SetResult(new WorkflowReceiver.Reply(200, true));
         if (change != "unchanged")
         {
             var refreshed = await review.NextCheck();
             Assert.Equal(checkId, refreshed.Id);
             using var reader = restarted.As("reader", "issue-editors");
             Assert.Equal(2, Revision(await reader.GetFromJsonAsync<JsonElement>(DocumentUrl(workspace, document))));
-            refreshed.Response.SetResult(new WorkflowReceiver.Reply(204));
+            refreshed.Response.SetResult(new WorkflowReceiver.Reply(200, true));
         }
 
         Assert.Equal(3, Revision(await review.NextNotification()));
@@ -170,7 +187,7 @@ public sealed partial class DocumentApiTests
         async Task<Guid> AnswerAndWait(WorkflowReceiver receiver, int status)
         {
             var request = await receiver.NextCheck();
-            request.Response.SetResult(new WorkflowReceiver.Reply(status));
+            request.Response.SetResult(new WorkflowReceiver.Reply(status, status == 200 ? true : null));
             await WaitForLateCheckReply(request.Id);
             return request.Id;
         }

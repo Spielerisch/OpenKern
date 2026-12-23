@@ -46,7 +46,7 @@ public sealed partial class DocumentApiTests
         Assert.Equal(authorityAlias, worker.Services.GetRequiredService<IOptionsMonitor<JwtBearerOptions>>()
             .Get(JwtBearerDefaults.AuthenticationScheme).Authority);
         var first = await receiver.NextCheck();
-        first.Response.SetResult(new WorkflowReceiver.Reply(204));
+        first.Response.SetResult(new WorkflowReceiver.Reply(200, true));
         if (!replaceIssuer)
         {
             var retry = await receiver.NextCheck();
@@ -54,7 +54,7 @@ public sealed partial class DocumentApiTests
             Assert.Equal("pending", String(await editor.GetFromJsonAsync<JsonElement>(attempt), "status"));
             Assert.Equal(2, Revision(await editor.GetFromJsonAsync<JsonElement>(url)));
             Assert.Equal(0L, await NotificationCount(workspace, document));
-            retry.Response.SetResult(new WorkflowReceiver.Reply(204));
+            retry.Response.SetResult(new WorkflowReceiver.Reply(200, true));
         }
 
         var result = await WaitForAttempt(editor, attempt, replaceIssuer ? "cancelled" : "accepted");

@@ -52,7 +52,7 @@ public sealed partial class DocumentApiTests
         var current = await replacement.NextCheck();
         Assert.Equal(obsolete.Id, current.Id);
         var otherAttempt = await QueueCheck(author, "Second issue");
-        obsolete.Response.SetResult(new WorkflowReceiver.Reply(204));
+        obsolete.Response.SetResult(new WorkflowReceiver.Reply(200, true));
         // Both worker lanes were occupied. Seeing the other issue proves the obsolete reply has been handled.
         var other = await replacement.NextCheck();
         Assert.NotEqual(current.Id, other.Id);

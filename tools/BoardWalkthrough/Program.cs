@@ -137,7 +137,7 @@ internal static class Walkthrough
             await Task.Delay(TimeSpan.FromSeconds(7), ct);
             return document == examples.MissingApproval
                 ? Results.Ok(new { accepted = false, reason = "The supplier terms still need finance approval." })
-                : Results.NoContent();
+                : Results.Ok(new { accepted = true });
         });
         app.MapStaticAssets("OpenKern.Client.staticwebassets.endpoints.json");
         app.MapFallbackToFile("index.html");

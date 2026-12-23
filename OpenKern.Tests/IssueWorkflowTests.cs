@@ -57,7 +57,7 @@ public sealed partial class DocumentApiTests
             key);
         Assert.True(JsonElement.DeepEquals(staged, replay));
 
-        check.Response.SetResult(new WorkflowReceiver.Reply(204));
+        check.Response.SetResult(new WorkflowReceiver.Reply(200, true));
         var notification = await receiver.NextNotification();
         Assert.Equal(document, notification.GetProperty("documentId").GetGuid());
         Assert.Equal(5, Revision(notification));
@@ -199,6 +199,47 @@ public sealed partial class DocumentApiTests
     }
 
     [Fact]
+    public async Task AmbiguousCheckResponsesRetryUntilTheReceiverExplicitlyApproves()
+    {
+        await using var receiver = await WorkflowReceiver.Start();
+        await using var host = fixture.OpenHost();
+        var workspace = await Activate(host, Example("issue-tracker"), receiver);
+        using var editor = host.As("editor", "issue-editors");
+        var document = await CreateIssue(editor, workspace, "Requires approval");
+        var url = DocumentUrl(workspace, document);
+        await Transition(editor, url, "start", 1);
+        var pending = await Write(editor, HttpMethod.Post, url + "/transitions/close",
+            new { expectedRevision = 2, fields = new { resolution = "Staged" } }, HttpStatusCode.Accepted);
+        var attempt = url + "/attempts/" + pending.GetProperty("attemptId").GetGuid();
+        var check = await receiver.NextCheck();
+        WorkflowReceiver.Reply[] ambiguous =
+        [
+            new(202),
+            new(202, true),
+            new(200),
+            new(204),
+            new(200) { RawBody = "{}" },
+            new(200) { RawBody = """{"accepted":"true"}""" },
+            new(200) { RawBody = """{"accepted":false,"accepted":true}""" }
+        ];
+        foreach (var reply in ambiguous)
+        {
+            check.Response.SetResult(reply);
+            var retry = await receiver.NextCheck();
+            Assert.Equal(check.Id, retry.Id);
+            Assert.Equal("pending", String(await editor.GetFromJsonAsync<JsonElement>(attempt), "status"));
+            Assert.Equal(2, Revision(await editor.GetFromJsonAsync<JsonElement>(url)));
+            Assert.Equal(0L, await NotificationCount(workspace, document));
+            check = retry;
+        }
+
+        check.Response.SetResult(new WorkflowReceiver.Reply(200, true));
+        Assert.Equal(3, Revision(await receiver.NextNotification()));
+        Assert.Equal("done", String(await editor.GetFromJsonAsync<JsonElement>(url), "state"));
+        Assert.Equal(1L, await NotificationCount(workspace, document));
+    }
+
+    [Fact]
     public async Task CloseOnlyActorCanCloseAfterEditorSetsResolutionAndUnavailableCheckRetries()
     {
         await using var receiver = await WorkflowReceiver.Start();
@@ -225,7 +266,7 @@ public sealed partial class DocumentApiTests
         // Losing definition review rights leaves the close-only submission authorized.
         using var stillCloser = host.As("lead", "issue-closers");
         await Error(await stillCloser.GetAsync($"/api/workspaces/{workspace}/definition"), HttpStatusCode.Forbidden);
-        retried.Response.SetResult(new WorkflowReceiver.Reply(204));
+        retried.Response.SetResult(new WorkflowReceiver.Reply(200, true));
         await receiver.NextNotification();
         var committed = await editor.GetFromJsonAsync<JsonElement>(url + "/revisions/4");
         Assert.Equal("lead", String(committed, "actorSubject"));

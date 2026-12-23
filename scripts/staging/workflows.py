@@ -69,9 +69,14 @@ def exercise(actor, seed):
             if self.path == "/check":
                 proposed = api(reviewer, ISSUES + "/checks/" + envelope["checkId"])
                 require(proposed["fields"]["resolution"] == "Fixed in staging", "Unexpected proposed change")
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.end_headers()
+                self.wfile.write(b'{"accepted":true}')
+            else:
+                self.send_response(204)
+                self.end_headers()
             received[self.path].put(envelope)
-            self.send_response(204)
-            self.end_headers()
 
     def create(workspace, kind, **fields):
         return api(actor, workspace + "/documents", {"typeId": kind, "fields": fields}, status=201)["documentId"]

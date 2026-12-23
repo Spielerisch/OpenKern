@@ -199,7 +199,7 @@ public sealed partial class DocumentApiTests
         Assert.Empty(visible.GetProperty("proposedChanges").EnumerateObject());
         await Error(await other.GetAsync(current), HttpStatusCode.Forbidden);
         await Error(await assignee.GetAsync(url + "/attempts"), HttpStatusCode.Forbidden);
-        check.Response.SetResult(new WorkflowReceiver.Reply(204));
+        check.Response.SetResult(new WorkflowReceiver.Reply(200, true));
         await WaitForAttempt(editor, url + "/attempts/" + receipt.GetProperty("attemptId").GetGuid(), "accepted");
         Assert.Equal(HttpStatusCode.NoContent, (await editor.GetAsync(current)).StatusCode);
         Assert.Equal("Verified repair",

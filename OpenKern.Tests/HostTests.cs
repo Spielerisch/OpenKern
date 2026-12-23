@@ -57,6 +57,7 @@ public sealed class HostTests : IDisposable
         var check = webhooks.GetProperty("transitionCheck").GetProperty("post");
         var notification = webhooks.GetProperty("revisionNotification").GetProperty("post");
         Assert.Equal("uuid", Properties(check.GetProperty("requestBody")).GetProperty("checkId").GetProperty("format").GetString());
+        Assert.False(check.GetProperty("responses").GetProperty("202").TryGetProperty("content", out _));
         Assert.Equal("boolean", Properties(check.GetProperty("responses").GetProperty("2XX")).GetProperty("accepted").GetProperty("type").GetString());
         var notice = Properties(notification.GetProperty("requestBody"));
         Assert.Equal("uuid", notice.GetProperty("documentId").GetProperty("format").GetString());

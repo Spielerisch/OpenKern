@@ -110,8 +110,8 @@ public sealed partial class DocumentApiTests
                                                                        attempt.GetProperty("attemptId").GetGuid());
         Assert.Equal("cancelled", String(audit, "status"));
         await Error(await service.GetAsync(checkPath), HttpStatusCode.NotFound);
-        removedCheck.Response.SetResult(new WorkflowReceiver.Reply(204));
-        keptCheck.Response.SetResult(new WorkflowReceiver.Reply(204));
+        removedCheck.Response.SetResult(new WorkflowReceiver.Reply(200, true));
+        keptCheck.Response.SetResult(new WorkflowReceiver.Reply(200, true));
         Assert.Equal(kept, (await receiver.NextNotification()).GetProperty("documentId").GetGuid());
         Assert.Equal("done", String(await operatorClient.GetFromJsonAsync<JsonElement>(keptPath), "state"));
         var unchanged = await operatorClient.GetFromJsonAsync<JsonElement>(obsoletePath);
@@ -133,7 +133,7 @@ public sealed partial class DocumentApiTests
             obsoletePath + "/attempts/" + close.GetProperty("attemptId").GetGuid()), "status"));
         await Error(await service.GetAsync($"/api/workspaces/{workspace}/checks/{closeCheck.Id}"),
             HttpStatusCode.NotFound);
-        closeCheck.Response.SetResult(new WorkflowReceiver.Reply(204));
+        closeCheck.Response.SetResult(new WorkflowReceiver.Reply(200, true));
         var remapped = await operatorClient.GetFromJsonAsync<JsonElement>(obsoletePath);
         Assert.Equal("todo", String(remapped, "state"));
         Assert.False(remapped.GetProperty("fields").TryGetProperty("resolution", out _));

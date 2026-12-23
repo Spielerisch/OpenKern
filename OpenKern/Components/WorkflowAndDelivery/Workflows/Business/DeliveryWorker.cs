@@ -1,3 +1,4 @@
+using System.Net;
 using System.Net.Http.Headers;
 using System.Text.Json;
 using OpenKern.Components.WorkflowAndDelivery.Destinations.Contracts;
@@ -119,9 +120,11 @@ internal sealed class DeliveryWorker(
             using var reply = await client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, timeout.Token);
             if (!reply.IsSuccessStatusCode) return null;
             if (delivery.Revision.HasValue) return (true, null);
+            // HTTP 202 can acknowledge queued work even when its payload says "accepted".
+            if (reply.StatusCode == HttpStatusCode.Accepted) return null;
             await reply.Content.LoadIntoBufferAsync(4096, timeout.Token);
             var body = await reply.Content.ReadAsByteArrayAsync(timeout.Token);
-            if (body.Length == 0) return (true, null);
+            if (body.Length == 0) return null;
             using var json = JsonDocument.Parse(body);
             if (json.RootElement.ValueKind != JsonValueKind.Object ||
                 !json.RootElement.TryGetProperty("accepted", out var flag) ||

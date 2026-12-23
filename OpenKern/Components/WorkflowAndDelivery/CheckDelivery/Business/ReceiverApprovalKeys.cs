@@ -37,7 +37,8 @@ internal sealed class ReceiverApprovalKeys(ICheckStore store, IConfiguration con
     {
         var input = JsonSerializer.SerializeToUtf8Bytes(new object?[]
         {
-            "OpenKern/check-approval/v1", check.Id,
+            // Recheck partial approvals from v1, which also accepted empty responses.
+            "OpenKern/check-approval/v2", check.Id,
             check.AttemptId, check.Destination, receiver.Endpoint.AbsoluteUri, receiver.ReceiverIssuer,
             receiver.ReceiverSubject, receiver.BearerToken
         });

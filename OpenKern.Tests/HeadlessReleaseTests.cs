@@ -68,7 +68,7 @@ public sealed partial class DocumentApiTests
         Assert.Equal(close.GetProperty("attemptId").GetGuid(), proposed.GetProperty("attemptId").GetGuid());
         Assert.Equal("Repaired the session", String(proposed.GetProperty("fields"), "resolution"));
         Assert.Equal("inProgress", String(await lukas.GetFromJsonAsync<JsonElement>(issuePath), "state"));
-        check.Response.SetResult(new WorkflowReceiver.Reply(204));
+        check.Response.SetResult(new WorkflowReceiver.Reply(200, true));
         var notice = await issueReceiver.NextNotification();
         Assert.Equal(issue, notice.GetProperty("documentId").GetGuid());
         var closed = await checker.GetFromJsonAsync<JsonElement>(issuePath + "/revisions/" + Revision(notice));

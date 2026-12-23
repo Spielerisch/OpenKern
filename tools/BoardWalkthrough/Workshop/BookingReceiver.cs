@@ -24,7 +24,7 @@ internal sealed class BookingReceiver(ReceiverConnection api) : IDisposable
         await gate.WaitAsync(ct);
         try
         {
-            if (slots.Any(slot => slot.Attempt == requested.Attempt)) return Results.NoContent();
+            if (slots.Any(slot => slot.Attempt == requested.Attempt)) return Results.Ok(new { accepted = true });
             var equipment = await receiver.GetFromJsonAsync<JsonElement>($"{root}/documents/{requested.Equipment}", ct);
             if (equipment.GetProperty("state").GetString() != "available")
                 return Decline(check.CheckId, "This equipment is under maintenance.");
@@ -57,7 +57,7 @@ internal sealed class BookingReceiver(ReceiverConnection api) : IDisposable
         // Leave the pending request visible long enough to inspect or cancel it in the walkthrough.
         await Task.Delay(TimeSpan.FromSeconds(5), ct);
         Console.Error.WriteLine($"[Workshop booking] Approved check {check.CheckId} for reservation {requested.Document}.");
-        return Results.NoContent();
+        return Results.Ok(new { accepted = true });
     }
 
     private static IResult Decline(Guid checkId, string reason)

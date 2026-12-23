@@ -66,7 +66,7 @@ Create a Project named **Customer portal** and two issues referencing its ID. As
 | Lukas with `issue-editors` | Open `/documents/{projectId}`, then GET its `/incoming?ownerType=issue&field=project` | The project shows both linked issue IDs. |
 | Lukas with `issue-assignees` | GET `/views/run?viewId=myOpenIssues` | One open issue, **Repair login**. |
 | Lukas with `issue-editors` | POST `{"expectedRevision":1}` to the issue’s `/transitions/start`. POST `{"expectedRevision":2,"fields":{"resolution":"Repaired the session"}}` to `/transitions/close`. | Close returns `202` with an attempt ID. The issue stays in `inProgress` pending the receiver's decision. |
-| Assigned checker with `issue-services` | Receive the HTTP check, GET `/checks/{checkId}` with the checker’s own token, then answer the callback with HTTP 204 | The checker can inspect the proposed Resolution. Acceptance commits Close and queues the revision notification. |
+| Assigned checker with `issue-services` | Receive the HTTP check, GET `/checks/{checkId}` with the checker’s own token, then answer the callback with HTTP 200 and `{"accepted":true}` | The checker can inspect the proposed Resolution. Acceptance commits Close and queues the revision notification. |
 | Reporting reader with `issue-services` | GET `/documents/{documentId}/revisions/{revision}` from the notification | The history identifies Lukas, Close, the destination state `done` and the committed Resolution. **Repair login** leaves both open views. |
 
 ## Reconcile one count

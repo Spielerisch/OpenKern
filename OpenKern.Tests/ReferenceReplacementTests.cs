@@ -170,7 +170,7 @@ public sealed partial class DocumentApiTests
         await AssertNoWriteEffects(workspace);
 
         await Write(owner, HttpMethod.Post, url + "/transitions/close", close, HttpStatusCode.Accepted);
-        (await receiver.NextCheck()).Response.SetResult(new WorkflowReceiver.Reply(204));
+        (await receiver.NextCheck()).Response.SetResult(new WorkflowReceiver.Reply(200, true));
         Assert.Equal(3, Revision(await receiver.NextNotification()));
         Assert.Equal("done", (await AssertProjects(owner, url, 3, a)).State);
     }
@@ -206,7 +206,7 @@ public sealed partial class DocumentApiTests
         var limited = (await editor.GetFromJsonAsync<DocumentView>(url))!;
         Assert.False(CanReplaceProjects(limited));
         Assert.Equal(new[] { a }, ReadIds(limited.Fields, "projects"));
-        check.Response.SetResult(new WorkflowReceiver.Reply(204));
+        check.Response.SetResult(new WorkflowReceiver.Reply(200, true));
         var attempt = await WaitForAttempt(owner, url + "/attempts/" + staged.GetProperty("attemptId").GetGuid(),
             "cancelled");
         Assert.Equal("permission_revoked", String(attempt, "reason"));
@@ -222,7 +222,7 @@ public sealed partial class DocumentApiTests
         await Error(await editor.PostAsJsonAsync(close, request), HttpStatusCode.Forbidden, "forbidden");
         await Write(editor, HttpMethod.Post, close, new { expectedRevision = 2, fields = new { resolution = "Done" } },
             HttpStatusCode.Accepted);
-        (await receiver.NextCheck()).Response.SetResult(new WorkflowReceiver.Reply(204));
+        (await receiver.NextCheck()).Response.SetResult(new WorkflowReceiver.Reply(200, true));
         Assert.Equal(3, Revision(await receiver.NextNotification()));
         Assert.Equal("done", (await AssertProjects(owner, url, 3, a, b)).State);
     }

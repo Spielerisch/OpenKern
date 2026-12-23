@@ -44,7 +44,7 @@ public sealed partial class DocumentApiTests
 
         first.Response.SetResult(firstDeclines
             ? new WorkflowReceiver.Reply(200, false, " \t ")
-            : new WorkflowReceiver.Reply(204));
+            : new WorkflowReceiver.Reply(200, true));
         await WaitForLateCheckReply(first.Id);
         Assert.Equal("inProgress", String(await editor.GetFromJsonAsync<JsonElement>(url), "state"));
         Assert.Equal(0L, await NotificationCount(workspace, id));
@@ -64,7 +64,7 @@ public sealed partial class DocumentApiTests
             Assert.Equal("The receiver declined this transition.",
                 String(await editor.GetFromJsonAsync<JsonElement>(attemptPath), "reason"));
             await Error(await inventoryActor.GetAsync(checks + second.Id), HttpStatusCode.Conflict, "attempt_finished");
-            second.Response.SetResult(new WorkflowReceiver.Reply(204));
+            second.Response.SetResult(new WorkflowReceiver.Reply(200, true));
             await WaitForLateCheckReply(second.Id);
             Assert.Equal(0L, await NotificationCount(workspace, id));
             var current = await editor.GetFromJsonAsync<JsonElement>(url);
@@ -74,7 +74,7 @@ public sealed partial class DocumentApiTests
             return;
         }
 
-        second.Response.SetResult(new WorkflowReceiver.Reply(204));
+        second.Response.SetResult(new WorkflowReceiver.Reply(200, true));
         Assert.Equal(3, Revision(await review.NextNotification()));
         Assert.Equal("done", String(await editor.GetFromJsonAsync<JsonElement>(url), "state"));
         Assert.Equal(1L, await NotificationCount(workspace, id));
@@ -116,7 +116,7 @@ public sealed partial class DocumentApiTests
                 .GetGuid());
         Assert.False(protectedView.TryGetProperty("deletedReferences", out _));
         Assert.False(protectedView.TryGetProperty("deletedReferenceIds", out _));
-        check.Response.SetResult(new WorkflowReceiver.Reply(204));
+        check.Response.SetResult(new WorkflowReceiver.Reply(200, true));
         Assert.Equal(3, Revision(await receiver.NextNotification()));
     }
 }
