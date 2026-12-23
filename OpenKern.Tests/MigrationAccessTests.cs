@@ -38,6 +38,17 @@ public sealed partial class DocumentApiTests
 
         var mappings = new
             { mappings = new[] { new { typeId = "issue", from = "inReview", to = "awaitingApproval" } } };
+        await Error(await owner.PutAsJsonAsync(path, candidate),
+            HttpStatusCode.PreconditionRequired, "proposal_revision_required");
+        await Error(await owner.PutAsJsonAsync(path + "/mappings", mappings),
+            HttpStatusCode.PreconditionRequired, "proposal_revision_required");
+        await Error(await owner.PutAsJsonAsync(path + "/backfills",
+                new { typeId = "issue", fieldId = "assignee", value = "triage" }),
+            HttpStatusCode.PreconditionRequired, "proposal_revision_required");
+        await Error(await owner.PostAsJsonAsync(path + "/apply", new { }),
+            HttpStatusCode.PreconditionRequired, "proposal_revision_required");
+        await Error(await Reviewed(owner, HttpMethod.Post, path + "/apply", mappings, revision),
+            HttpStatusCode.Conflict, "mappings_not_reviewed");
         using var saved = await Reviewed(owner, HttpMethod.Put, path + "/mappings", mappings, revision);
         saved.EnsureSuccessStatusCode();
         await Error(await Reviewed(owner, HttpMethod.Put, path, candidate, revision), HttpStatusCode.PreconditionFailed,
@@ -52,6 +63,13 @@ public sealed partial class DocumentApiTests
         Assert.Single(current.GetProperty("mappings").EnumerateArray());
         var currentRevision = current.GetProperty("revision").GetString()!;
         Assert.NotEqual(revision, currentRevision);
+        var overrideMappings = new { mappings = new[] { new { typeId = "issue", from = "inReview", to = "todo" } } };
+        await Error(await Reviewed(owner, HttpMethod.Post, path + "/apply", overrideMappings, currentRevision),
+            HttpStatusCode.Conflict, "mappings_not_reviewed");
+        await Error(await Reviewed(owner, HttpMethod.Post, path + "/apply",
+                new { mappings = Array.Empty<object>() }, currentRevision),
+            HttpStatusCode.Conflict, "mappings_not_reviewed");
+        Assert.True(JsonElement.DeepEquals(current, await owner.GetFromJsonAsync<JsonElement>(path)));
         using var applied = await Reviewed(owner, HttpMethod.Post, path + "/apply", new { }, currentRevision);
         applied.EnsureSuccessStatusCode();
         Assert.Empty((await reviewer.GetFromJsonAsync<JsonElement>(ProposalCollection(workspace))).EnumerateArray());
@@ -116,7 +134,7 @@ public sealed partial class DocumentApiTests
         Assert.DoesNotContain(another.ToString(), refreshed.GetRawText());
         Assert.True(JsonElement.DeepEquals(noData, await configOnly.GetFromJsonAsync<JsonElement>(path)));
 
-        using var forbidden = await reviewer.PostAsJsonAsync(path + "/apply", new { });
+        using var forbidden = await reviewer.ApplyReviewedAsync(path);
         Assert.Equal(HttpStatusCode.Forbidden, forbidden.StatusCode);
         var denial = await forbidden.Content.ReadFromJsonAsync<JsonElement>();
         Assert.False(denial.TryGetProperty("ready", out _));
@@ -176,7 +194,7 @@ public sealed partial class DocumentApiTests
 
     private static async Task<JsonElement> BlockedProblem(HttpClient caller, string proposalPath)
     {
-        using var failed = await caller.PostAsJsonAsync(proposalPath + "/apply", new { });
+        using var failed = await caller.ApplyReviewedAsync(proposalPath);
         Assert.Equal(HttpStatusCode.Conflict, failed.StatusCode);
         Assert.Equal("application/problem+json", failed.Content.Headers.ContentType?.MediaType);
         var problem = await failed.Content.ReadFromJsonAsync<JsonElement>();

@@ -89,7 +89,7 @@ public sealed partial class DocumentApiTests
         issue["fields"]!["newTitle"] = JsonNode.Parse("""{"type":"text","label":"New title","required":true,"editWhen":"canCopy"}""");
         var id = await StageMigration(owner, workspace, live);
         var path = ProposalPath(workspace, id);
-        using var saved = await owner.PutAsJsonAsync(path + "/backfills", new { typeId = "issue", fieldId = "newTitle", sourceFieldId = "title" });
+        using var saved = await owner.PutReviewedAsync(path + "/backfills", new { typeId = "issue", fieldId = "newTitle", sourceFieldId = "title" });
         saved.EnsureSuccessStatusCode();
         var allowed = await limited.GetFromJsonAsync<JsonObject>(path);
         Assert.True(allowed!["ready"]!.GetValue<bool>());
@@ -98,7 +98,7 @@ public sealed partial class DocumentApiTests
         Assert.False(blocked!["ready"]!.GetValue<bool>());
         blocked["ready"] = true;
         Assert.True(JsonNode.DeepEquals(allowed, blocked));
-        await Error(await limited.PostAsJsonAsync(path + "/apply", new { }), HttpStatusCode.Forbidden, "backfill_access_denied");
+        await Error(await limited.ApplyReviewedAsync(path), HttpStatusCode.Forbidden, "backfill_access_denied");
         var visible = await owner.GetFromJsonAsync<JsonElement>(path);
         Assert.True(Assert.Single(Diagnostics(visible)).GetProperty("editPermissionRequired").GetBoolean());
     }
@@ -147,7 +147,7 @@ public sealed partial class DocumentApiTests
         Assert.Empty(Diagnostics(limited));
         Assert.DoesNotContain("2026-03-15", limited.GetRawText());
         Assert.DoesNotContain(first.ToString(), limited.GetRawText());
-        await Error(await restricted.PostAsJsonAsync(path + "/apply", new { }), HttpStatusCode.Forbidden);
+        await Error(await restricted.ApplyReviewedAsync(path), HttpStatusCode.Forbidden);
         await BlockedProblem(owner, path);
 
         await Write(owner, HttpMethod.Patch, DocumentUrl(workspace, empty), new { fields = new { scheduled = "2026-06-02" } }, HttpStatusCode.OK);
@@ -181,7 +181,7 @@ public sealed partial class DocumentApiTests
         var existing = await CreateDocument(owner, workspace, "issue", new { title = "Already set", estimate = 7, remaining = 3 });
         fields["remaining"]!["required"] = true;
         var path = ProposalPath(workspace, await StageMigration(owner, workspace, definition));
-        using var saved = await owner.PutAsJsonAsync(path + "/backfills",
+        using var saved = await owner.PutReviewedAsync(path + "/backfills",
             new { typeId = "issue", fieldId = "remaining", sourceFieldId = "estimate" });
         saved.EnsureSuccessStatusCode();
         var preview = await owner.GetFromJsonAsync<JsonElement>(path);
@@ -214,9 +214,9 @@ public sealed partial class DocumentApiTests
         var missing = await CreateIssue(owner, workspace, "Unlinked");
         fields["newLink"] = fields["oldLink"]!.DeepClone();
         var path = ProposalPath(workspace, await StageMigration(owner, workspace, definition));
-        await Error(await owner.PutAsJsonAsync(path + "/backfills", new { typeId = "issue", fieldId = "newLink", sourceFieldId = "title" }), HttpStatusCode.UnprocessableEntity);
-        await Error(await owner.PutAsJsonAsync(path + "/backfills", new { typeId = "issue", fieldId = "newLink", sourceFieldId = "oldLink", value = Link(target) }), HttpStatusCode.UnprocessableEntity);
-        using var saved = await owner.PutAsJsonAsync(path + "/backfills", new { typeId = "issue", fieldId = "newLink", sourceFieldId = "oldLink" });
+        await Error(await owner.PutReviewedAsync(path + "/backfills", new { typeId = "issue", fieldId = "newLink", sourceFieldId = "title" }), HttpStatusCode.UnprocessableEntity);
+        await Error(await owner.PutReviewedAsync(path + "/backfills", new { typeId = "issue", fieldId = "newLink", sourceFieldId = "oldLink", value = Link(target) }), HttpStatusCode.UnprocessableEntity);
+        using var saved = await owner.PutReviewedAsync(path + "/backfills", new { typeId = "issue", fieldId = "newLink", sourceFieldId = "oldLink" });
         saved.EnsureSuccessStatusCode();
         var preview = await owner.GetFromJsonAsync<JsonElement>(path);
         Assert.True(preview.GetProperty("ready").GetBoolean());

@@ -61,7 +61,7 @@ public sealed partial class DocumentApiTests
         var second = await CreateDocument(admin, workspace, "equipment", new { name = "Drill B", assetTag = "DR-02" });
         live["documentTypes"]!["equipment"]!["fields"]!["newque"] = JsonNode.Parse("""{"type":"text","label":"newque","required":true}""");
         var proposal = ProposalPath(workspace, await StageMigration(admin, workspace, live));
-        using var rule = await admin.PutAsJsonAsync(proposal + "/backfills", new { typeId = "equipment", fieldId = "newque", sourceFieldId = "name" });
+        using var rule = await admin.PutReviewedAsync(proposal + "/backfills", new { typeId = "equipment", fieldId = "newque", sourceFieldId = "name" });
         rule.EnsureSuccessStatusCode();
         var preview = await admin.GetFromJsonAsync<JsonElement>(proposal);
         Assert.True(preview.GetProperty("ready").GetBoolean());
@@ -126,7 +126,7 @@ public sealed partial class DocumentApiTests
 
         fields["replacement"]!["required"] = true;
         var proposal = ProposalPath(workspace, await StageMigration(steward, workspace, live));
-        using var saved = await steward.PutAsJsonAsync(proposal + "/backfills",
+        using var saved = await steward.PutReviewedAsync(proposal + "/backfills",
             new { typeId = "issue", fieldId = "replacement", sourceFieldId = "original" });
         saved.EnsureSuccessStatusCode();
         var preview = await steward.GetFromJsonAsync<JsonElement>(proposal);
@@ -135,7 +135,9 @@ public sealed partial class DocumentApiTests
         using var revoked = await Send(owner, HttpMethod.Delete, assignments, grant);
         Assert.Equal(HttpStatusCode.NoContent, revoked.StatusCode);
         await Error(await steward.GetAsync(document), HttpStatusCode.Forbidden);
-        await Error(await steward.PostAsJsonAsync(proposal + "/apply", new { }), HttpStatusCode.Forbidden);
+        await Error(await steward.GetAsync(proposal), HttpStatusCode.Forbidden);
+        await Error(await steward.ApplyReviewedAsync(proposal, revision: preview.GetProperty("revision").GetString()),
+            HttpStatusCode.Forbidden);
         await GrantRole(owner, assignments, grant);
         await Write(steward, HttpMethod.Post, proposal + "/apply", new { }, HttpStatusCode.OK);
         var migrated = await steward.GetFromJsonAsync<JsonElement>(document);
@@ -158,13 +160,13 @@ public sealed partial class DocumentApiTests
         combined["documentTypes"]!["issue"]!["fields"]!["replacement"] =
             JsonNode.Parse("""{"type":"text","label":"Replacement","required":true,"readRoles":["editor"],"editRoles":["editor"]}""");
         var proposal = ProposalPath(workspace, await StageMigration(operatorClient, workspace, combined));
-        using var save = await operatorClient.PutAsJsonAsync(proposal + "/backfills",
+        using var save = await operatorClient.PutReviewedAsync(proposal + "/backfills",
             new { typeId = "issue", fieldId = "replacement", sourceFieldId = "title" });
         save.EnsureSuccessStatusCode();
         var blocked = await operatorClient.GetFromJsonAsync<JsonElement>(proposal);
         Assert.False(blocked.GetProperty("ready").GetBoolean());
         Assert.Empty(Diagnostics(blocked));
-        await Error(await operatorClient.PostAsJsonAsync(proposal + "/apply", new { }), HttpStatusCode.Forbidden);
+        await Error(await operatorClient.ApplyReviewedAsync(proposal), HttpStatusCode.Forbidden);
         var grant = ProposalPath(workspace, await StageMigration(operatorClient, workspace, roleChange));
         await Write(operatorClient, HttpMethod.Post, grant + "/apply", new { }, HttpStatusCode.OK);
         var ready = await operatorClient.GetFromJsonAsync<JsonElement>(proposal);

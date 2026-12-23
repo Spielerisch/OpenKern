@@ -1,5 +1,6 @@
 using System.Text.Json;
 using OpenKern.Components.DocumentsAndRelationships.Documents.Contracts;
+using OpenKern.Tests;
 
 namespace OpenKern.BoardWalkthrough.Workshop;
 
@@ -25,7 +26,7 @@ internal static class SeedWorkshop
         var calendarDestination = $"Destinations:{workspace}:calendar:";
         config[calendarDestination + "Endpoint"] = new Uri(calendar, $"{workspace}/notify").AbsoluteUri;
         config[calendarDestination + "BearerToken"] = api.CalendarToken;
-        using var applied = await creator.PostAsJsonAsync($"{root}/proposals/{proposal}/apply", new { });
+        using var applied = await creator.ApplyReviewedAsync($"{root}/proposals/{proposal}");
         applied.EnsureSuccessStatusCode();
 
         await SeedReservationsAsync(creator, root);

@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using OpenKern.Client.Components.WorkspacesAndDefinitions.DefinitionProposals.Components;
+using OpenKern.Client.Components.WorkspacesAndDefinitions.DefinitionProposals.DataAccess;
 using Xunit;
 
 namespace OpenKern.Tests;
@@ -107,22 +108,34 @@ public sealed partial class DocumentApiTests
         var workspace = await Activate(host, original);
         using var owner = host.As("owner", "issue-admins");
         var candidate = RenameReview(original);
-        var path = ProposalPath(workspace, await StageMigration(owner, workspace, candidate));
+        var id = await StageMigration(owner, workspace, candidate);
+        var path = ProposalPath(workspace, id);
+        using var browser = host.As("owner", "issue-admins");
+        browser.BaseAddress = new Uri(browser.BaseAddress!, "api/");
+        var api = new InitialProposalClient(browser);
         var mappings = new
             { mappings = new[] { new { typeId = "issue", from = "inReview", to = "awaitingApproval" } } };
-        using var saved = await owner.PutAsJsonAsync(path + "/mappings", mappings);
+        using var saved = await owner.PutReviewedAsync(path + "/mappings", mappings);
         saved.EnsureSuccessStatusCode();
         candidate["label"] = "Corrected tracker";
-        using var corrected = await owner.PutAsJsonAsync(path, candidate);
-        corrected.EnsureSuccessStatusCode();
-        var preview = await owner.GetFromJsonAsync<JsonElement>(path);
-        Assert.False(preview.GetProperty("ready").GetBoolean());
-        Assert.Empty(preview.GetProperty("mappings").EnumerateArray());
-        Assert.Single(preview.GetProperty("previousMappings").EnumerateArray());
-        await Error(await owner.PostAsJsonAsync(path + "/apply", new { }), HttpStatusCode.Conflict);
-        using var confirmed = await owner.PutAsJsonAsync(path + "/mappings", mappings);
-        confirmed.EnsureSuccessStatusCode();
-        await Write(owner, HttpMethod.Post, path + "/apply", new { }, HttpStatusCode.OK);
+        var savedPreview = await api.PreviewAsync(workspace, id, default);
+        await api.ReplaceAsync(workspace, id, candidate.AsObject(), savedPreview.Revision, default);
+        var preview = await api.PreviewAsync(workspace, id, default);
+        Assert.False(preview.Ready);
+        Assert.Empty(preview.Mappings);
+        var previous = Assert.Single(preview.PreviousMappings);
+        await Error(await owner.ApplyReviewedAsync(path), HttpStatusCode.Conflict);
+        await Error(await owner.ApplyReviewedAsync(path, mappings), HttpStatusCode.Conflict, "mappings_not_reviewed");
+        await Error(await owner.ApplyReviewedAsync(path, new { mappings = Array.Empty<object>() }),
+            HttpStatusCode.Conflict, "mappings_not_reviewed");
+        await api.MappingsAsync(workspace, preview, [previous], default);
+        var stale = await Assert.ThrowsAsync<HttpRequestException>(() => api.ApplyAsync(workspace, preview, default));
+        Assert.Equal(HttpStatusCode.PreconditionFailed, stale.StatusCode);
+        var confirmed = await api.PreviewAsync(workspace, id, default);
+        Assert.True(confirmed.Ready);
+        Assert.Empty(confirmed.PreviousMappings);
+        Assert.Equal(previous, Assert.Single(confirmed.Mappings));
+        await api.ApplyAsync(workspace, confirmed, default);
     }
 
     [Fact]

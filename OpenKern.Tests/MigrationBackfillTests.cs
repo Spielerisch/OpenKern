@@ -52,7 +52,7 @@ public sealed partial class DocumentApiTests
         Assert.False((await owner.GetFromJsonAsync<JsonElement>(DocumentUrl(workspace, mapped))).GetProperty("fields").TryGetProperty("assignee", out _));
         var limited = await config.GetFromJsonAsync<JsonElement>(path);
         Assert.Empty(Diagnostics(limited));
-        await Error(await config.PostAsJsonAsync(path + "/apply", new { }), HttpStatusCode.Forbidden);
+        await Error(await config.ApplyReviewedAsync(path), HttpStatusCode.Forbidden);
 
         CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("en");
         var services = new ServiceCollection().AddLogging().AddSingleton(client);
@@ -97,7 +97,7 @@ public sealed partial class DocumentApiTests
         var field = definition["documentTypes"]!["issue"]!["fields"]!["project"]!;
         field["required"] = true;
         var path = ProposalPath(workspace, await StageMigration(owner, workspace, definition));
-        using var saved = await owner.PutAsJsonAsync(path + "/backfills", new { typeId = "issue", fieldId = "project", value = project });
+        using var saved = await owner.PutReviewedAsync(path + "/backfills", new { typeId = "issue", fieldId = "project", value = project });
         saved.EnsureSuccessStatusCode();
         Assert.True((await owner.GetFromJsonAsync<JsonElement>(path)).GetProperty("ready").GetBoolean());
         var limited = await reviewer.GetFromJsonAsync<JsonElement>(path);
@@ -107,13 +107,13 @@ public sealed partial class DocumentApiTests
         var blocked = await BlockedProblem(owner, path);
         Assert.Contains(Diagnostics(blocked), d => String(d, "code") == "invalid_reference");
         Assert.Equal(1, Revision(await owner.GetFromJsonAsync<JsonElement>(DocumentUrl(workspace, issue))));
-        using var corrected = await owner.PutAsJsonAsync(path, definition);
+        using var corrected = await owner.PutReviewedAsync(path, definition);
         corrected.EnsureSuccessStatusCode();
         var preview = await owner.GetFromJsonAsync<JsonElement>(path);
         Assert.Empty(preview.GetProperty("backfills").EnumerateArray());
         Assert.False(preview.GetProperty("ready").GetBoolean());
         var replacement = await CreateDocument(owner, workspace, "project", new { name = "Current project" });
-        using var replaced = await owner.PutAsJsonAsync(path + "/backfills", new { typeId = "issue", fieldId = "project", value = replacement });
+        using var replaced = await owner.PutReviewedAsync(path + "/backfills", new { typeId = "issue", fieldId = "project", value = replacement });
         replaced.EnsureSuccessStatusCode();
         await Write(owner, HttpMethod.Post, path + "/apply", new { }, HttpStatusCode.OK);
         var result = await owner.GetFromJsonAsync<JsonElement>(DocumentUrl(workspace, issue));
@@ -137,7 +137,7 @@ public sealed partial class DocumentApiTests
         async Task Set(HttpClient client, string fieldId, object? value,
             HttpStatusCode expected = HttpStatusCode.NoContent)
         {
-            using var response = await client.PutAsJsonAsync(path + "/backfills", new { typeId = "issue", fieldId, value });
+            using var response = await client.PutReviewedAsync(path + "/backfills", new { typeId = "issue", fieldId, value });
             Assert.Equal(expected, response.StatusCode);
         }
 

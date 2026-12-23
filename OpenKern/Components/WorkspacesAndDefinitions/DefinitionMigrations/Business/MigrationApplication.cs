@@ -81,19 +81,17 @@ internal sealed class InitialDefinitionActivation(
     private async Task<WorkspaceActivated> ApplyMigrationAsync(Guid workspaceId, ActiveDefinition live,
         ProposalCandidate candidate, JsonElement[]? input, CancellationToken ct)
     {
-        var saved = candidate.Mappings;
-        var mappings = input is null ? saved : StateMappings.Parse(input);
-        var reconfirming = input is not null && candidate.PreviousMappings.Length > 0;
-        var mappingsChanged = reconfirming || saved.Length != mappings.Length || !saved.ToHashSet().SetEquals(mappings);
-        if (mappingsChanged &&
-            !await access.HasWorkspaceActionAsync(workspaceId, live.Definition, "editDefinition", ct))
-            throw new WorkspaceProblemException(403, "forbidden",
-                "Changing a proposal's mappings requires edit permission.");
+        var mappings = candidate.Mappings;
+        if (input is not null)
+        {
+            var supplied = StateMappings.Parse(input);
+            if (candidate.PreviousMappings.Length > 0 || mappings.Length != supplied.Length ||
+                !mappings.ToHashSet().SetEquals(supplied))
+                throw new WorkspaceProblemException(409, "mappings_not_reviewed",
+                    "Save the mappings and review the updated proposal before applying.");
+        }
 
-        var reviewed = reconfirming
-            ? candidate with { StoredMappings = JsonSerializer.SerializeToElement(mappings, JsonSerializerOptions.Web) }
-            : candidate;
-        var preview = await assessment.InspectAsync(workspaceId, live, reviewed, mappings, true, ct);
+        var preview = await assessment.InspectAsync(workspaceId, live, candidate, mappings, true, ct);
         await assessment.RequireChangeRightsAsync(workspaceId, live.Definition, preview.Definition, ct);
         if (!preview.Ready)
         {
@@ -107,7 +105,6 @@ internal sealed class InitialDefinitionActivation(
         var next = preview.Definition.Deserialize<WorkspaceDefinition>(JsonSerializerOptions.Web)!;
         await attempts.CancelObsoleteAsync(workspaceId, current, next, mappings, actor, ct);
         await documents.ApplyAsync(workspaceId, next, mappings, candidate.Backfills, actor, ct);
-        if (mappingsChanged) await proposals.SaveMappingsAsync(workspaceId, candidate.Id, mappings, ct);
         var version = await versions.ActivateNextAsync(workspaceId, live.Version, preview.Definition, ct);
         foreach (var assignment in preview.AffectedAssignments)
             if (await assignments.SetAsync(workspaceId, assignment, false, ct))

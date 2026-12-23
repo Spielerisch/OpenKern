@@ -62,7 +62,7 @@ public sealed partial class DocumentApiTests
         Assert.Equal(new[] { "pat", "robot" },
             preview.GetProperty("affectedAssignments").EnumerateArray().Select(a => String(a, "subject")).ToArray());
         Assert.True(preview.GetProperty("ready").GetBoolean());
-        await Error(await manager.PostAsJsonAsync(proposal + "/apply", new { }), HttpStatusCode.Forbidden);
+        await Error(await manager.ApplyReviewedAsync(proposal), HttpStatusCode.Forbidden);
         await GrantRole(admin, path, pat with { RoleId = "receiver" });
         await Write(admin, HttpMethod.Post, proposal + "/apply", new { }, HttpStatusCode.OK);
         (await human.GetAsync(document)).EnsureSuccessStatusCode();
@@ -108,7 +108,7 @@ public sealed partial class DocumentApiTests
         mappings.Remove(mappings.Single(m => (string?)m!["role"] == "admin"));
         var proposal = ProposalPath(workspace, await StageMigration(first, workspace, definition));
         (await service.GetAsync(DefinitionUrl(workspace))).EnsureSuccessStatusCode();
-        await Error(await first.PostAsJsonAsync(proposal + "/apply", new { }), HttpStatusCode.Conflict,
+        await Error(await first.ApplyReviewedAsync(proposal), HttpStatusCode.Conflict,
             "proposal_blocked");
         (await second.GetAsync(DefinitionUrl(workspace))).EnsureSuccessStatusCode();
         await Write(first, HttpMethod.Post, proposal + "/apply", new { }, HttpStatusCode.OK);

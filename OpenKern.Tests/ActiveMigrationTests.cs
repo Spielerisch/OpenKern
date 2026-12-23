@@ -51,7 +51,7 @@ public sealed partial class DocumentApiTests
             Assert.Equal(issue, diagnostic.GetProperty("documentId").GetGuid());
             Assert.Equal("state_mapping_required", String(diagnostic, "code"));
             Assert.Equal("inReview", String(diagnostic, "fromState"));
-            await Error(await lukas.PostAsJsonAsync(path + "/apply", new { }), HttpStatusCode.Conflict,
+            await Error(await lukas.ApplyReviewedAsync(path), HttpStatusCode.Conflict,
                 "proposal_blocked");
 
             using var reviewer = host.As("reviewer", "issue-reviewers");
@@ -61,9 +61,9 @@ public sealed partial class DocumentApiTests
             Assert.DoesNotContain(issue.ToString(), restricted.GetRawText());
             Assert.DoesNotContain("ISS-1", restricted.GetRawText());
             await Error(
-                await reviewer.PutAsJsonAsync(path + "/mappings", new { mappings = new[] { ReviewStateMapping } }),
+                await reviewer.PutReviewedAsync(path + "/mappings", new { mappings = new[] { ReviewStateMapping } }),
                 HttpStatusCode.Forbidden);
-            await Error(await lukas.PutAsJsonAsync(path + "/mappings", new
+            await Error(await lukas.PutReviewedAsync(path + "/mappings", new
             {
                 mappings = new[]
                 {
@@ -90,10 +90,11 @@ public sealed partial class DocumentApiTests
         Assert.Equal(issue, mapped.GetProperty("documentId").GetGuid());
 
         // Two operators can race an explicit apply. Only one version, revision and audit entry may commit.
-        var applications = await Task.WhenAll(operatorClient.PostAsJsonAsync(proposalPath + "/apply", new { }),
-            operatorClient.PostAsJsonAsync(proposalPath + "/apply", new { }));
+        var revision = saved.GetProperty("revision").GetString()!;
+        var applications = await Task.WhenAll(operatorClient.ApplyReviewedAsync(proposalPath, revision: revision),
+            operatorClient.ApplyReviewedAsync(proposalPath, revision: revision));
         using var applied = Assert.Single(applications, response => response.StatusCode == HttpStatusCode.OK);
-        using var repeated = Assert.Single(applications, response => response.StatusCode == HttpStatusCode.Conflict);
+        using var repeated = Assert.Single(applications, response => response.StatusCode == HttpStatusCode.PreconditionFailed);
         Assert.Equal(2,
             (await applied.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("activeVersion").GetInt32());
         var active = await operatorClient.GetFromJsonAsync<JsonElement>(DefinitionUrl(issues));
@@ -191,7 +192,7 @@ public sealed partial class DocumentApiTests
 
     private static async Task SaveReviewMapping(HttpClient caller, string proposalPath)
     {
-        using var result = await caller.PutAsJsonAsync(proposalPath + "/mappings",
+        using var result = await caller.PutReviewedAsync(proposalPath + "/mappings",
             new { mappings = new[] { ReviewStateMapping } });
         Assert.True(result.StatusCode == HttpStatusCode.NoContent, await result.Content.ReadAsStringAsync());
     }

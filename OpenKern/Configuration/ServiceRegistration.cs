@@ -114,6 +114,18 @@ internal static class ServiceRegistration
         services.AddOpenApi(options =>
         {
             options.ShouldInclude = endpoint => endpoint.GroupName is null or "v1" or "external" or "documents";
+            options.AddOperationTransformer((operation, context, _) =>
+            {
+                if (context.Description.HttpMethod is "PUT" or "POST" && operation.Parameters is { } parameters &&
+                    parameters.Any(p => p.In == ParameterLocation.Path && p.Name == "proposalId"))
+                    parameters.Add(new OpenApiParameter
+                    {
+                        Name = "If-Match", In = ParameterLocation.Header, Required = true,
+                        Description = "Quoted revision from the proposal preview. Save and review any mapping changes before applying.",
+                        Schema = new OpenApiSchema { Type = JsonSchemaType.String }
+                    });
+                return Task.CompletedTask;
+            });
         });
         services.ConfigureAll<OpenApiOptions>(options => options.AddDocumentTransformer((document, context, _) =>
         {

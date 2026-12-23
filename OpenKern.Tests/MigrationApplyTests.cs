@@ -24,7 +24,7 @@ public sealed partial class DocumentApiTests
         candidate["documentTypes"]!["issue"]!["fields"]!["assignee"]!["required"] = true;
         var path = ProposalPath(workspace, await StageMigration(owner, workspace, candidate));
         await SaveReviewMapping(owner, path);
-        using var backfill = await owner.PutAsJsonAsync(path + "/backfills",
+        using var backfill = await owner.PutReviewedAsync(path + "/backfills",
             new { typeId = "issue", fieldId = "assignee", value = "triage" });
         backfill.EnsureSuccessStatusCode();
         Assert.True((await owner.GetFromJsonAsync<JsonElement>(path)).GetProperty("ready").GetBoolean());
@@ -49,7 +49,7 @@ public sealed partial class DocumentApiTests
         await install.ExecuteNonQueryAsync();
         try
         {
-            using var failed = await owner.PostAsJsonAsync(path + "/apply", new { });
+            using var failed = await owner.ApplyReviewedAsync(path);
             Assert.Equal(HttpStatusCode.InternalServerError, failed.StatusCode);
             Assert.Equal(1,
                 (await owner.GetFromJsonAsync<JsonElement>(DefinitionUrl(workspace))).GetProperty("version")
@@ -128,7 +128,9 @@ public sealed partial class DocumentApiTests
         var closeCheck = await receiver.NextCheck();
         var remapPath = ProposalPath(workspace, await StageMigration(operatorClient, workspace, candidate));
         var map = new { mappings = new[] { new { typeId = "issue", from = "inProgress", to = "todo" } } };
-        await Write(operatorClient, HttpMethod.Post, remapPath + "/apply", map, HttpStatusCode.OK);
+        using var saved = await operatorClient.PutReviewedAsync(remapPath + "/mappings", map);
+        saved.EnsureSuccessStatusCode();
+        await Write(operatorClient, HttpMethod.Post, remapPath + "/apply", new { }, HttpStatusCode.OK);
         Assert.Equal("cancelled", String(await operatorClient.GetFromJsonAsync<JsonElement>(
             obsoletePath + "/attempts/" + close.GetProperty("attemptId").GetGuid()), "status"));
         await Error(await service.GetAsync($"/api/workspaces/{workspace}/checks/{closeCheck.Id}"),
@@ -169,7 +171,7 @@ public sealed partial class DocumentApiTests
         Assert.Equal("boolean", String(fields.GetProperty("flagged"), "type"));
         Assert.False((await operatorClient.GetFromJsonAsync<JsonElement>(conflictingPath)).GetProperty("ready")
             .GetBoolean());
-        await Error(await operatorClient.PostAsJsonAsync(conflictingPath + "/apply", new { }), HttpStatusCode.Conflict);
+        await Error(await operatorClient.ApplyReviewedAsync(conflictingPath), HttpStatusCode.Conflict);
         Assert.True(JsonElement.DeepEquals(live,
             await operatorClient.GetFromJsonAsync<JsonElement>(DefinitionUrl(workspace))));
     }
@@ -203,7 +205,7 @@ public sealed partial class DocumentApiTests
         var blocked = await admin.GetFromJsonAsync<JsonElement>(conflict);
         Assert.Contains(blocked.GetProperty("definitionIssues").EnumerateArray(), i =>
             String(i, "code") == "definition_conflict" && String(i, "path") == "/claimMappings");
-        await Error(await admin.PostAsJsonAsync(conflict + "/apply", new { }), HttpStatusCode.Conflict,
+        await Error(await admin.ApplyReviewedAsync(conflict), HttpStatusCode.Conflict,
             "proposal_blocked");
         using var reviewer = host.As("mira", "new-reviewers");
         var live = (await reviewer.GetFromJsonAsync<JsonElement>(DefinitionUrl(workspace))).GetProperty("definition");

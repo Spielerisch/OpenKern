@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using OpenKern.Tests;
 
 namespace OpenKern.BoardWalkthrough;
 
@@ -45,8 +46,8 @@ internal static class SeedIssues
         var proposal = staged.GetProperty("proposalId").GetGuid();
         BindLocalReceiver(api, workspace);
         api.SeedSubjectDirectory(workspace, "issue", "assignee");
-        await Post(creator, $"/api/workspaces/{workspace}/proposals/{proposal}/apply",
-            new { mappings = Array.Empty<object>() });
+        using var applied = await creator.ApplyReviewedAsync($"/api/workspaces/{workspace}/proposals/{proposal}");
+        applied.EnsureSuccessStatusCode();
 
         return await SeedProjectIssuesAsync(workspace, creator);
     }

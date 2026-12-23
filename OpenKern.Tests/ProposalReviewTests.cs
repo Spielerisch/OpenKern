@@ -43,11 +43,11 @@ public sealed partial class DocumentApiTests
         var proposal = ProposalPath(workspace, id);
         definition["roles"]!.AsObject().Remove("unassigned");
         await Error(await limited.PostAsJsonAsync(ProposalCollection(workspace), definition), HttpStatusCode.Forbidden);
-        await Error(await limited.PutAsJsonAsync(proposal, definition), HttpStatusCode.Forbidden);
-        (await owner.PutAsJsonAsync(proposal, definition)).EnsureSuccessStatusCode();
+        await Error(await limited.PutReviewedAsync(proposal, definition), HttpStatusCode.Forbidden);
+        (await owner.PutReviewedAsync(proposal, definition)).EnsureSuccessStatusCode();
         var preview = await limited.GetFromJsonAsync<JsonElement>(proposal);
         Assert.False(preview.GetProperty("canApply").GetBoolean());
-        await Error(await limited.PostAsJsonAsync(proposal + "/apply", new { }), HttpStatusCode.Forbidden);
+        await Error(await limited.ApplyReviewedAsync(proposal), HttpStatusCode.Forbidden);
         await Write(owner, HttpMethod.Post, proposal + "/apply", new { }, HttpStatusCode.OK);
     }
 

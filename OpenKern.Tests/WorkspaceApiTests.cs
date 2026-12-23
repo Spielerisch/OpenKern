@@ -36,13 +36,13 @@ public sealed class WorkspaceApiTests(WorkspaceApiFixture fixture) : IClassFixtu
                     $"/api/workspaces/{issueWorkspace.Id}/proposals/{inventoryWorkspace.ProposalId}");
             Assert.Equal(HttpStatusCode.NotFound, mispaired.StatusCode);
             using var lostCreationRight = host.As("lukas", "issue-admins");
-            using var deniedApply = await Apply(lostCreationRight, issueWorkspace);
+            using var deniedApply = await lostCreationRight.PostAsJsonAsync(issueWorkspace.ProposalPath + "/apply", new { });
             Assert.Equal(HttpStatusCode.Forbidden, deniedApply.StatusCode);
             var mapped = new { mappings = new[] { new { from = "inReview", to = "awaitingApproval" } } };
             using var deniedMapping =
                 await lostCreationRight.PostAsJsonAsync(issueWorkspace.ProposalPath + "/apply", mapped);
             Assert.Equal(HttpStatusCode.Forbidden, deniedMapping.StatusCode);
-            using var invalidMapping = await creator.PostAsJsonAsync(issueWorkspace.ProposalPath + "/apply", mapped);
+            using var invalidMapping = await creator.ApplyReviewedAsync(issueWorkspace.ProposalPath, mapped);
             await Problem(invalidMapping, HttpStatusCode.UnprocessableEntity);
 
             host.Bind(issueWorkspace.Id, "issue-reporting");
@@ -176,23 +176,27 @@ public sealed class WorkspaceApiTests(WorkspaceApiFixture fixture) : IClassFixtu
             await Problem(denied, HttpStatusCode.Forbidden);
         }
 
-        using var invalid = await lukas.PutAsJsonAsync(staged.ProposalPath, new { label = "Invalid" });
+        using var unreviewed = await lukas.PutAsJsonAsync(staged.ProposalPath, valid);
+        await Problem(unreviewed, HttpStatusCode.PreconditionRequired);
+        using var invalid = await lukas.PutReviewedAsync(staged.ProposalPath, new { label = "Invalid" });
         await Problem(invalid, HttpStatusCode.UnprocessableEntity);
         var before = await lukas.GetFromJsonAsync<JsonElement>(staged.ProposalPath);
         Assert.False(before.GetProperty("ready").GetBoolean());
         Assert.True(JsonElement.DeepEquals(before.GetProperty("definition"),
             JsonSerializer.SerializeToElement(incomplete)));
-        using var replaced = await lukas.PutAsJsonAsync(staged.ProposalPath, valid);
+        using var replaced = await lukas.PutReviewedAsync(staged.ProposalPath, valid);
         replaced.EnsureSuccessStatusCode();
         var receipt = await replaced.Content.ReadFromJsonAsync<JsonElement>();
         Assert.Equal(staged.Id, receipt.GetProperty("workspaceId").GetGuid());
         Assert.Equal(staged.ProposalId, receipt.GetProperty("proposalId").GetGuid());
         Assert.Equal(JsonValueKind.Null, receipt.GetProperty("baseVersion").ValueKind);
         await Preview(lukas, staged, valid);
+        using var unreviewedApply = await lukas.PostAsJsonAsync(staged.ProposalPath + "/apply", new { });
+        await Problem(unreviewedApply, HttpStatusCode.PreconditionRequired);
         await Activate(lukas, staged);
         var applied = await lukas.GetFromJsonAsync<JsonElement>(staged.ProposalPath);
         Assert.Equal(1, applied.GetProperty("appliedVersion").GetInt32());
-        using var stale = await lukas.PutAsJsonAsync(staged.ProposalPath, valid);
+        using var stale = await lukas.PutReviewedAsync(staged.ProposalPath, valid);
         await Problem(stale, HttpStatusCode.Conflict);
         await ReadVersionOne(lukas, staged, valid);
     }
@@ -301,11 +305,13 @@ public sealed class WorkspaceApiTests(WorkspaceApiFixture fixture) : IClassFixtu
         var workspace = await Stage(client, definition);
         host.Bind(workspace.Id, "inventory-service");
         var before = await ActivationCounts(workspace.Id);
-        var apply = Apply(client, workspace);
-        using var second = await Apply(client, workspace);
+        var preview = await client.GetFromJsonAsync<JsonElement>(workspace.ProposalPath);
+        var revision = preview.GetProperty("revision").GetString()!;
+        var apply = client.ApplyReviewedAsync(workspace.ProposalPath, revision: revision);
+        using var second = await client.ApplyReviewedAsync(workspace.ProposalPath, revision: revision);
         using var first = await apply;
         var statuses = new[] { first.StatusCode, second.StatusCode };
-        Assert.Equal(new[] { HttpStatusCode.OK, HttpStatusCode.Conflict }, statuses.Order().ToArray());
+        Assert.Equal(new[] { HttpStatusCode.OK, HttpStatusCode.PreconditionFailed }, statuses.Order().ToArray());
         var after = await ActivationCounts(workspace.Id);
         Assert.Equal((1L, 1L, before.Audit + 1, 1L), after);
         await ReadVersionOne(client, workspace, definition);
@@ -343,7 +349,7 @@ public sealed class WorkspaceApiTests(WorkspaceApiFixture fixture) : IClassFixtu
 
     private static Task<HttpResponseMessage> Apply(HttpClient client, StagedWorkspace workspace)
     {
-        return client.PostAsJsonAsync(workspace.ProposalPath + "/apply", new { mappings = Array.Empty<object>() });
+        return client.ApplyReviewedAsync(workspace.ProposalPath, new { mappings = Array.Empty<object>() });
     }
 
     private static async Task Activate(HttpClient client, StagedWorkspace workspace)

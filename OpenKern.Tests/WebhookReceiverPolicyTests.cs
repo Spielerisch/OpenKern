@@ -29,7 +29,7 @@ public sealed partial class DocumentApiTests
         var preview = await admin.GetFromJsonAsync<JsonElement>(path);
         Assert.Equal("issue-review",
             Assert.Single(preview.GetProperty("missingDestinations").EnumerateArray()).GetString());
-        await Error(await admin.PostAsJsonAsync(path + "/apply", new { }), HttpStatusCode.Conflict, "proposal_blocked");
+        await Error(await admin.ApplyReviewedAsync(path), HttpStatusCode.Conflict, "proposal_blocked");
 
         var profile = $"DestinationTargets:{workspace}:remote:";
         config[profile + "Endpoint"] = "http://receiver.example.test/check";

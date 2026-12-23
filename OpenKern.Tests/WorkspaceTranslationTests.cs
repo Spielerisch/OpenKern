@@ -51,7 +51,7 @@ public sealed partial class DocumentApiTests
         Assert.Equal("Close", String(Issue(await Labels(reviewer, "?language=de")).GetProperty("transitions"), "close"));
         await Write(admin, HttpMethod.Post, ProposalPath(workspace, first) + "/apply", new { }, HttpStatusCode.OK);
         await Write(admin, HttpMethod.Post, ProposalPath(workspace, second) + "/apply", new { }, HttpStatusCode.OK);
-        await Error(await admin.PostAsJsonAsync(ProposalPath(workspace, conflict) + "/apply", new { }),
+        await Error(await admin.ApplyReviewedAsync(ProposalPath(workspace, conflict)),
             HttpStatusCode.Conflict);
         var localized = await Labels(reviewer, "?language=DE-ch");
         var labels = localized.GetProperty("labels");

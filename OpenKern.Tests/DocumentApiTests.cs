@@ -268,7 +268,10 @@ public sealed partial class DocumentApiTests(WorkspaceApiFixture fixture) : ICla
     private static async Task<JsonElement> Write(HttpClient client, HttpMethod method, string url, object body,
         HttpStatusCode expected, Guid? key = null)
     {
-        using var response = await Send(client, method, url, body, key);
+        using var response = method == HttpMethod.Post && url.Contains("/proposals/", StringComparison.Ordinal)
+            && url.EndsWith("/apply", StringComparison.Ordinal)
+            ? await client.ApplyReviewedAsync(url[..^"/apply".Length], body)
+            : await Send(client, method, url, body, key);
         var content = await response.Content.ReadAsStringAsync();
         Assert.True(response.StatusCode == expected,
             $"{method} {url}: expected {(int)expected}, got {(int)response.StatusCode}. {content}");

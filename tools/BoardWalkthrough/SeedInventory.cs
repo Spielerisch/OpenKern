@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using OpenKern.Tests;
 
 namespace OpenKern.BoardWalkthrough;
 
@@ -44,8 +45,7 @@ internal static class SeedInventory
         var destination = $"Destinations:{workspace}:inventory-service:";
         config[destination + "Endpoint"] = new Uri(inventory, $"{workspace}/notify").AbsoluteUri;
         config[destination + "BearerToken"] = api.InventoryToken;
-        using var applied =
-            await creator.PostAsJsonAsync($"/api/workspaces/{workspace}/proposals/{proposal}/apply", new { });
+        using var applied = await creator.ApplyReviewedAsync($"/api/workspaces/{workspace}/proposals/{proposal}");
         applied.EnsureSuccessStatusCode();
 
         await SeedProductsAsync(creator, workspace);

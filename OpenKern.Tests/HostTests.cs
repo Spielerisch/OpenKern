@@ -40,6 +40,30 @@ public sealed class HostTests : IDisposable
     }
 
     [Fact]
+    public async Task SwaggerRequiresTheReviewedRevisionForProposalWrites()
+    {
+        using var client = host.CreateClient();
+        using var document = JsonDocument.Parse(await client.GetStringAsync("/openapi/v1.json"));
+        var paths = document.RootElement.GetProperty("paths");
+        const string collection = "/api/workspaces/{workspaceId}/proposals";
+        const string proposal = collection + "/{proposalId}";
+        foreach (var (path, method) in new[]
+                 {
+                     (proposal, "put"), (proposal + "/mappings", "put"), (proposal + "/backfills", "put"),
+                     (proposal + "/apply", "post")
+                 })
+        {
+            var parameters = paths.GetProperty(path).GetProperty(method).GetProperty("parameters");
+            var header = Assert.Single(parameters.EnumerateArray(), p => p.GetProperty("name").GetString() == "If-Match");
+            Assert.Equal("header", header.GetProperty("in").GetString());
+            Assert.True(header.GetProperty("required").GetBoolean());
+        }
+
+        foreach (var (path, method) in new[] { (collection, "post"), (proposal, "get") })
+            Assert.DoesNotContain("If-Match", paths.GetProperty(path).GetProperty(method).GetRawText());
+    }
+
+    [Fact]
     public async Task SwaggerServesTheExternalDeliveryContract()
     {
         using var client = host.CreateClient();

@@ -30,7 +30,7 @@ public sealed partial class DocumentApiTests
             WorkspaceApiHost.Audience, clock);
         await Error(await service.GetAsync(DefinitionUrl(workspace)), HttpStatusCode.Forbidden);
         Assert.False((await first.GetFromJsonAsync<JsonElement>(path)).GetProperty("ready").GetBoolean());
-        await Error(await first.PostAsJsonAsync(path + "/apply", new { }), HttpStatusCode.Conflict, "proposal_blocked");
+        await Error(await first.ApplyReviewedAsync(path), HttpStatusCode.Conflict, "proposal_blocked");
 
         using var second = host.WithToken("mira", ["future-admins", "verified-person"], WorkspaceApiHost.Issuer,
             WorkspaceApiHost.Audience, clock);
@@ -51,13 +51,15 @@ public sealed partial class DocumentApiTests
 
         Assert.False((await first.GetFromJsonAsync<JsonElement>(path)).GetProperty("ready").GetBoolean());
         await Error(await second.GetAsync(DefinitionUrl(workspace)), HttpStatusCode.Forbidden);
-        Assert.True((await first.GetFromJsonAsync<JsonElement>(path)).GetProperty("ready").GetBoolean());
+        var reviewed = await first.GetFromJsonAsync<JsonElement>(path);
+        Assert.True(reviewed.GetProperty("ready").GetBoolean());
 
         // Apply must use the latest observed evidence even after a successful preview.
         using var revoked = host.WithToken("mira", ["verified-person"], WorkspaceApiHost.Issuer,
             WorkspaceApiHost.Audience, clock.AddSeconds(1));
         await Error(await revoked.GetAsync(DefinitionUrl(workspace)), HttpStatusCode.Forbidden);
-        await Error(await first.PostAsJsonAsync(path + "/apply", new { }), HttpStatusCode.Conflict, "proposal_blocked");
+        await Error(await first.ApplyReviewedAsync(path, revision: reviewed.GetProperty("revision").GetString()),
+            HttpStatusCode.Conflict, "proposal_blocked");
         using var reinstated = host.WithToken("mira", ["future-admins", "verified-person"], WorkspaceApiHost.Issuer,
             WorkspaceApiHost.Audience, clock.AddSeconds(2));
         await Error(await reinstated.GetAsync(DefinitionUrl(workspace)), HttpStatusCode.Forbidden);
