@@ -48,7 +48,7 @@
                     <fieldset disabled="@(!ManageRoles)">
                         @foreach (var (key, caption) in Policies)
                         {
-                            var choices = key.EndsWith("Roles") ? Definition["roles"]!.AsObject().Select(p => (p.Key, p.Key)) : SetupJson.Options(SetupJson.Map(Type["workflow"], "states"));
+                            var choices = key.EndsWith("Roles") ? Definition["roles"]!.AsObject().Select(p => (p.Key, p.Key)) : SetupJson.PolicyStates(Type, key == "readStates");
                             <NameChoices Caption="@UiText.Get(caption)" Choices="choices" Values="SetupJson.Names(_working[key])"
                                          ValuesChanged="v => SetupJson.Strings(_working,key,v)"/>
                         }

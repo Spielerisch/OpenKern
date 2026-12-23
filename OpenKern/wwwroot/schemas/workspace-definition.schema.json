@@ -2223,6 +2223,10 @@
             "$ref": "#/$defs/names"
           }
         },
+        "historicalStates": {
+          "$ref": "#/$defs/names",
+          "description": "Former state IDs retained for archive actions and read permissions. They cannot be active workflow states."
+        },
         "actionStates": {
           "type": "object",
           "propertyNames": {

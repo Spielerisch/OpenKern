@@ -7,6 +7,9 @@ namespace OpenKern.Components.DocumentsAndRelationships.Documents.Contracts;
 
 internal interface IMigrationDocumentStore
 {
+    IAsyncEnumerable<ArchivedDocumentState> ArchivedStatesAsync(Guid workspaceId, string[] typeIds,
+        CancellationToken ct);
+
     IAsyncEnumerable<DocumentForMigration> ReadAsync(Guid workspaceId, WorkspaceDefinition live,
         WorkspaceDefinition candidate,
         IReadOnlyList<FieldBackfill> backfills,
@@ -16,6 +19,8 @@ internal interface IMigrationDocumentStore
         IReadOnlyList<StateMapping> mappings, IReadOnlyList<FieldBackfill> backfills, ActorIdentity actor,
         CancellationToken ct);
 }
+
+internal sealed record ArchivedDocumentState(Guid DocumentId, string TypeId, string? State);
 
 internal sealed record DocumentForMigration(
     Guid DocumentId,

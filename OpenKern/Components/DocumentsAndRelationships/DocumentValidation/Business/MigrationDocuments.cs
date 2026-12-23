@@ -25,7 +25,7 @@ internal sealed class MigrationDocuments(
         var targets = mappings.ToDictionary(m => (m.TypeId, m.From), m => m.To);
         var diagnostics = new List<MigrationDocumentDiagnostic>();
         var uniqueGroups = new Dictionary<(string Type, int Rule, string Digest), UniqueGroup>();
-        var ready = true;
+        var ready = await CheckArchiveAccessAsync(workspaceId, reviewer, candidate, diagnostics, ct);
         var canWrite = true;
         var copyRules = backfills.Where(b => b.SourceFieldId is not null).ToDictionary(b => (b.TypeId, b.FieldId));
         var copiesByType = copyRules.Values.ToLookup(b => b.TypeId);
@@ -139,11 +139,10 @@ internal sealed class MigrationDocuments(
                     group.VisibleMembers.Add(doc.DocumentId);
             }
 
-            // An archive participates only in candidate rules that reserve archived
-            // values. Its workflow state and required fields are checked on restore.
+            // Archive access is checked separately. Do not map the captured state or backfill archives.
             if (doc.Archived) continue;
             var state = doc.State;
-            if (state is not null && targets.TryGetValue((doc.TypeId, state), out var destination))
+            if (targets.TryGetValue((doc.TypeId, state), out var destination))
             {
                 if (readable)
                     diagnostics.Add(new MigrationDocumentDiagnostic(doc.DocumentId, doc.TypeId, "state_mapped",
@@ -161,7 +160,8 @@ internal sealed class MigrationDocuments(
                 if (readable)
                     diagnostics.Add(new MigrationDocumentDiagnostic(doc.DocumentId, doc.TypeId,
                         "state_mapping_required",
-                        "The current state requires a mapping for the proposed workflow.", FromState: doc.State));
+                        state is null ? "Map unassigned records to the initial state of the new workflow."
+                            : "The current state requires a mapping for the proposed workflow.", FromState: doc.State));
             }
 
             foreach (var (fieldId, field) in type.Fields)
@@ -230,6 +230,85 @@ internal sealed class MigrationDocuments(
             .ThenBy(d => d.Code, StringComparer.Ordinal)
             .ThenBy(d => d.Field, StringComparer.Ordinal).ThenBy(d => d.Message, StringComparer.Ordinal).ToArray(), canWrite) { BackfillPeople = people };
     }
+
+    private async Task<bool> CheckArchiveAccessAsync(Guid workspaceId, DocumentAuthority reviewer,
+        WorkspaceDefinition candidate, List<MigrationDocumentDiagnostic> diagnostics, CancellationToken ct)
+    {
+        var restricted = new Dictionary<string, string[]>();
+        foreach (var (typeId, live) in reviewer.Definition.DocumentTypes)
+        {
+            if (!candidate.DocumentTypes.TryGetValue(typeId, out var type)) continue;
+            var actions = type.ActionStates.Where(pair => DocumentTypeDefinition.UsesArchiveState(pair.Key) &&
+                (!live.ActionStates.TryGetValue(pair.Key, out var prior) || prior.Except(pair.Value).Any()))
+                .Select(pair => pair.Key).Order(StringComparer.Ordinal).ToArray();
+            if (actions.Length > 0) restricted.Add(typeId, actions);
+        }
+        var changes = ArchiveReadChanges(reviewer.Definition, candidate).ToLookup(c => (c.TypeId, c.State));
+        var types = restricted.Keys.Union(changes.Select(c => c.Key.TypeId)).ToArray();
+        if (types.Length == 0) return true;
+
+        var ready = true;
+        await foreach (var archive in documents.ArchivedStatesAsync(workspaceId, types, ct))
+        {
+            var (id, typeId, state) = archive;
+            var type = candidate.DocumentTypes[typeId];
+            // A deliberate restriction on a current state remains valid. Check for access lost
+            // on a captured state that no longer exists, including archives predating a workflow.
+            if (state is not null && type.Workflow?.States.ContainsKey(state) == true) continue;
+            var readable = reviewer.CanReadDocument(typeId, id);
+            if (readable && state is not null)
+                foreach (var change in changes[(typeId, state)])
+                    if (change.Field is null || reviewer.ForState(state).CanReadField(typeId, change.Field))
+                        diagnostics.Add(new MigrationDocumentDiagnostic(id, typeId, "archive_read_changed",
+                            change.Message, change.Field, FromState: state));
+
+            if (!restricted.TryGetValue(typeId, out var actions)) continue;
+            var live = reviewer.Definition.DocumentTypes[typeId];
+            var lost = actions.Where(action =>
+                (!live.ActionStates.TryGetValue(action, out var prior) || prior.Contains(state)) &&
+                !type.ActionStates[action].Contains(state)).ToArray();
+            if (lost.Length == 0) continue;
+            ready = false;
+            if (!readable) continue;
+            var remedy = state is null
+                ? "This archive has no state. Leave these actions unrestricted by state."
+                : "Declare the captured state in historicalStates and allow it for these actions.";
+            diagnostics.Add(new MigrationDocumentDiagnostic(id, typeId, "archive_state_restricted",
+                $"The archive would lose access to {string.Join(", ", lost)}. {remedy}", FromState: state));
+        }
+        return ready;
+    }
+
+    // A changed conditional grant or field restriction may be intentional. Report only
+    // explicit state references lost during removal, without assuming effective role membership.
+    private static IEnumerable<ArchiveReadChange> ArchiveReadChanges(WorkspaceDefinition live, WorkspaceDefinition candidate)
+    {
+        foreach (var (typeId, current) in live.DocumentTypes)
+        {
+            if (current.Workflow is null || !candidate.DocumentTypes.TryGetValue(typeId, out var next)) continue;
+            var removed = current.Workflow.States.Keys.Where(id => next.Workflow?.States.ContainsKey(id) != true).ToHashSet();
+            if (removed.Count == 0) continue;
+            foreach (var (fieldId, field) in current.Fields)
+            {
+                if (!next.Fields.TryGetValue(fieldId, out var replacement) || replacement.ReadStates.Count == 0) continue;
+                foreach (var state in field.ReadStates.Where(removed.Contains).Except(replacement.ReadStates))
+                    yield return new ArchiveReadChange(typeId, state,
+                        $"The proposed readStates for '{fieldId}' exclude this archive.", fieldId);
+            }
+            foreach (var (roleId, role) in live.Roles)
+            {
+                if (!role.Documents.TryGetValue(typeId, out var grant) || grant.Actions.Contains("read") ||
+                    candidate.Roles.GetValueOrDefault(roleId)?.Documents.GetValueOrDefault(typeId) is not { } proposed ||
+                    proposed.Actions.Contains("read")) continue;
+                var states = grant.ReadWhen.SelectMany(r => r.States ?? []).Where(removed.Contains);
+                foreach (var state in states.Except(proposed.ReadWhen.SelectMany(r => r.States ?? [])))
+                    yield return new ArchiveReadChange(typeId, state,
+                        $"The state-based read grant for role '{roleId}' will no longer match this archive.");
+            }
+        }
+    }
+
+    private sealed record ArchiveReadChange(string TypeId, string State, string Message, string? Field = null);
 
     public async Task ApplyAsync(Guid workspaceId, WorkspaceDefinition candidate, IReadOnlyList<StateMapping> mappings,
         IReadOnlyList<FieldBackfill> backfills,

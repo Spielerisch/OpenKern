@@ -14,6 +14,31 @@ public sealed class DefinitionValidatorTests
     private static readonly IDefinitionValidator Validator = new DefinitionValidator(SchemaPath);
 
     [Fact]
+    public void HistoricalStatesAreValidOnlyInArchiveAndReadPolicies()
+    {
+        var definition = ReadExample("issue-tracker");
+        var issue = definition["documentTypes"]!["issue"]!;
+        issue["historicalStates"] = new JsonArray("former");
+        issue["actionStates"] = JsonNode.Parse("""
+            {"restore":["former"],"redactArchived":["former"],"deleteArchived":["former"],
+             "read":["former","todo"],"readHistory":["former"]}
+            """);
+        issue["fields"]!["title"]!["readStates"] = new JsonArray("former");
+        definition["roles"]!["reviewer"]!["documents"] =
+            JsonNode.Parse("""{"issue":{"readWhen":[{"states":["former"]}]}}""");
+        Assert.Empty(Validate(definition).Issues);
+
+        issue["historicalStates"] = new JsonArray("former", "todo");
+        issue["actionStates"]!["restore"] = new JsonArray("unknown");
+        issue["actionStates"]!["archive"] = new JsonArray("former");
+        issue["fields"]!["title"]!["editStates"] = new JsonArray("former");
+        issue["workflow"]!["initialState"] = "former";
+        var errors = Validate(definition).Issues;
+        Assert.Contains(errors, e => e.Code == "active_historical_state");
+        Assert.Equal(4, errors.Count(e => e.Code == "unknown_reference"));
+    }
+
+    [Fact]
     public void BoardConfigurationValidatesCardSlotsDisplayFieldsAndLaneIds()
     {
         var definition = ReadExample("issue-tracker");

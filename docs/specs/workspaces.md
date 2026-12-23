@@ -138,12 +138,22 @@ For API clients, PUT a rule to `/api/workspaces/{w}/proposals/{p}/backfills` wit
 
 Choose fixed values with care. A literal can remain in an applied proposal after the destination field is retired and its document values are purged. [Purge scope and retained configuration](history.md#retirement-and-erasure)
 
+## Adding a first workflow
+
+When a type already has active records, preview reports `state_mapping_required` for each readable record without a state. For example, if Stock gains a workflow starting in `available`, PUT `{"mappings":[{"typeId":"stock","from":null,"to":"available"}]}` to the proposal’s `/mappings` endpoint with the quoted revision in `If-Match`. In the browser, select **Stock**, set the **Unassigned** mapping and confirm it.
+
+An explicit JSON null source is valid only for a live type without a workflow and only when the target is its proposed initial state. Omitting `from`, using an empty string, or mapping the same source twice fails validation. Inspect the proposal again before applying. Each mapped active record keeps its ID and receives a migration revision from null to the new state. Archives keep their unassigned state until a user restores them into a current state.
+
 ## Replacing a state in a live workspace
 
 1. **Set up.** An active issue and an archived issue are both *In Review*. A different issue has a pending transaction whose destination is *In Review*. Stage a definition replacing that state with *Awaiting Approval*.
 2. **Review.** Validate every active document and project the results through the reviewer's [current access](access.md#migration-preview-access). A reviewer can bulk-map *In Review* to *Awaiting Approval* even though the live workflow has no transition between them. While the proposal is pending, callers can still create, edit, and transition documents under the live definition.
 3. **Recheck.** After review, create an active issue that violates a new required-field rule. Apply must report that the proposal is blocked and preserve the live version and all documents. Apply errors follow the same disclosure rules as preview. Have an authorized editor correct the issue and apply with migration permission.
 4. **Observe the commit.** The new definition and mappings become visible together. The mapped issue retains its ID and history. The obsolete pending attempt is cancelled and its queued checks are discarded. The archived issue retains its original state until restore. Workspace history identifies the migration, and outstanding proposals are revalidated.
+
+Preview and activation check whether a proposed `actionStates` restriction would newly deny access to an archive whose captured state is absent from the proposed workflow. The proposal stays blocked, and reviewers see `archive_state_restricted` only for archives they can read. Include the captured ID in [historical state permissions](access.md#keep-archived-states-available-to-permissions). For an archive that predates the workflow, keep the affected action unrestricted by state or restore the record before introducing the restriction.
+
+When a workflow state is removed, preview also flags lost references to that state in role `readWhen` grants and field `readStates` lists. These `archive_read_changed` warnings apply to readable archives and visible fields. Reviewers can proceed if the permission change is deliberate.
 
 When an applied proposal omits a field ID, retire it and preserve its access policy and stored history. When it removes an assigned role, preview affected people and clients, enforce last-admin protection, and audit assignment revocations in the same commit. An actor with assignment rights may grant a replacement role before apply. [Access](access.md) · [Retirement and erasure](history.md#retirement-and-erasure)
 

@@ -80,7 +80,7 @@
                                                               @onchange='e => ToggleRead("assigneeField",JsonValue.Create(id),e.Value is true)'/>Caller
                                 subject in @(f!["label"])</label>
                         }
-                        <NameChoices Caption="Read in these states" Choices="SetupJson.Options(States)"
+                        <NameChoices Caption="Read in these states" Choices="SetupJson.PolicyStates(Type, true)"
                                      Values='Reads.SelectMany(r => SetupJson.Names(r?["states"])).Distinct().ToArray()'
                                      ValuesChanged="SetReadStates"/>
                         @foreach (var (id, c) in Conditions)
@@ -187,11 +187,11 @@
                             {
                                 <option value="@id">@(c!["label"])</option>
                             }</select></label>
-                    @foreach (var policy in States.Count == 0 ? Array.Empty<string>() : new[] { "readStates", "editStates" })
+                    @foreach (var policy in States.Count == 0 && Type["historicalStates"] is null ? Array.Empty<string>() : new[] { "readStates", "editStates" })
                     {
                         <fieldset disabled="@(!ManageRoles)">
                             <legend>@UiText.Get(policy == "readStates" ? "Readable states · any if empty" : "Editable states · any if empty")</legend>
-                            @foreach (var (id, state) in SetupJson.Map(Type["workflow"], "states"))
+                            @foreach (var (id, state) in SetupJson.PolicyStates(Type, policy == "readStates"))
                             {
                                 <label class="setup-check"><input type="checkbox"
                                                                   checked="@SetupJson.Names(Field[policy]).Contains(id)"

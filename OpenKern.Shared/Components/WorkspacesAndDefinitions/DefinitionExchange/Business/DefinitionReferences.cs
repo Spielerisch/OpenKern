@@ -76,7 +76,7 @@ public sealed class DefinitionReferences
                         _issues.Add(new DefinitionIssue("invalid_assignee", at.Combine("assigneeField").ToString(),
                             "Choose a text field holding an OIDC subject."));
                     if (condition.States is { } states)
-                        CheckNames(states, documentType.Workflow?.States, "state", at.Combine("states"));
+                        CheckArchiveStates(states, documentType, at.Combine("states"));
                 }
             }
             else
@@ -226,14 +226,21 @@ public sealed class DefinitionReferences
 
             CheckNames(field.ReadRoles, _definition.Roles, "role", fieldPath.Combine("readRoles"));
             CheckNames(field.EditRoles, _definition.Roles, "role", fieldPath.Combine("editRoles"));
-            CheckNames(field.ReadStates, type.Workflow?.States, "state", fieldPath.Combine("readStates"));
+            CheckArchiveStates(field.ReadStates, type, fieldPath.Combine("readStates"));
             CheckNames(field.EditStates, type.Workflow?.States, "state", fieldPath.Combine("editStates"));
         }
 
         for (var i = 0; i < type.Unique.Count; i++)
             CheckNames(type.Unique[i], type.Fields, "field", path.Combine("unique", i));
+        for (var i = 0; i < type.HistoricalStates.Count; i++)
+            if (type.Workflow?.States.ContainsKey(type.HistoricalStates[i]) == true)
+                _issues.Add(new DefinitionIssue("active_historical_state", path.Combine("historicalStates", i).ToString(),
+                    "A historical state cannot also be an active workflow state."));
         foreach (var (action, states) in type.ActionStates)
-            CheckNames(states, type.Workflow?.States, "state", path.Combine("actionStates", action));
+            if (DocumentTypeDefinition.UsesArchiveState(action))
+                CheckArchiveStates(states, type, path.Combine("actionStates", action));
+            else
+                CheckNames(states, type.Workflow?.States, "state", path.Combine("actionStates", action));
         for (var i = 0; i < type.FieldRules.Count; i++)
         {
             var rule = type.FieldRules[i];
@@ -268,6 +275,13 @@ public sealed class DefinitionReferences
                 Check(predicate, type.Conditions, "condition", at);
             }
         }
+    }
+
+    private void CheckArchiveStates(IReadOnlyList<string> states, DocumentTypeDefinition type, DefinitionPath path)
+    {
+        for (var i = 0; i < states.Count; i++)
+            if (!type.HistoricalStates.Contains(states[i]))
+                Check(states[i], type.Workflow?.States, "state", path.Combine(i));
     }
 
     private void CheckNames<T>(IReadOnlyList<string> names, IReadOnlyDictionary<string, T>? targets, string kind,

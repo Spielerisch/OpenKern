@@ -26,6 +26,14 @@ Each role can grant type-wide document actions and add conditional read grants u
 
 A type’s `actionStates` maps document actions to permitted states. A field’s `readStates`, `editStates`, `readRoles`, and `editRoles` narrow its visibility and editability. An omitted list adds no restriction. On a transition the kernel checks field edits in the source state. Creation checks the initial state and restoration checks proposed corrections in the restored state. History uses the current document’s state. In the issue tracker, assign `issue-assignees` to read assigned issues and run `myOpenIssues`. Resolution can be supplied while closing and is locked once the issue is done. [Definition](../../examples/issue-tracker.json) · [PostgreSQL checks](../../OpenKern.Tests/DocumentPolicyTests.cs)
 
+### Keep archived states available to permissions
+
+Archive actions check the captured state. To retain access to archived issues after renaming `inReview` to `awaitingApproval`, add `"historicalStates":["inReview"]` to the issue type. Include `inReview` in the relevant state restrictions, for example `"actionStates":{"restore":["inReview","awaitingApproval"]}`. The user still needs the restore grant and must select a current destination state. Corrections use the destination’s edit rules.
+
+Historical IDs are valid in `actionStates` for `read`, `readHistory`, `restore`, `redactArchived` and `deleteArchived`, in field `readStates` and in role `readWhen` state lists. They must be distinct from all current workflow states. They cannot serve as initial states, transitions, restore destinations or active migration targets. [Migration checks](workspaces.md#replacing-a-state-in-a-live-workspace)
+
+In the document type editor, expand **Action availability by state** and add the former ID under **Historical states**. Select the applicable permissions and save the draft. The former ID also appears in role and field read controls.
+
 ### Assign a data administrator
 
 Use the **Data administrator** preset when a person needs to see every input to a migration and correct data in the record editor. The role applies to one workspace. Its `administerData` action grants read, edit and revision-history access across existing and future document types, including fields restricted by role, state or record conditions. Search, tables, reference pickers and migration previews use the same access. Archived records and retained revisions can be inspected. Editing active records still enforces validation, uniqueness, revision checks and pending-transition locks.

@@ -185,16 +185,18 @@ internal sealed class ProposalAssessment(
         IReadOnlyList<StateMapping> mappings)
     {
         var issues = new List<DefinitionIssue>();
-        var sources = new HashSet<(string, string)>();
+        var sources = new HashSet<(string, string?)>();
         for (var i = 0; i < mappings.Count; i++)
         {
             var mapping = mappings[i];
-            var current = live.DocumentTypes.GetValueOrDefault(mapping.TypeId)?.Workflow;
+            var current = live.DocumentTypes.GetValueOrDefault(mapping.TypeId);
             var next = candidate.DocumentTypes.GetValueOrDefault(mapping.TypeId)?.Workflow;
-            if (current?.States.ContainsKey(mapping.From) != true || next?.States.ContainsKey(mapping.To) != true ||
-                mapping.From == mapping.To || !sources.Add((mapping.TypeId, mapping.From)))
+            var validSource = mapping.From is null
+                ? current is { Workflow: null } && mapping.To == next?.InitialState
+                : current?.Workflow?.States.ContainsKey(mapping.From) == true && mapping.From != mapping.To;
+            if (!validSource || next?.States.ContainsKey(mapping.To) != true || !sources.Add((mapping.TypeId, mapping.From)))
                 issues.Add(new DefinitionIssue("invalid_mapping", $"/mappings/{i}",
-                    "Map a live state once to a different state in the candidate workflow for the same type."));
+                    "Map a live state once to a different proposed state. A null source can map only to the initial state of a first workflow."));
         }
 
         return issues;
@@ -218,6 +220,7 @@ internal sealed class ProposalAssessment(
                     (before.Actor is null && !JsonElement.DeepEquals(before.Value, after.Value))) return true;
             }
 
+            if (!(oldType?.HistoricalStates ?? []).ToHashSet().SetEquals(type.HistoricalStates)) return true;
             if ((oldType?.ActionStates.Count ?? 0) != type.ActionStates.Count || type.ActionStates.Any(pair =>
                     oldType is null || !oldType.ActionStates.TryGetValue(pair.Key, out var states) ||
                     !states.ToHashSet().SetEquals(pair.Value))) return true;

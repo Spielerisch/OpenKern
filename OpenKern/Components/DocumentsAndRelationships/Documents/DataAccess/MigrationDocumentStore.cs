@@ -15,6 +15,16 @@ namespace OpenKern.Components.DocumentsAndRelationships.Documents.DataAccess;
 
 internal sealed class MigrationDocumentStore(OpenKernDbContext db, IDocumentHistory history) : IMigrationDocumentStore
 {
+    public async IAsyncEnumerable<ArchivedDocumentState> ArchivedStatesAsync(Guid workspaceId, string[] typeIds,
+        [EnumeratorCancellation] CancellationToken ct)
+    {
+        var archives = db.Read<BusinessDocument>()
+            .Where(d => d.WorkspaceId == workspaceId && d.Archived && typeIds.Contains(d.TypeId))
+            .Select(d => new ArchivedDocumentState(d.DocumentId, d.TypeId, d.State));
+        await foreach (var archive in archives.AsAsyncEnumerable().WithCancellation(ct))
+            yield return archive;
+    }
+
     public async IAsyncEnumerable<DocumentForMigration> ReadAsync(Guid workspaceId, WorkspaceDefinition live,
         WorkspaceDefinition candidate,
         IReadOnlyList<FieldBackfill> backfills,
@@ -60,7 +70,9 @@ internal sealed class MigrationDocumentStore(OpenKernDbContext db, IDocumentHist
         foreach (var typeId in stateRules.Select(g => g.Key).Union(fieldRules.Select(g => g.Key)).Order(StringComparer.Ordinal))
         {
             var type = candidate.DocumentTypes[typeId];
-            var targets = stateRules[typeId].ToDictionary(m => m.From, m => m.To, StringComparer.Ordinal);
+            var initial = stateRules[typeId].SingleOrDefault(m => m.From is null)?.To;
+            var targets = stateRules[typeId].Where(m => m.From is not null)
+                .ToDictionary(m => m.From!, m => m.To, StringComparer.Ordinal);
             var sources = targets.Keys.ToArray();
             var rules = fieldRules[typeId].ToArray();
             // A mostly populated type can have just a few gaps. Lock only the rows that need a revision.
@@ -73,16 +85,17 @@ internal sealed class MigrationDocumentStore(OpenKernDbContext db, IDocumentHist
                     if (MissingFields(type, row.Fields, rules).Length > 0) fillIds.Add(row.DocumentId);
             }
             var ids = fillIds.ToArray();
-            if (ids.Length == 0 && sources.Length == 0) continue;
+            if (ids.Length == 0 && sources.Length == 0 && initial is null) continue;
             var docs = await db.Set<BusinessDocument>().FromSqlInterpolated($"""
                 SELECT * FROM documents WHERE workspace_id = {workspaceId} AND type_id = {typeId}
-                    AND NOT archived AND (document_id = ANY({ids}) OR state = ANY({sources}))
+                    AND NOT archived AND (document_id = ANY({ids}) OR state = ANY({sources})
+                        OR ({initial is not null} AND state IS NULL))
                 ORDER BY document_id FOR UPDATE
                 """).ToListAsync(ct);
             foreach (var doc in docs)
             {
                 var source = doc.State;
-                var destination = source is null ? null : targets.GetValueOrDefault(source, source);
+                var destination = source is null ? initial : targets.GetValueOrDefault(source, source);
                 var fills = MissingFields(type, doc.Fields, rules);
                 if (destination == source && fills.Length == 0) continue;
                 var previous = DocumentFieldSnapshot.ActiveFields(type, doc.Fields);

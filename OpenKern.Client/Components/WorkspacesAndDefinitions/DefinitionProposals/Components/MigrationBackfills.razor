@@ -100,7 +100,7 @@
                         }
                         else if (choice.Field.Type == "reference")
                         {
-                            @if (choice.Field.EligibleStates.Count > 0 && choice.Input.EligibleStates.Count == 0)
+                            @if (FieldBackfill.EligibleLiveTargetStates(choice.Field, Preview.Mappings) is null)
                             {
                                 <span>@UiText.Get("No available records.")</span>
                             }
@@ -170,11 +170,12 @@
                 if (!FieldBackfill.CanTarget(activeType.Fields.GetValueOrDefault(id), field)) continue;
                 var people = Preview.BackfillPeople.FirstOrDefault(p => p.TypeId == typeId && p.FieldId == id);
                 var input = new ReadableField(id, field.Label, field.Type, field.Multiple, field.TargetType)
-                    { SubjectChoices = people?.Choices, EligibleStates = FieldBackfill.EligibleLiveTargetStates(field, Preview.Mappings) };
+                    { SubjectChoices = people?.Choices, EligibleStates = FieldBackfill.EligibleLiveTargetStates(field, Preview.Mappings) ?? [] };
                 _fields.Add(new Choice(typeId, id, field, $"{type.Label} · {field.Label}", input, activeType.Fields));
             }
         }
-        blockers = Preview.Diagnostics.Where(d => d.Code != "field_backfilled" || (!Preview.Ready && d.EditPermissionRequired))
+        blockers = Preview.Diagnostics.Where(d => d.Code != "archive_read_changed" &&
+                (d.Code != "field_backfilled" || (!Preview.Ready && d.EditPermissionRequired)))
             .SelectMany(d => (d.BlockingFields ?? (d.Field is { } field ? [field] : Array.Empty<string>()))
                 .Select(fieldId => (d.TypeId, Field: fieldId, d.DocumentId, d.EditPermissionRequired)))
             .GroupBy(d => (d.TypeId, d.Field)).Select(group =>

@@ -1,3 +1,4 @@
+@using OpenKern.Components.WorkspacesAndDefinitions.DefinitionExchange.Contracts
 <section class="setup-panel">
     <div class="panel-heading"><h2>Document types</h2>
         @if (Edits.CanEdit)
@@ -38,13 +39,27 @@
                 <label class="setup-check"><input type="checkbox" @bind="_board"/>Start a board with a To do
                     lane</label>
             }
-            @if (States.Count > 0)
+            @if (_selected is not null)
             {
                 <details class="disclosure">
                     <summary>Action availability by state</summary>
+                    <fieldset disabled="@(!ManageRoles)">
+                        <legend>Historical states</legend>
+                        <p>Keep former state IDs available for archive and read permissions.</p>
+                        @foreach (var id in _historical)
+                        {
+                            <button type="button" class="setup-text" @onclick="() => RemoveHistorical(id)">Remove @id</button>
+                        }
+                        <label>Former state ID<input @bind="_former" @bind:event="oninput"/></label>
+                        <button type="button" class="setup-text" disabled="@(!CanAddHistorical)" @onclick="AddHistorical">Add historical state</button>
+                    </fieldset>
                     <fieldset disabled="@(!ManageRoles)">@foreach (var action in Actions)
                         {
-                            <NameChoices Caption="@action" Choices="SetupJson.Options(States)"
+                            var choices = SetupJson.Options(States);
+                            if (DocumentTypeDefinition.UsesArchiveState(action))
+                                choices = choices.Concat(_historical.Select(id => (id, $"{id} (archived)")));
+                            if (!choices.Any()) continue;
+                            <NameChoices Caption="@action" Choices="choices"
                                          Values='SetupJson.Names(_limits[action])'
                                          ValuesChanged="v => SetupJson.Strings(_limits,action,v)"/>
                         }
@@ -72,6 +87,9 @@
     private string? _selected, _lastType;
     private string _label = "", _id = "", _prefix = "", _display = "", _notify = "";
     private string[] _search = [];
+    private string _former = "";
+    private List<string> _historical = [];
+    private bool CanAddHistorical => !string.IsNullOrWhiteSpace(_former) && !States.ContainsKey(_former) && !_historical.Contains(_former);
     private bool _board;
     private JsonObject _limits = new();
     private StudioAppearance _look = new();
@@ -103,10 +121,27 @@
         _prefix = SetupJson.Text(Current, "numberPrefix");
         _display = SetupJson.Text(Current, "displayField");
         _search = SetupJson.Names(Current?["searchFields"]);
+        _historical = SetupJson.Names(Current?["historicalStates"]).ToList();
+        _former = "";
         _notify = string.Join(", ", SetupJson.Names(Current?["creationNotifications"]));
         _limits = SetupJson.Map(Current, "actionStates").DeepClone().AsObject();
         _look = StudioAppearance.Read(Definition, "documentTypes", _id);
         _board = false;
+    }
+
+    private void AddHistorical()
+    {
+        if (!CanAddHistorical || !ManageRoles) return;
+        _historical.Add(_former);
+        _former = "";
+        Edits.Mark();
+    }
+
+    private void RemoveHistorical(string id)
+    {
+        if (!ManageRoles) return;
+        _historical.Remove(id);
+        Edits.Mark();
     }
 
     private async Task SaveType()
@@ -120,6 +155,8 @@
         SetupJson.Reference(type, "displayField", _display);
         SetupJson.Strings(type, "searchFields", _search);
         SetupJson.Destinations(type, "creationNotifications", _notify);
+        if (ManageRoles && !_historical.SequenceEqual(SetupJson.Names(type["historicalStates"])))
+            SetupJson.Strings(type, "historicalStates", _historical);
         if (ManageRoles && !JsonNode.DeepEquals(_limits, SetupJson.Map(type, "actionStates")))
         {
             if (_limits.Count > 0) type["actionStates"] = _limits;

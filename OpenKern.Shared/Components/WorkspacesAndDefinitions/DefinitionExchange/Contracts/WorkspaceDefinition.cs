@@ -73,6 +73,16 @@ public sealed record DocumentTypeDefinition(string Label, IReadOnlyDictionary<st
     public WorkflowDefinition? Workflow { get; init; }
 
     [AllowNull]
+    public IReadOnlyList<string> HistoricalStates
+    {
+        get;
+        init => field = value ?? field;
+    } = [];
+
+    public static bool UsesArchiveState(string action) =>
+        action is "read" or "readHistory" or "restore" or "redactArchived" or "deleteArchived";
+
+    [AllowNull]
     public IReadOnlyDictionary<string, string[]> ActionStates
     {
         get;

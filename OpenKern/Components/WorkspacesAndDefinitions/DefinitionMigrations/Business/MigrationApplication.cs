@@ -95,7 +95,8 @@ internal sealed class InitialDefinitionActivation(
         await assessment.RequireChangeRightsAsync(workspaceId, live.Definition, preview.Definition, ct);
         if (!preview.Ready)
         {
-            var failures = preview.Diagnostics.Where(d => d.Code is not ("state_mapped" or "field_backfilled")).ToArray();
+            var failures = preview.Diagnostics.Where(d =>
+                d.Code is not ("state_mapped" or "field_backfilled" or "archive_read_changed")).ToArray();
             throw new WorkspaceProblemException(409, "proposal_blocked", "Proposal is blocked")
                 { Diagnostics = failures.Length == 0 ? null : failures };
         }

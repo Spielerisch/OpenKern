@@ -35,6 +35,14 @@ internal static class SetupJson
         return node is JsonArray values ? values.Select(x => x!.GetValue<string>()).ToArray() : [];
     }
 
+    internal static IEnumerable<(string Id, string Label)> PolicyStates(JsonNode? type, bool includeHistorical)
+    {
+        var active = Options(Map(type?["workflow"], "states"));
+        return includeHistorical
+            ? active.Concat(Names(type?["historicalStates"]).Select(id => (id, $"{id} (archived)")))
+            : active;
+    }
+
     internal static string[] StateOrder(JsonNode? flow)
     {
         var states = Map(flow, "states");

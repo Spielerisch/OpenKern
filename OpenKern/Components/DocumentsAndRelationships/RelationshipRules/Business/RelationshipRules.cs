@@ -14,7 +14,7 @@ internal sealed class RelationshipRules(ReferenceTargets targets, IRetiredFields
         IReadOnlyList<StateMapping> mappings, CancellationToken ct)
     {
         var states = FieldBackfill.EligibleLiveTargetStates(field, mappings);
-        if (field.EligibleStates.Count > 0 && states.Length == 0) return ids.ToHashSet();
+        if (states is null) return ids.ToHashSet();
         var eligible = await targets.EligibleIdsAsync(workspaceId, field.TargetType!, ids, states, ct);
         return ids.Except(eligible).ToHashSet();
     }
