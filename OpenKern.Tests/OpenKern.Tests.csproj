@@ -15,6 +15,7 @@
         <PackageReference Include="xunit" Version="2.9.3"/>
         <PackageReference Include="xunit.runner.visualstudio" Version="3.1.5" PrivateAssets="all"/>
         <ProjectReference Include="../OpenKern/OpenKern.csproj"/>
+        <ProjectReference Include="../OpenKern.Mcp/OpenKern.Mcp.csproj"/>
         <ProjectReference Include="../OpenKern.Client/OpenKern.Client.csproj"/>
         <!-- The walkthrough already references the test fixture. Compile its receiver here to exercise it against TestServer. -->
         <Compile Include="../tools/BoardWalkthrough/InventoryReceiver.cs;../tools/BoardWalkthrough/ReceiverConnection.cs"

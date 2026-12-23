@@ -35,3 +35,13 @@ public sealed record BackfillPeople(string TypeId, string FieldId, IReadOnlyDict
 public sealed record RetiringField(string TypeId, string FieldId);
 
 public sealed record PendingProposal(Guid ProposalId, int? BaseVersion);
+
+public sealed record DefinitionChangePreview(
+    int BaseVersion,
+    bool Ready,
+    bool HasAdminMapping,
+    IReadOnlyList<string> MissingDestinations,
+    IReadOnlyList<RetiringField> RetiringFields,
+    IReadOnlyList<DefinitionIssue> DefinitionIssues,
+    IReadOnlyList<MigrationDocumentDiagnostic> Diagnostics,
+    int DiagnosticCount);

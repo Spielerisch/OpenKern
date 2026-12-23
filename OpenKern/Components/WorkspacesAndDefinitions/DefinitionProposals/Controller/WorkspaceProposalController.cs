@@ -24,6 +24,23 @@ public sealed class WorkspaceProposalController(IProposalReview review, IProposa
         return CreatedAtRoute("InspectWorkspaceProposal", new { workspaceId, proposalId = staged.ProposalId }, staged);
     }
 
+    [HttpPost("preview")]
+    [EndpointSummary("Preview a change to the active version without saving a proposal or changing permissions")]
+    public Task<DefinitionChangePreview> Preview(Guid workspaceId, [FromBody] JsonElement definition,
+        [FromQuery] int? baseVersion, CancellationToken ct)
+    {
+        return review.PreviewAsync(workspaceId, definition, baseVersion, ct);
+    }
+
+    [HttpPost("strict")]
+    [EndpointSummary("Stage a proposal against the active version with permissions unchanged")]
+    public async Task<ActionResult<ProposalStaged>> StageStrict(Guid workspaceId, [FromBody] JsonElement definition,
+        [FromQuery] int? baseVersion, CancellationToken ct)
+    {
+        var staged = await edits.StageStrictAsync(workspaceId, definition, baseVersion, ct);
+        return CreatedAtRoute("InspectWorkspaceProposal", new { workspaceId, proposalId = staged.ProposalId }, staged);
+    }
+
     [HttpPut("{proposalId:guid}")]
     public Task<ProposalStaged> Replace(Guid workspaceId, Guid proposalId, [FromBody] JsonElement definition,
         CancellationToken ct)

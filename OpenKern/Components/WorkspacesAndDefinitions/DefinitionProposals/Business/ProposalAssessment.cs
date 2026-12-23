@@ -166,19 +166,22 @@ internal sealed class ProposalAssessment(
     }
 
     public async Task RequireChangeRightsAsync(Guid workspaceId, JsonElement live, JsonElement candidate,
-        CancellationToken ct)
+        CancellationToken ct, bool preservePermissions = false)
     {
         // The permission result must not reveal whether a removed role has direct assignments.
         var removesRole = Model(live).Roles.Keys.Except(Model(candidate).Roles.Keys).Any();
-        if ((removesRole || !JsonElement.DeepEquals(live.GetProperty("claimMappings"), candidate.GetProperty("claimMappings"))) &&
-            !await access.HasWorkspaceActionAsync(workspaceId, live, "assignRoles", ct))
-            throw new WorkspaceProblemException(403, "forbidden",
-                "Removing roles or changing claim mappings requires role-assignment permission.");
-        if (await access.HasWorkspaceActionAsync(workspaceId, live, "manageRoles", ct)) return;
+        var changesMappings = !JsonElement.DeepEquals(live.GetProperty("claimMappings"), candidate.GetProperty("claimMappings"));
+        if ((removesRole || changesMappings) &&
+            (preservePermissions || !await access.HasWorkspaceActionAsync(workspaceId, live, "assignRoles", ct)))
+            throw new WorkspaceProblemException(403, "forbidden", preservePermissions
+                ? "Keep roles and claim mappings unchanged."
+                : "Removing roles or changing claim mappings requires role-assignment permission.");
+        if (!preservePermissions && await access.HasWorkspaceActionAsync(workspaceId, live, "manageRoles", ct)) return;
         if (!JsonElement.DeepEquals(live.GetProperty("roles"), candidate.GetProperty("roles")) ||
             ChangesFieldAccess(live, candidate))
-            throw new WorkspaceProblemException(403, "forbidden",
-                "Changing role permissions requires role-management permission.");
+            throw new WorkspaceProblemException(403, "forbidden", preservePermissions
+                ? "Keep role permissions and access restrictions unchanged."
+                : "Changing role permissions requires role-management permission.");
     }
 
     public IReadOnlyList<DefinitionIssue> CheckMappings(WorkspaceDefinition live, WorkspaceDefinition candidate,

@@ -24,12 +24,17 @@ jobs:
         run: |
           dotnet build OpenKern.slnx -c Release --no-restore
           dotnet test OpenKern.slnx -c Release --no-build
-      - name: Verify the published host and browser client
+      - name: Verify the published host, browser client and MCP server
         run: |
           dotnet publish OpenKern -c Release --no-restore -p:UseAppHost=false -o "$RUNNER_TEMP/host"
           dotnet publish OpenKern.Client -c Release --no-restore -o "$RUNNER_TEMP/client"
+          dotnet publish OpenKern.Mcp -c Release --no-restore -p:UseAppHost=false -o "$RUNNER_TEMP/mcp"
           python3 scripts/verify-client-publish.py "$RUNNER_TEMP/client/wwwroot"
-          for directory in "$RUNNER_TEMP/host" "$RUNNER_TEMP/client/wwwroot"; do
+          # A client disconnect before initialization must close the server without emitting protocol noise.
+          OpenKern__BaseUrl=http://127.0.0.1 OpenKern__AccessToken=smoke-test \
+            timeout 20s dotnet "$RUNNER_TEMP/mcp/OpenKern.Mcp.dll" </dev/null > "$RUNNER_TEMP/mcp.stdout"
+          test ! -s "$RUNNER_TEMP/mcp.stdout"
+          for directory in "$RUNNER_TEMP/host" "$RUNNER_TEMP/client/wwwroot" "$RUNNER_TEMP/mcp"; do
             cmp LICENSE "$directory/LICENSE"
             cmp THIRD-PARTY-NOTICES.txt "$directory/THIRD-PARTY-NOTICES.txt"
           done

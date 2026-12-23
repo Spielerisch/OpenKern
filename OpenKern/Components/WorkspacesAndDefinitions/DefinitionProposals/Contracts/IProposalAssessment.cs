@@ -12,7 +12,8 @@ internal interface IProposalAssessment
     Task<ResolvedDefinition> ResolveAsync(Guid workspaceId, ActiveDefinition live, ProposalCandidate proposal,
         CancellationToken ct);
 
-    Task RequireChangeRightsAsync(Guid workspaceId, JsonElement live, JsonElement candidate, CancellationToken ct);
+    Task RequireChangeRightsAsync(Guid workspaceId, JsonElement live, JsonElement candidate, CancellationToken ct,
+        bool preservePermissions = false);
 
     IReadOnlyList<DefinitionIssue> CheckMappings(WorkspaceDefinition live, WorkspaceDefinition candidate,
         IReadOnlyList<StateMapping> mappings);

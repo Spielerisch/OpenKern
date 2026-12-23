@@ -15,6 +15,8 @@ REST client → Controller → Contracts → Business → DataAccess → Postgre
 
 The host and browser client depend on OpenKern.Shared for workspace API models and portable validation. The client follows the same capability groups and uses BlazorBlueprint for its interface. [Frontend architecture and component inventory](frontend-architecture.md)
 
+[OpenKern.Mcp](mcp.md) is a standalone stdio server for agent clients. It uses the public models in OpenKern.Shared and calls the REST API under one configured identity. The host owns all authorization decisions and writes. The adapter limits the available operations and never exposes activation.
+
 ## Internal structure
 
 In Rider, expand `OpenKern → Components`. The five folders match the groups in the component ownership tables below. Each component lives at `OpenKern/Components/<Group>/<Component>/` and contains the layers it needs. For example, `Components/DocumentsAndRelationships/Documents/Contracts/` holds the Documents contracts. The folders define namespaces within the single OpenKern assembly.

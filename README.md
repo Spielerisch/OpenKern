@@ -1,6 +1,6 @@
 # OpenKern
 
-OpenKern runs document-based business applications from versioned JSON definitions. The included [issue tracker](examples/issue-tracker.json) and [inventory application](examples/inventory.json) share one ASP.NET Core host and PostgreSQL database. Change a workflow, preview its effect on existing records and activate it while preserving document identity and history. Use the REST API directly or open the optional Blazor WebAssembly client.
+OpenKern runs document-based business applications from versioned JSON definitions. The included [issue tracker](examples/issue-tracker.json) and [inventory application](examples/inventory.json) share one ASP.NET Core host and PostgreSQL database. Change a workflow, preview its effect on existing records and activate it while preserving document identity and history. Use the REST API, open the optional Blazor WebAssembly client or [connect an agent through MCP](docs/mcp.md).
 
 **Developer preview** · [Quick start](#quick-start) · [Create an application](examples/README.md) · [Configuration](docs/configuration.md) · [Architecture](docs/architecture.md) · [Preview limits](#preview-limits)
 
@@ -23,6 +23,8 @@ Wait for **Demo ready**. Open [localhost:5194](http://localhost:5194), choose **
 - **Workshop reservations** — [Book a drill](docs/browser-walkthrough.md#book-equipment) and see the booking desk reject an overlapping reservation.
 
 All four [local demo accounts](docs/browser-walkthrough.md#demo-accounts) use password `b` across the three workspaces. Use `reader` for records and history, `editor` for edits and workflows, `workspace-admin` for workspace configuration and administration, or `admin` for installation settings and service connections.
+
+With the demo running, [connect Codex](docs/mcp.md#try-it-with-codex) to find open issues and low stock under the same account permissions. The separate Model Context Protocol (MCP) server starts read-only. Document writes and proposal submission are separate opt-ins. Activation stays with a human reviewer.
 
 Press **Ctrl+C** to stop the demo and dispose of the containers. Run the command again for fresh records. Use these development identities only in the local demo.
 

@@ -11,6 +11,20 @@ namespace OpenKern.Components.WorkspacesAndDefinitions.DefinitionProposals.Busin
 
 internal sealed class ProposalReview(SerializableWrite transactions) : IProposalReview, IProposalEdits
 {
+    public Task<DefinitionChangePreview> PreviewAsync(Guid workspaceId, JsonElement definition, int? baseVersion,
+        CancellationToken ct)
+    {
+        return transactions.RunAsync<ProposalCommands, DefinitionChangePreview>((command, token) =>
+            command.PreviewAsync(workspaceId, definition, baseVersion, token), ct);
+    }
+
+    public Task<ProposalStaged> StageStrictAsync(Guid workspaceId, JsonElement definition, int? baseVersion,
+        CancellationToken ct)
+    {
+        return transactions.RunAsync<ProposalCommands, ProposalStaged>((command, token) =>
+            command.StageStrictAsync(workspaceId, definition, baseVersion, token), ct);
+    }
+
     public Task<ProposalStaged> StageAsync(Guid workspaceId, JsonElement definition, int? baseVersion,
         CancellationToken ct)
     {
@@ -71,6 +85,46 @@ internal sealed class ProposalCommands(
         return await assessment.InspectAsync(workspaceId, live, candidate, candidate.Mappings, false, ct);
     }
 
+    public async Task<DefinitionChangePreview> PreviewAsync(Guid workspaceId, JsonElement definition, int? baseVersion,
+        CancellationToken ct)
+    {
+        var (live, candidate) = await StrictCandidateAsync(workspaceId, definition, baseVersion, ct);
+        var review = await assessment.InspectAsync(workspaceId, live, candidate, [], false, ct);
+        return new DefinitionChangePreview(live.Version, review.Ready, review.HasAdminMapping,
+            review.MissingDestinations, review.RetiringFields, review.DefinitionIssues,
+            review.Diagnostics.Take(25).ToArray(), review.Diagnostics.Count);
+    }
+
+    public async Task<ProposalStaged> StageStrictAsync(Guid workspaceId, JsonElement definition, int? baseVersion,
+        CancellationToken ct)
+    {
+        var (live, candidate) = await StrictCandidateAsync(workspaceId, definition, baseVersion, ct);
+        var id = proposals.Stage(workspaceId, live.Version, candidate.Definition);
+        return new ProposalStaged(workspaceId, id, live.Version);
+    }
+
+    private async Task<(ActiveDefinition Live, ProposalCandidate Candidate)> StrictCandidateAsync(Guid workspaceId,
+        JsonElement definition, int? baseVersion, CancellationToken ct)
+    {
+        var live = await RequireActiveAsync(workspaceId, ct);
+        await versions.GetAuthorizedAsync(workspaceId, "readDefinition", ct);
+        if (baseVersion is null)
+            throw new WorkspaceProblemException(400, "base_version_required", "Supply the active baseVersion.");
+        if (baseVersion != live.Version)
+            throw new WorkspaceProblemException(409, "definition_changed", "Reload the active definition and review the change.");
+        var candidate = Validate(definition);
+        await assessment.RequireChangeRightsAsync(workspaceId, live.Definition, candidate, ct, preservePermissions: true);
+        return (live, new ProposalCandidate(Guid.Empty, live.Version, null, candidate, null));
+    }
+
+    private JsonElement Validate(JsonElement definition)
+    {
+        var validation = validator.Validate(definition);
+        return validation.Definition?.Original ??
+            throw new WorkspaceProblemException(422, "invalid_definition", "Invalid workspace definition.")
+                { Errors = validation.Issues };
+    }
+
     public async Task<ProposalStaged> StageAsync(Guid workspaceId, Guid? proposalId, JsonElement definition,
         int? baseVersion, CancellationToken ct)
     {
@@ -80,19 +134,16 @@ internal sealed class ProposalCommands(
                 "Edit the initial proposal before activation.");
         if (proposalId is { } id)
             ProposalRevision.Check(http, await proposals.GetAsync(workspaceId, id, ct), live?.Version);
-        var validation = validator.Validate(definition);
-        if (validation.Definition is null)
-            throw new WorkspaceProblemException(422, "invalid_definition", "Invalid workspace definition.")
-                { Errors = validation.Issues };
+        var candidate = Validate(definition);
         if (live is null)
         {
             var initial = proposalId!.Value;
-            await proposals.ReplaceAsync(workspaceId, initial, null, validation.Definition.Original, ct);
+            await proposals.ReplaceAsync(workspaceId, initial, null, candidate, ct);
             return new ProposalStaged(workspaceId, initial, null);
         }
 
         var version = baseVersion ?? live.Version;
-        var submitted = new ProposalCandidate(Guid.Empty, version, null, validation.Definition.Original, null);
+        var submitted = new ProposalCandidate(Guid.Empty, version, null, candidate, null);
         if (version == live.Version)
         {
             await assessment.RequireChangeRightsAsync(workspaceId, live.Definition, submitted.Definition, ct);

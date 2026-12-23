@@ -34,6 +34,12 @@ For an active workspace, `GET /api/workspaces/{w}/proposals` lists pending propo
 
 Save any mapping changes with PUT to the proposal’s `/mappings` endpoint. After correcting a proposal, use that endpoint to confirm or clear previous mappings. Review the saved proposal and POST `{}` to `/apply` with its new revision. Activation uses only the saved mappings. Supplying different mappings or trying to confirm previous choices during activation returns `409 mappings_not_reviewed`. The activation transaction rechecks permissions, bindings, records and readiness.
 
+## Preview without saving
+
+For changes that preserve permissions, send a complete candidate definition to `POST /api/workspaces/{w}/proposals/preview?baseVersion=N`. This evaluates the active records without saving a proposal. It returns readiness, missing destinations, retiring fields, definition issues, the number of visible diagnostics and up to 25 of those diagnostics under [live permissions](access.md#migration-preview-access).
+
+To stage the candidate for human review, send the same body to `POST /api/workspaces/{w}/proposals/strict?baseVersion=N`. Both routes require `readDefinition` and `editDefinition`. They reject changes to roles, claim mappings or access restrictions even for administrators. A stale base returns `409 definition_changed`. Staging creates a new proposal and can succeed with unresolved migration blockers. Review the saved proposal before applying it. [MCP example](../mcp.md#c-preview-a-configuration-change) · [REST tests](../../OpenKern.Tests/StrictProposalTests.cs)
+
 ## Provision and stage
 
 For installation-managed provisioning, apply the PostgreSQL migrations and configure a stable workspace UUID in `StartupProvisioning:Workspaces:{workspaceId}:DefinitionFile`. Use an absolute JSON file path or one relative to the host’s content root. Configure the workspace’s destination bindings before its first boot. An issue-tracker deployment can use the following host configuration with the example file mounted at the indicated path.
