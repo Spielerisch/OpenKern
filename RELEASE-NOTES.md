@@ -13,6 +13,12 @@ This local release candidate includes the ASP.NET Core host and the optional Bla
 
 ## Upgrade and verification
 
+Update transition check receivers before upgrading the host. Return HTTP 200 with `{"accepted":true}` to approve or `{"accepted":false}` to decline. An empty response or HTTP 202 leaves the attempt pending for retry. Pending transitions with several checks may request earlier approvals again. Notification receivers can continue to acknowledge committed revisions with HTTP 204.
+
+Update API clients to send the quoted preview revision in `If-Match` on all proposal changes and activations. Save state mappings before reviewing and applying them. For the first workflow on an existing type, map an explicit `"from":null` to its initial state. Review the archive diagnostics when removing states and use `historicalStates` to keep captured state IDs available to access policies.
+
+CSV exports use the candidate IDs and order from the start of the download. The host checks current permissions and field values while streaming. Each export holds a PostgreSQL session and uses temporary storage for the ordered IDs.
+
 Install ASP.NET Core 10.0.16 or a later 10.0 servicing patch. Stop the previous deployment and back up the database, receipt key, Data Protection key ring and configuration before applying `host/migrations.sql`. The script advances the previous browser release from 14 to 17 migrations, adding editable connections, workflow wakeups and proposal backfills. Follow the deployment guide for browser authentication, verification and rollback.
 
 The Docker rehearsal uses synthetic data on one machine. Measure off-site restore time, failover orchestration and large CSV downloads on the intended infrastructure before production rollout. The browser prepares a file from the response stream and requires local space for the download.
