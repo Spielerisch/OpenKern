@@ -31,7 +31,7 @@ internal sealed class SearchQueries(IDocumentAccess access, SearchStore store)
 {
     public async Task<SearchPage> SearchAsync(Guid workspaceId, SearchRequest request, CancellationToken ct)
     {
-        var actor = await access.ForCallerAsync(workspaceId, ct);
+        var actor = await access.ForQueryAsync(workspaceId, ct);
         if (!actor.HasWorkspaceAccess)
             throw new WorkspaceProblemException(403, "forbidden", "Workspace access is required.");
         return await store.SearchAsync(workspaceId, actor, request, ct);

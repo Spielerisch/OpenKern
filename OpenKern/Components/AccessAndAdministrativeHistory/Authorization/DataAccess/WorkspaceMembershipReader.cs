@@ -15,7 +15,7 @@ internal sealed record ActorGrantRow(JsonElement Definition, string[] AssignedRo
 internal sealed class WorkspaceMembershipReader(OpenKernDbContext db)
 {
     public async Task<(WorkspaceDefinition Definition, string[] AssignedRoles, HashSet<Guid> DirectReads)>
-        ReadGrantsAsync(Guid workspaceId, ActorIdentity actor, CancellationToken ct)
+        ReadGrantsAsync(Guid workspaceId, ActorIdentity actor, CancellationToken ct, bool probeOnly)
     {
         var row = await db.Database.SqlQuery<ActorGrantRow>($"""
             SELECT v.definition AS "Definition",
@@ -24,7 +24,7 @@ internal sealed class WorkspaceMembershipReader(OpenKernDbContext db)
                            AND a.subject = {actor.Subject}) AS "AssignedRoles",
                    ARRAY(SELECT g.document_id FROM document_read_grants g
                          WHERE g.workspace_id = v.workspace_id AND g.issuer = {actor.Issuer}
-                           AND g.subject = {actor.Subject}) AS "DirectReads"
+                           AND g.subject = {actor.Subject} LIMIT {(probeOnly ? 1 : (int?)null)}) AS "DirectReads"
             FROM workspaces w
             JOIN active_definitions active ON w.id = active.workspace_id
             JOIN definition_versions v ON v.workspace_id = active.workspace_id AND v.version = active.version

@@ -1,4 +1,5 @@
 using System.Text.Json;
+using OpenKern.Components.DocumentsAndRelationships.RelationshipRules.Contracts;
 using OpenKern.Components.AccessAndAdministrativeHistory.Authorization.Contracts;
 using OpenKern.Components.DocumentsAndRelationships.Documents.Contracts;
 using OpenKern.Components.DocumentsAndRelationships.Documents.Data;
@@ -12,7 +13,7 @@ using OpenKern.CrossCutting.Persistence;
 
 namespace OpenKern.Components.QueriesAndExport.Views.Business;
 
-internal sealed class SharedViews(SerializableWrite transaction) : ISharedViews, IViewExportRows
+internal sealed class SharedViews(SerializableWrite transaction) : ISharedViews
 {
     public Task<WorkspaceCatalog> ListWorkspacesAsync(string? language, CancellationToken ct)
     {
@@ -65,22 +66,12 @@ internal sealed class SharedViews(SerializableWrite transaction) : ISharedViews,
         return transaction.RunAsync<SharedViewQuery, ViewPage>(async (query, token) =>
             (await query.RunAsync(workspaceId, "", "active", offset, limit, token, null, language, custom: table, text: text)).Page, ct);
     }
-
-    public Task<ViewQueryResult> ReadAsync(Guid workspaceId, string viewId, string scope, IReadOnlySet<Guid> exported,
-        bool headerOnly, CancellationToken ct, string? text, string? sortDirection)
-    {
-        if (sortDirection is not (null or "asc" or "desc"))
-            throw new WorkspaceProblemException(400, "invalid_sort", "Choose asc or desc for the published sort field.");
-        if (scope is not ("active" or "archived" or "both"))
-            throw new WorkspaceProblemException(400, "invalid_scope", "Choose active, archived or both.");
-        return transaction.RunAsync<SharedViewQuery, ViewQueryResult>((query, token) =>
-            query.RunAsync(workspaceId, viewId, scope, 0, headerOnly ? 0 : 1, token, exported, sortDirection: sortDirection, text: text), ct);
-    }
 }
 
 internal sealed class SharedViewQuery(
     IDocumentAccess access,
     ViewDocuments documents,
+    IExportCursor cursor,
     IDeletedReferenceReads deletedReferences,
     ITransitionAttempts attempts,
     IWorkspaceAccess workspaceAccess,
@@ -109,7 +100,7 @@ internal sealed class SharedViewQuery(
         CancellationToken ct)
     {
         RequestedLanguage.RequireValid(language);
-        var reader = await access.ForCallerAsync(workspaceId, ct);
+        var reader = await access.ForQueryAsync(workspaceId, ct);
         if (!await access.CanDiscoverAsync(workspaceId, reader, ct)) throw Forbidden();
         var labels = new DefinitionLabels(reader.Definition, language);
         var views = new List<SharedViewEntry>();
@@ -126,10 +117,10 @@ internal sealed class SharedViewQuery(
     }
 
     public async Task<ViewQueryResult> RunAsync(Guid workspaceId, string viewId, string scope, int offset, int limit,
-        CancellationToken ct, IReadOnlySet<Guid>? exported, string? language = null, string? sortDirection = null,
+        CancellationToken ct, Guid[]? batchIds, string? language = null, string? sortDirection = null,
         DocumentTableQuery? custom = null, string? text = null)
     {
-        var reader = await access.ForCallerAsync(workspaceId, ct);
+        var reader = await access.ForQueryAsync(workspaceId, ct);
         if (!reader.HasWorkspaceAccess) throw Forbidden();
         SharedViewDefinition? view;
         if (custom is not null)
@@ -149,13 +140,39 @@ internal sealed class SharedViewQuery(
             };
 
         var type = reader.Definition.DocumentTypes[view.TypeId];
-        var owners = await ReadableViewRowsAsync(workspaceId, ct, exported, view, reader, type) ?? throw Forbidden();
+        var owners = await ReadableViewRowsAsync(workspaceId, ct, batchIds, view, reader, type) ?? throw Forbidden();
 
-        owners = documents.Search(owners, workspaceId, reader, view.TypeId, text);
+        owners = documents.Search(owners, reader, view.TypeId, text);
 
         var executionView = ViewDateRanges.Resolve(view, DateOnly.FromDateTime(DateTime.UtcNow));
-        var (page, total) = await documents.PageAsync(owners, type, executionView, scope, offset, limit, ct, exported is null);
-        var pending = exported is null && page.Count != 0
+        if (batchIds is { Length: 0 })
+        {
+            await cursor.DeclareAsync(ViewDocuments.Ordered(ViewDocuments.Matching(owners, type, executionView, scope),
+                type, executionView), ct);
+            var columns = view.Columns.Where(c => reader.CanSeeField(view.TypeId, c)).ToArray();
+            if (columns.Any(c => reader.FieldReadStates(type.Fields[c]).Count > 0))
+            {
+                var visibleStates = await ViewDocuments.StatesAsync(ViewDocuments.InScope(owners, scope), ct);
+                columns = columns.Where(c => reader.FieldReadStates(type.Fields[c]).Count == 0 ||
+                                             reader.FieldReadStates(type.Fields[c]).Any(visibleStates.Contains)).ToArray();
+            }
+            return new ViewQueryResult(new ViewPage([], 0), columns);
+        }
+
+        var (page, total) = await documents.PageAsync(owners, type, executionView, scope, offset, limit, ct, batchIds is null);
+        var references = new HashSet<Guid>();
+        foreach (var row in page)
+            foreach (var field in row.Fields.EnumerateObject())
+                if (type.Fields.GetValueOrDefault(field.Name)?.TargetType is { } target && reader.ReadQueries.ContainsKey(target))
+                    references.UnionWith(ReferenceIds.Read(field.Value));
+        if (batchIds is null && view.Filter is { } referenceFilter)
+            foreach (var term in referenceFilter.AllConditions())
+                if (term.Field is { } id && type.Fields[id].TargetType is not null &&
+                    term.Value.ValueKind == JsonValueKind.String && Guid.TryParse(term.Value.GetString(), out var targetId))
+                    references.Add(targetId);
+        reader = await access.ResolveReferencesAsync(reader, references, ct);
+
+        var pending = batchIds is null && page.Count != 0
             ? await attempts.PendingDocumentsAsync(workspaceId, page.Select(row => row.DocumentId).ToArray(), ct)
             : [];
         var catalog = new DefinitionLabels(reader.Definition, language);
@@ -170,7 +187,7 @@ internal sealed class SharedViewQuery(
                     rowReader.TryProjectValue(view.TypeId, column, value, out var projected))
                     cells[column] = projected;
             Dictionary<string, JsonElement>? card = null;
-            if (exported is null && view.Card.Count > 0)
+            if (batchIds is null && view.Card.Count > 0)
             {
                 card = [];
                 foreach (var field in view.Card.Values.Distinct())
@@ -181,56 +198,40 @@ internal sealed class SharedViewQuery(
 
             items.Add(row with
             {
-                Fields = JsonSerializer.SerializeToElement(cells), CardFields = card, Capabilities = exported is null
+                Fields = JsonSerializer.SerializeToElement(cells), CardFields = card, Capabilities = batchIds is null
                     ? rowReader.Capabilities(view.TypeId, row.Archived, pending.Contains(row.DocumentId), typeLabels)
                     : null
             });
         }
 
+        if (batchIds is not null) return new ViewQueryResult(new ViewPage(items, 0), []);
         var result = new ViewPage(await deletedReferences.MarkPageAsync(workspaceId, view.TypeId, reader, items, ct),
             total);
-        if (exported is null)
-        {
-            var display = await presentation.DescribeAsync(workspaceId, viewId, reader, catalog, typeLabels,
-                ViewDocuments.Matching(owners, type, executionView, scope), result.Items, ct, custom is null ? null : view);
-            result = result with { Presentation = display with
-                { Sort = view.Sort, CanExport = custom is null && reader.CanAct(view.TypeId, "export") } };
-        }
-
-        if (custom is null && exported is null && reader.Definition.Appearance is { } appearance)
+        var display = await presentation.DescribeAsync(workspaceId, viewId, reader, catalog, typeLabels,
+            ViewDocuments.Matching(owners, type, executionView, scope), result.Items, ct, custom is null ? null : view);
+        result = result with { Presentation = display with
+            { Sort = view.Sort, CanExport = custom is null && reader.CanAct(view.TypeId, "export") } };
+        if (custom is null && reader.Definition.Appearance is { } appearance)
             result = result with
             {
                 Appearance = ViewAppearance.Project(appearance, reader, viewId, view.TypeId, result.Items)
             };
         if (custom is null && language is not null)
             result = result with { Labels = PageLabels(reader, viewId, view.TypeId, result.Items, language) };
-        if (exported is null || limit != 0) return new ViewQueryResult(result, []);
-
-        var columns = view.Columns.Where(c => reader.CanSeeField(view.TypeId, c)).ToArray();
-        if (columns.Any(c => reader.FieldReadStates(type.Fields[c]).Count > 0))
-        {
-            var visibleStates = await ViewDocuments.StatesAsync(ViewDocuments.InScope(owners, scope), ct);
-            columns = columns.Where(c => reader.FieldReadStates(type.Fields[c]).Count == 0 ||
-                                         reader.FieldReadStates(type.Fields[c]).Any(visibleStates.Contains)).ToArray();
-        }
-
-        return new ViewQueryResult(result, columns);
+        return new ViewQueryResult(result, []);
     }
 
     private async Task<IQueryable<BusinessDocument>?> ReadableViewRowsAsync(Guid workspaceId, CancellationToken ct,
-        IReadOnlySet<Guid>? exported,
+        Guid[]? batchIds,
         SharedViewDefinition view, DocumentAuthority reader, DocumentTypeDefinition type)
     {
         var owners = await documents.ReadableTypeAsync(workspaceId, view.TypeId, reader, ct);
         if (owners is null) return null;
         var readableOwners = owners;
-        if (exported is not null)
+        if (batchIds is not null)
         {
             if (!reader.CanAct(view.TypeId, "export")) return null;
-            var seen = exported.ToArray();
-            if (seen.Length > 0) owners = owners.Where(d => !seen.Contains(d.DocumentId));
-            if (type.ActionStates.TryGetValue("export", out var states))
-                owners = owners.Where(d => states.Contains(d.State!));
+            owners = ViewDocuments.Exportable(owners, batchIds, reader.ActionStates(type, "export"));
         }
 
         var fields = view.Filter?.AllConditions().Select(c => c.Field).OfType<string>() ?? [];
@@ -246,9 +247,9 @@ internal sealed class SharedViewQuery(
             }
 
             if (fieldRule.ShowRestrictedIds || fieldRule.TargetType is not { } targetType ||
-                reader.ReadableDocumentIds(targetType) is not { } targetIds) continue;
+                !reader.ReadQueries.TryGetValue(targetType, out var targets)) continue;
             if (await documents.ReadableTypeAsync(workspaceId, targetType, reader, ct) is null) return null;
-            owners = ViewDocuments.WithReadableReference(owners, field, targetIds);
+            owners = ViewDocuments.WithReadableReference(owners, field, targets);
         }
 
         return owners;

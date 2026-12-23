@@ -1,4 +1,5 @@
 using System.Text.Json;
+using OpenKern.Components.DocumentsAndRelationships.Documents.Data;
 using OpenKern.Components.WorkspacesAndDefinitions.DefinitionProposals.Contracts;
 using OpenKern.Components.DocumentsAndRelationships.RelationshipRules.Contracts;
 using OpenKern.Components.WorkspacesAndDefinitions.Configuration.Contracts;
@@ -13,6 +14,9 @@ internal interface IDocumentAccess
     Task<List<CallerWorkspace>> CallerWorkspacesAsync(CancellationToken ct);
     Task<bool> CanDiscoverAsync(Guid workspaceId, DocumentAuthority reader, CancellationToken ct);
     Task<DocumentAuthority> ForCallerAsync(Guid workspaceId, CancellationToken ct);
+    Task<DocumentAuthority> ForQueryAsync(Guid workspaceId, CancellationToken ct);
+    Task<DocumentAuthority> ResolveReferencesAsync(DocumentAuthority reader, IReadOnlySet<Guid> candidates,
+        CancellationToken ct);
     Task<DocumentAuthority> ForActorAsync(Guid workspaceId, ActorIdentity actor, CancellationToken ct);
     Task TrackCallerAsync(Guid workspaceId, DocumentAuthority authority, CancellationToken ct);
 }
@@ -39,6 +43,11 @@ internal sealed partial record DocumentAuthority(
     internal IReadOnlyDictionary<string, IReadOnlySet<Guid>> ReadScopes { get; init; } =
         new Dictionary<string, IReadOnlySet<Guid>>();
 
+    // Collection reads compose these restrictions in SQL. Only page-local references
+    // are resolved into ReadScopes before projecting individual values.
+    internal IReadOnlyDictionary<string, IQueryable<BusinessDocument>> ReadQueries { get; init; } =
+        new Dictionary<string, IQueryable<BusinessDocument>>();
+
     private bool Bound { get; init; }
     private string? State { get; init; }
     private JsonElement Fields { get; init; }
@@ -48,8 +57,12 @@ internal sealed partial record DocumentAuthority(
     // A null set means type-wide read. Otherwise only the individually granted IDs are visible.
     public IReadOnlySet<Guid>? ReadableDocumentIds(string typeId)
     {
-        return ReadScopes.TryGetValue(typeId, out var ids) ? ids : HasTypeGrant(typeId, "read") ? null : DirectReads;
+        if (ReadScopes.TryGetValue(typeId, out var ids)) return ids;
+        if (ReadQueries.ContainsKey(typeId)) return EmptyIds;
+        return HasTypeGrant(typeId, "read") ? null : DirectReads;
     }
+
+    private static readonly IReadOnlySet<Guid> EmptyIds = new HashSet<Guid>();
 
     public DocumentAuthority ForState(string? state)
     {

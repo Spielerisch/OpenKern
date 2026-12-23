@@ -47,24 +47,47 @@ internal sealed class DocumentAccess(
     {
         if (reader.HasWorkspaceRole) return true;
         if (!reader.HasWorkspaceAccess) return false;
+        if (reader.ReadQueries.Count > 0)
+        {
+            foreach (var rows in reader.ReadQueries.Values)
+                if (await store.AnyAsync(rows, ct)) return true;
+            return false;
+        }
         var targets = await store.GrantedDocumentsAsync(workspaceId, reader.Actor, ct);
         return targets.Any(d => reader.CanReadDocument(d.TypeId, d.DocumentId));
     }
 
-    public async Task<DocumentAuthority> ForCallerAsync(Guid workspaceId, CancellationToken ct)
+    public Task<DocumentAuthority> ForCallerAsync(Guid workspaceId, CancellationToken ct) =>
+        ResolveCallerAsync(workspaceId, false, ct);
+
+    public Task<DocumentAuthority> ForQueryAsync(Guid workspaceId, CancellationToken ct) =>
+        ResolveCallerAsync(workspaceId, true, ct);
+
+    public Task<DocumentAuthority> ResolveReferencesAsync(DocumentAuthority reader, IReadOnlySet<Guid> candidates,
+        CancellationToken ct) => store.ResolveReferencesAsync(reader, candidates, ct);
+
+    private async Task<DocumentAuthority> ResolveCallerAsync(Guid workspaceId, bool query, CancellationToken ct)
     {
         var caller = Caller;
         var actor = new ActorIdentity(caller.FindFirstValue("iss")!, caller.FindFirstValue("sub")!);
-        var (definition, assigned, direct) = await memberships.ReadGrantsAsync(workspaceId, actor, ct);
+        var (definition, assigned, direct) = await memberships.ReadGrantsAsync(workspaceId, actor, ct, query);
         var roles = definition.ClaimMappings.Where(m => caller.Claims.Any(c => c.Type == m.Claim && c.Value == m.Value))
             .Select(m => m.Role).ToHashSet(StringComparer.Ordinal);
         roles.UnionWith(assigned.Where(definition.Roles.ContainsKey));
-        return await ResolveReadScopesAsync(workspaceId, actor, definition, roles, direct, ct);
+        if (!query) return await ResolveReadScopesAsync(workspaceId, actor, definition, roles, direct, ct);
+
+        var reader = new DocumentAuthority(actor, definition, roles, direct);
+        return reader with
+        {
+            ReadQueries = definition.DocumentTypes.Where(pair =>
+                    !reader.HasTypeGrant(pair.Key, "read") || reader.ActionStates(pair.Value, "read") is not null)
+                .ToDictionary(pair => pair.Key, pair => store.Readable(workspaceId, pair.Key, reader))
+        };
     }
 
     public async Task<DocumentAuthority> ForActorAsync(Guid workspaceId, ActorIdentity actor, CancellationToken ct)
     {
-        var (definition, assigned, direct) = await memberships.ReadGrantsAsync(workspaceId, actor, ct);
+        var (definition, assigned, direct) = await memberships.ReadGrantsAsync(workspaceId, actor, ct, false);
         if (actor.Issuer !=
             await TrustedIssuer.ReadAsync(authentication.Get(JwtBearerDefaults.AuthenticationScheme), ct))
             return new DocumentAuthority(actor, definition, new HashSet<string>(), new HashSet<Guid>());
@@ -89,13 +112,9 @@ internal sealed class DocumentAccess(
         var scopes = new Dictionary<string, IReadOnlySet<Guid>>();
         foreach (var (typeId, type) in definition.DocumentTypes)
         {
-            var rules = authority.ConditionalReads(typeId).ToArray();
-            var fullRead = authority.HasTypeGrant(typeId, "read");
-            var restricted = type.ActionStates.TryGetValue("read", out var allowedStates);
-            if (!restricted && (fullRead || rules.Length == 0)) continue;
-            var filter = new DocumentReadFilter(allowedStates, fullRead ? null : directGrants.ToArray(),
-                rules, type.Conditions);
-            scopes[typeId] = await store.MatchingIdsAsync(workspaceId, typeId, actor, filter, ct);
+            if (!type.ActionStates.ContainsKey("read") &&
+                (authority.HasTypeGrant(typeId, "read") || !authority.ConditionalReads(typeId).Any())) continue;
+            scopes[typeId] = await store.MatchingIdsAsync(workspaceId, typeId, authority, ct);
         }
 
         return authority with { ReadScopes = scopes };

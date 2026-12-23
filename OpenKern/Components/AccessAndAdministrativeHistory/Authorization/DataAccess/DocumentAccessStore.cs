@@ -12,16 +12,17 @@ namespace OpenKern.Components.AccessAndAdministrativeHistory.Authorization.DataA
 
 internal sealed record GrantedDocument(string TypeId, Guid DocumentId);
 
-// Null DirectIds means the actor has type-wide read access, still subject to the allowed states.
-internal sealed record DocumentReadFilter(string[]? AllowedStates, Guid[]? DirectIds, ReadCondition[] Rules,
-    IReadOnlyDictionary<string, SavedCondition> Conditions);
 
 internal interface IDocumentAccessStore
 {
+    IQueryable<BusinessDocument> Readable(Guid workspaceId, string typeId, DocumentAuthority reader);
+    Task<bool> AnyAsync(IQueryable<BusinessDocument> rows, CancellationToken ct);
+    Task<DocumentAuthority> ResolveReferencesAsync(DocumentAuthority reader, IReadOnlySet<Guid> candidates,
+        CancellationToken ct);
     Task<HashSet<Guid>> DirectReadsAsync(Guid workspaceId, ActorIdentity actor, CancellationToken ct);
     Task<List<GrantedDocument>> GrantedDocumentsAsync(Guid workspaceId, ActorIdentity actor, CancellationToken ct);
-    Task<HashSet<Guid>> MatchingIdsAsync(Guid workspaceId, string typeId, ActorIdentity actor,
-        DocumentReadFilter filter, CancellationToken ct);
+    Task<HashSet<Guid>> MatchingIdsAsync(Guid workspaceId, string typeId, DocumentAuthority actor,
+        CancellationToken ct);
 }
 
 internal sealed class DocumentAccessStore(OpenKernDbContext db) : IDocumentAccessStore
@@ -35,47 +36,65 @@ internal sealed class DocumentAccessStore(OpenKernDbContext db) : IDocumentAcces
                 select new GrantedDocument(document.TypeId, document.DocumentId)).ToListAsync(ct);
     }
 
-    public Task<HashSet<Guid>> MatchingIdsAsync(Guid workspaceId, string typeId, ActorIdentity actor,
-        DocumentReadFilter filter, CancellationToken ct)
+    public Task<HashSet<Guid>> MatchingIdsAsync(Guid workspaceId, string typeId, DocumentAuthority actor,
+        CancellationToken ct)
+    {
+        return Readable(workspaceId, typeId, actor).Select(d => d.DocumentId).ToHashSetAsync(ct);
+    }
+
+    public IQueryable<BusinessDocument> Readable(Guid workspaceId, string typeId, DocumentAuthority reader)
+    {
+        var type = reader.Definition.DocumentTypes[typeId];
+        return Matching(workspaceId, typeId, reader.Actor, reader.ActionStates(type, "read"),
+            reader.HasTypeGrant(typeId, "read"), reader.ConditionalReads(typeId), type.Conditions);
+    }
+
+    public Task<bool> AnyAsync(IQueryable<BusinessDocument> rows, CancellationToken ct) => rows.AnyAsync(ct);
+
+    public async Task<DocumentAuthority> ResolveReferencesAsync(DocumentAuthority reader, IReadOnlySet<Guid> candidates,
+        CancellationToken ct)
+    {
+        if (candidates.Count == 0 || reader.ReadQueries.Count == 0) return reader;
+        var ids = candidates.ToArray();
+        var scopes = new Dictionary<string, IReadOnlySet<Guid>>();
+        foreach (var (type, rows) in reader.ReadQueries)
+            scopes[type] = await rows.Where(d => ids.Contains(d.DocumentId)).Select(d => d.DocumentId).ToHashSetAsync(ct);
+        return reader with { ReadScopes = scopes };
+    }
+
+    private IQueryable<BusinessDocument> Matching(Guid workspaceId, string typeId, ActorIdentity actor,
+        string[]? states, bool fullRead, IEnumerable<ReadCondition> rules,
+        IReadOnlyDictionary<string, SavedCondition> conditions)
     {
         var rows = db.Read<BusinessDocument>().Where(d => d.WorkspaceId == workspaceId && d.TypeId == typeId);
-        if (filter.AllowedStates is { } states) rows = rows.Where(d => states.Contains(d.State!));
-        if (filter.DirectIds is { } ids)
+        if (states is not null) rows = rows.Where(d => states.Contains(d.State!));
+        if (fullRead) return rows;
+
+        var grants = db.Read<DocumentReadGrant>().Where(g => g.WorkspaceId == workspaceId &&
+            g.Issuer == actor.Issuer && g.Subject == actor.Subject);
+        Expression<Func<BusinessDocument, bool>> permitted = d => grants.Any(g => g.DocumentId == d.DocumentId);
+        foreach (var rule in rules)
         {
-            var permitted = rows.Where(d => ids.Contains(d.DocumentId));
-            foreach (var rule in filter.Rules)
+            Expression<Func<BusinessDocument, bool>> match;
+            if (rule.Condition is { } id)
+                match = ConditionPredicate(actor, conditions[id]);
+            else if (rule.Creator)
             {
-                IQueryable<BusinessDocument> matches;
-                if (rule.Condition is { } id)
-                {
-                    var condition = filter.Conditions[id];
-                    var predicate = ConditionPredicate(actor, condition);
-                    matches = rows.Where(predicate);
-                }
-                else if (rule.Creator)
-                {
-                    var created = db.Read<DocumentHistoryEntry>().Where(h => h.WorkspaceId == workspaceId &&
-                        h.Revision == 1
-                        && h.Action == "create" && h.ActorIssuer == actor.Issuer &&
-                        h.ActorSubject == actor.Subject);
-                    matches = rows.Where(d => created.Any(h => h.DocumentId == d.DocumentId));
-                }
-                else if (rule.AssigneeField is { } field)
-                {
-                    matches = rows.Where(d => d.Fields.GetProperty(field).GetString() == actor.Subject);
-                }
-                else
-                {
-                    matches = rows.Where(d => rule.States!.Contains(d.State!));
-                }
-
-                permitted = permitted.Concat(matches);
+                var created = db.Read<DocumentHistoryEntry>().Where(h => h.WorkspaceId == workspaceId &&
+                    h.Revision == 1 && h.Action == "create" && h.ActorIssuer == actor.Issuer &&
+                    h.ActorSubject == actor.Subject);
+                match = d => created.Any(h => h.DocumentId == d.DocumentId);
             }
+            else if (rule.AssigneeField is { } field)
+                match = d => d.Fields.GetProperty(field).GetString() == actor.Subject;
+            else
+                match = d => rule.States!.Contains(d.State!);
 
-            rows = permitted;
+            var document = permitted.Parameters[0];
+            permitted = Expression.Lambda<Func<BusinessDocument, bool>>(
+                Expression.OrElse(permitted.Body, Expression.Invoke(match, document)), document);
         }
-
-        return rows.Select(d => d.DocumentId).ToHashSetAsync(ct);
+        return rows.Where(permitted);
     }
 
     private static Expression<Func<BusinessDocument, bool>> ConditionPredicate(ActorIdentity actor, SavedCondition condition)

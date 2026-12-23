@@ -12,28 +12,33 @@ namespace OpenKern.Components.QueriesAndExport.Views.DataAccess;
 
 internal sealed class ViewDocuments(OpenKernDbContext db, ICollectionSearch search)
 {
-    public IQueryable<BusinessDocument> Search(IQueryable<BusinessDocument> owners, Guid workspaceId,
+    public IQueryable<BusinessDocument> Search(IQueryable<BusinessDocument> owners,
         DocumentAuthority reader, string typeId, string? text)
     {
-        var matches = search.MatchingIds(workspaceId, reader, typeId, text);
+        var matches = search.MatchingIds(owners, reader, typeId, text);
         return matches is null ? owners : owners.Where(row => matches.Contains(row.DocumentId));
     }
 
     public async Task<IQueryable<BusinessDocument>?> ReadableTypeAsync(Guid workspaceId, string typeId,
         DocumentAuthority reader, CancellationToken ct)
     {
-        var rows = db.Read<BusinessDocument>().Where(d => d.WorkspaceId == workspaceId && d.TypeId == typeId);
-        if (reader.ReadableDocumentIds(typeId) is not { } grants) return rows;
-        var ids = grants.ToArray();
-        var allowed = rows.Where(d => ids.Contains(d.DocumentId));
+        if (!reader.ReadQueries.TryGetValue(typeId, out var allowed))
+            return db.Read<BusinessDocument>().Where(d => d.WorkspaceId == workspaceId && d.TypeId == typeId);
         if (reader.HasTypeGrant(typeId, "read") || reader.ConditionalReads(typeId).Any()) return allowed;
-        return ids.Length > 0 && await allowed.AnyAsync(ct) ? allowed : null;
+        return await allowed.AnyAsync(ct) ? allowed : null;
+    }
+
+    public static IQueryable<BusinessDocument> Exportable(IQueryable<BusinessDocument> rows, Guid[] batchIds,
+        string[]? states)
+    {
+        if (batchIds.Length > 0) rows = rows.Where(d => batchIds.Contains(d.DocumentId));
+        return states is null ? rows : rows.Where(d => states.Contains(d.State!));
     }
 
     public static IQueryable<BusinessDocument> WithReadableReference(IQueryable<BusinessDocument> rows, string field,
-        IReadOnlySet<Guid> grants)
+        IQueryable<BusinessDocument> grants)
     {
-        var ids = grants.Select(id => id.ToString("D")).ToArray();
+        var ids = grants.Select(target => target.DocumentId.ToString());
         return rows.Where(d => ids.Contains(d.Fields.GetProperty(field).GetString()!));
     }
 
@@ -114,17 +119,23 @@ internal sealed class ViewDocuments(OpenKernDbContext db, ICollectionSearch sear
     {
         rows = Matching(rows, type, view, scope);
         var total = includeTotal ? await rows.LongCountAsync(ct) : 0;
+        var page = await Ordered(rows, type, view).Skip(offset).Take(limit)
+            .Select(d => new DocumentView(d.DocumentId, d.TypeId, d.Number, d.State, d.Revision, d.Fields)
+                { Archived = d.Archived })
+            .ToListAsync(ct);
+        return (page, total);
+    }
+
+    public static IOrderedQueryable<BusinessDocument> Ordered(IQueryable<BusinessDocument> rows,
+        DocumentTypeDefinition type, SharedViewDefinition view)
+    {
         var field = view.Sort.Field;
         var descending = view.Sort.Direction == "desc";
         var presentFirst = rows.OrderBy(d => !EF.Functions.JsonExists(d.Fields, field));
         var ordered = field.Length == 0 ? rows.OrderBy(d => d.DocumentId) : type.Fields[field].Type == "quantity"
             ? Sort(presentFirst, d => d.Fields.GetProperty(field).GetDecimal(), descending)
             : Sort(presentFirst, d => EF.Functions.Collate(d.Fields.GetProperty(field).GetString()!, "C"), descending);
-        var page = await ordered.ThenBy(d => d.DocumentId).Skip(offset).Take(limit)
-            .Select(d => new DocumentView(d.DocumentId, d.TypeId, d.Number, d.State, d.Revision, d.Fields)
-                { Archived = d.Archived })
-            .ToListAsync(ct);
-        return (page, total);
+        return ordered.ThenBy(d => d.DocumentId);
     }
 
     private static IOrderedQueryable<BusinessDocument> Sort<T>(IOrderedQueryable<BusinessDocument> rows,

@@ -28,12 +28,17 @@ internal sealed class SearchStore(OpenKernDbContext db) : ICollectionSearch
 
     public IQueryable<Guid>? MatchingIds(Guid workspaceId, DocumentAuthority reader, string? typeId, string? text)
     {
+        return MatchingIds(db.Read<BusinessDocument>().Where(d => d.WorkspaceId == workspaceId), reader, typeId, text);
+    }
+
+    public IQueryable<Guid>? MatchingIds(IQueryable<BusinessDocument> candidates, DocumentAuthority reader,
+        string? typeId, string? text)
+    {
         if (string.IsNullOrEmpty(text)) return null;
         if (text.Contains('\0'))
             throw new WorkspaceProblemException(400, "invalid_search", "Supply valid search text.");
-        var workspace = db.Read<BusinessDocument>().Where(d => d.WorkspaceId == workspaceId);
-        var hits = Hits(workspace, reader, new SearchRequest { Text = text, TypeId = typeId });
-        return hits?.Select(hit => hit.DocumentId) ?? workspace.Where(d => false).Select(d => d.DocumentId);
+        var hits = Hits(candidates, reader, new SearchRequest { Text = text, TypeId = typeId });
+        return hits?.Select(hit => hit.DocumentId) ?? candidates.Where(d => false).Select(d => d.DocumentId);
     }
 
     private const int ExactNumber = 0, PartialNumber = 1, FirstField = 2;
@@ -47,7 +52,12 @@ internal sealed class SearchStore(OpenKernDbContext db) : ICollectionSearch
         {
             if (request.TypeId is not null && request.TypeId != type) continue;
             var rows = workspace.Where(d => d.TypeId == type);
-            if (actor.ReadableDocumentIds(type) is { } grants)
+            if (actor.ReadQueries.TryGetValue(type, out var readable))
+            {
+                var permitted = readable.Select(d => d.DocumentId);
+                rows = rows.Where(d => permitted.Contains(d.DocumentId));
+            }
+            else if (actor.ReadableDocumentIds(type) is { } grants)
             {
                 var ids = grants.ToArray();
                 if (ids.Length == 0) continue;

@@ -1,11 +1,15 @@
+using OpenKern.Components.DocumentsAndRelationships.Documents.Contracts;
+
 namespace OpenKern.Components.QueriesAndExport.Views.Contracts;
 
 internal sealed record ViewQueryResult(ViewPage Page, IReadOnlyList<string> ExportColumns);
 
+internal sealed record ViewExportLine(IReadOnlyList<string> Columns, DocumentView? Row);
+
 internal interface IViewExportRows
 {
-    Task<ViewQueryResult> ReadAsync(Guid workspaceId, string viewId, string scope, IReadOnlySet<Guid> exported,
-        bool headerOnly, CancellationToken ct, string? text, string? sortDirection);
+    IAsyncEnumerable<ViewExportLine> StreamAsync(Guid workspaceId, string viewId, string scope, CancellationToken ct, string? text,
+        string? sortDirection);
 }
 
 public interface ISharedViews : IWorkspaceDirectory

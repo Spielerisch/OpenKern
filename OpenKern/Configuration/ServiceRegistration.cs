@@ -78,7 +78,8 @@ internal static class ServiceRegistration
         services.AddScoped<IDocumentReceipts, DocumentReceipts>();
         services.AddDocumentOperations();
         services.AddScoped<ISharedViews, SharedViews>();
-        services.AddScoped<IViewExportRows, SharedViews>();
+        services.AddScoped<IViewExportRows, ViewExportRows>();
+        services.AddScoped<IExportCursor, ExportCursor>();
         services.AddScoped<ICsvExports, CsvExports>();
         services.AddScoped<SharedViewQuery>();
         services.AddScoped<ViewDocuments>();
